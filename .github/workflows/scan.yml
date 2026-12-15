@@ -19,6 +19,14 @@ on:
         type: choice
         options: [default, local, rules]
         default: default
+      max_classifications:
+        description: 'Classifications per phase for this run (blank uses the repository default; capped at 200)'
+        type: string
+        default: ''
+      max_posts:
+        description: 'Posts or previews for this run (blank uses the repository default; capped at 25)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -32,12 +40,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
       - run: python -m unittest discover -s tests -v
 
   scan:
@@ -48,15 +59,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
       - name: Configure database checkpoints
         run: |
           git config user.name 'github-actions[bot]'
@@ -68,12 +80,12 @@ jobs:
           CHECKPOINT_GIT: 'true'
           CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
           BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
-          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
       - name: Restore model weights only when needed
         if: steps.discover.outputs.needs_model == 'true'
         id: model-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ollama-models
           key: ollama-model-v1-${{ runner.os }}-${{ runner.arch }}-${{ vars.OLLAMA_MODEL || 'qwen2.5-7b-instruct-q4_K_M' }}-${{ vars.OLLAMA_MODEL_DIGEST || '845dbda0ea48' }}
@@ -87,11 +99,11 @@ jobs:
           OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b-instruct-q4_K_M' }}
           OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
-          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
       - name: Save verified model weights
         if: always() && steps.inference.outputs.model_ready == 'true' && steps.model-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ollama-models
           key: ${{ steps.model-cache.outputs.cache-primary-key }}
@@ -102,16 +114,17 @@ jobs:
           PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true') }}
           ARCHIVE_READY: ${{ vars.ARCHIVE_READY }}
           PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
-          MAX_POSTS: ${{ (github.event_name == 'push' && '3') || vars.MAX_POSTS || '5' }}
-          BLUESKY_HANDLE: ${{ github.event_name != 'push' && secrets.BLUESKY_HANDLE || '' }}
-          BLUESKY_APP_PASSWORD: ${{ github.event_name != 'push' && secrets.BLUESKY_APP_PASSWORD || '' }}
+          MAX_POSTS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_posts) || vars.MAX_POSTS || '5' }}
+          # Credentials reach only a run that is allowed to publish; previews never receive them.
+          BLUESKY_HANDLE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_HANDLE || '' }}
+          BLUESKY_APP_PASSWORD: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
       - name: Generate classification review
         if: always() && steps.discover.outcome == 'success'
         run: python review_report.py
       - name: Upload review reports
         if: always() && steps.discover.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: classification-review
           path: review-output/

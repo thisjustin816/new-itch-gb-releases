@@ -1,10 +1,14 @@
 """Durable SQLite queue; no external storage service."""
 import hashlib
+import re
 import sqlite3
 import subprocess
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
+
+# itch RSS <title> appends "[price] [genre] [platform]..."; <plainTitle> does not.
+LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
 
 def canonical(url):
     p = urlsplit(url.strip())
@@ -16,8 +20,15 @@ def canonical(url):
         raise ValueError("Not an itch game URL")
     return "https://" + host + path
 
+TID_ALPHABET = "234567abcdefghijklmnopqrstuvwxyz"
+TID_EPOCH_US = 1_704_067_200_000_000  # 2024-01-01T00:00:00Z, always in the past
+
 def record_key(url):
-    return "itch-" + hashlib.sha256(canonical(url).encode()).hexdigest()
+    # app.bsky.feed.post declares TID record keys. Derive a valid, past-dated TID from the
+    # canonical URL alone, so a post survives a lost database checkpoint and is found again.
+    digest = int.from_bytes(hashlib.sha256(canonical(url).encode()).digest()[:8], "big")
+    value = (TID_EPOCH_US + (digest >> 20) % (1 << 44)) << 10 | (digest & 0x3FF)
+    return "".join(TID_ALPHABET[(value >> shift) & 31] for shift in range(60, -1, -5))
 
 def connect(path):
     path = Path(path)
@@ -26,8 +37,12 @@ def connect(path):
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=DELETE")
+    if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+        db.close()
+        raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 3:
+    if version > 4:
+        db.close()
         raise RuntimeError("Database schema newer than application")
     if version == 0:
         db.executescript("""
@@ -86,18 +101,52 @@ def connect(path):
         PRAGMA user_version=3;
         COMMIT;
         """)
+    if version < 4:
+        db.commit()
+        db.isolation_level = None
+        try:
+            db.execute("BEGIN")
+            # Feeds read before skipped items were recorded get one more baseline read.
+            db.execute("ALTER TABLE feeds ADD COLUMN baselined INTEGER NOT NULL DEFAULT 0")
+            db.execute("""CREATE TABLE IF NOT EXISTS baseline_skipped (
+                url TEXT PRIMARY KEY, feed_url TEXT NOT NULL, published INTEGER, skipped_at INTEGER NOT NULL)""")
+            # Titles stored from <title> before <plainTitle> was read lose the listing suffix once.
+            for url, title in db.execute("SELECT url,title FROM releases WHERE status NOT IN ('posted','archived')").fetchall():
+                plain = LISTING_SUFFIX.sub("", title).strip()
+                if plain and plain != title:
+                    db.execute("UPDATE releases SET title=? WHERE url=?", (plain, url))
+            db.execute("PRAGMA user_version=4")
+            db.execute("COMMIT")
+        except BaseException:
+            db.execute("ROLLBACK")
+            db.close()
+            raise
+        db.isolation_level = ""
     return db
+
+def archive_verified(db):
+    # The backfill workflow records a completed public-history import; never publish without it.
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive_backfill'").fetchone():
+        return False
+    return bool(db.execute("SELECT 1 FROM archive_backfill WHERE total_union>0").fetchone())
 
 def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=None):
     now = int(time.time()) if now is None else now
     with db:
         db.execute("INSERT OR IGNORE INTO feeds(url) VALUES (?)", (feed,))
-        first = db.execute("SELECT last_success FROM feeds WHERE url=?", (feed,)).fetchone()[0] is None
+        baseline = not db.execute("SELECT baselined FROM feeds WHERE url=?", (feed,)).fetchone()[0]
+        cutoff = now - bootstrap_days*86400
         count = 0
         for item in items:
             url = canonical(item["url"])
             existing = db.execute("SELECT 1 FROM releases WHERE url=?", (url,)).fetchone()
-            if first and not existing and item.get("published") and item["published"] < now-bootstrap_days*86400:
+            if not existing and db.execute("SELECT 1 FROM baseline_skipped WHERE url=?", (url,)).fetchone():
+                continue
+            # itch dates a game from page creation, so a game made public today can carry an old
+            # date. Age only decides the initial backlog; any URL first seen later is new.
+            if baseline and not existing and item.get("published") and item["published"] < cutoff:
+                db.execute("INSERT OR IGNORE INTO baseline_skipped VALUES (?,?,?,?)",
+                           (url, feed, item["published"], now))
                 continue
             db.execute("""INSERT INTO releases(url,title,published,first_seen,last_seen,excerpt,rss_image)
             VALUES(?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
@@ -109,7 +158,7 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
             (url,item["title"],item.get("published"),now,now,item.get("excerpt",""),item.get("image")))
             db.execute("INSERT OR IGNORE INTO release_feeds VALUES (?,?)", (url,feed))
             count += int(not existing)
-        db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,last_error=NULL WHERE url=?",
+        db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,baselined=1,last_error=NULL WHERE url=?",
                    (etag,modified,now,feed))
     return count
 
@@ -146,6 +195,14 @@ def fail(db,url,stage,error):
                    (retries,now+min(86400,300*2**min(retries-1,10)),url))
         db.execute("INSERT INTO attempts(release_url,stage,error,attempted_at) VALUES (?,?,?,?)",
                    (url,stage,str(error)[:500],now))
+    return retries
+
+def hold(db,url,error):
+    # A held release is rejected until config/overrides.json marks it true, which requeues it.
+    with db:
+        db.execute("""UPDATE decisions SET verdict=0,reason=?,provider='publish-failure',decided_at=?
+            WHERE release_url=?""",("Held after repeated publish failures: "+str(error)[:400],int(time.time()),url))
+        db.execute("UPDATE releases SET status='rejected',next_retry=0 WHERE url=?",(url,))
 
 def posted(db,url,uri,cid):
     with db:
