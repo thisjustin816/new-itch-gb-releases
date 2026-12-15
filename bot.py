@@ -34,8 +34,6 @@ MAX_CLASSIFICATIONS_LIMIT = 200
 FETCH_SECONDS = 120
 # Bidirectional overrides can make a post read differently from its stored text.
 BIDI_CONTROLS = dict.fromkeys(map(ord,"\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
-# itch RSS titles append "[price] [genre] [platform]..." to the game title.
-LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
 
 class RateLimited(RuntimeError):
     pass
@@ -213,9 +211,6 @@ def shorten(text,n,bytes_limit=3000):
     if fit(text,n,bytes_limit)==text: return text
     return fit(text,n-1,bytes_limit-3).rstrip()+"…" if n>1 and bytes_limit>3 else ""
 
-def display_title(title):
-    return LISTING_SUFFIX.sub("",title).strip() or title
-
 def post_text(row):
     tags="#GameBoy"+(" #GameBoyROM" if row["rom"] else "")+(" #AIAssisted" if row["ai_assisted"] else "")
     date=datetime.fromtimestamp(row["published"],timezone.utc).date().isoformat() if row["published"] else "Unknown"
@@ -223,7 +218,7 @@ def post_text(row):
     budget=300-len(regex.findall(r"\X",tail))
     bytes_budget=3000-len(tail.encode())
     if budget<1: raise ValueError("URL too long for post")
-    title=shorten(display_title(row["title"]),budget,bytes_budget) or row["url"]
+    title=shorten(row["title"],budget,bytes_budget) or row["url"]
     left=budget-len(regex.findall(r"\X",title))-2
     excerpt=shorten(row["excerpt"],left,bytes_budget-len(title.encode())-2)
     text=title+("\n\n"+excerpt if excerpt else "")+tail
@@ -304,7 +299,7 @@ class Bluesky:
                  headers={"Content-Type":mime},timeout=60,allow_redirects=False)
             check(r)
             record["embed"]={"$type":"app.bsky.embed.images","images":[
-                {"image":r.json()["blob"],"alt":"Release artwork for "+shorten(display_title(row["title"]),160),
+                {"image":r.json()["blob"],"alt":"Release artwork for "+shorten(row["title"],160),
                  "aspectRatio":{"width":size[0],"height":size[1]}}]}
         r=self.http.post(self.base+"/xrpc/com.atproto.repo.createRecord",json={
             "repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(row["url"]),"record":record},

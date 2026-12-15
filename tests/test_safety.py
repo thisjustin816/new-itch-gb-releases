@@ -155,11 +155,15 @@ class ImageTests(unittest.TestCase):
 class TextTests(unittest.TestCase):
     def graphemes(self,text): return len(bot.regex.findall(r"\X",text))
 
-    def test_listing_suffix_is_removed(self):
-        self.assertEqual(bot.display_title("Sanctuary DX [$6.99] [Adventure] [Windows] [macOS]"),"Sanctuary DX")
-        self.assertEqual(bot.display_title("The Cookie Kitchen [Free]"),"The Cookie Kitchen")
-        self.assertEqual(bot.display_title("Game [DX]"),"Game [DX]")
-        self.assertEqual(bot.display_title("[Free]"),"[Free]")
+    def test_listing_suffix_pattern(self):
+        strip=lambda t: storage.LISTING_SUFFIX.sub("",t)
+        self.assertEqual(strip("Sanctuary DX [$6.99] [Adventure] [Windows] [macOS]"),"Sanctuary DX")
+        self.assertEqual(strip("The Cookie Kitchen [Free]"),"The Cookie Kitchen")
+        self.assertEqual(strip("Game [DX]"),"Game [DX]")
+
+    def test_plain_titles_are_posted_unchanged(self):
+        text,_=bot.post_text(row(title="Tetris [1989]"))
+        self.assertTrue(text.startswith("Tetris [1989]\n"))
 
     def test_rss_prefers_plain_title(self):
         feed=b"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item>
@@ -286,12 +290,36 @@ class DatabaseTests(unittest.TestCase):
         db=storage.connect(self.path)
         self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],4)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
+        titles=[r[0] for r in db.execute("SELECT title FROM releases WHERE status NOT IN ('posted','archived')")]
+        self.assertTrue(titles)
+        self.assertFalse([t for t in titles if storage.LISTING_SUFFIX.search(t)])
         self.assertEqual({t:db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in before},before)
         self.assertEqual([tuple(r) for r in db.execute("SELECT status,count(*) FROM releases GROUP BY status")],statuses)
         self.assertTrue(storage.archive_verified(db))
         db.close()
         # Reopening an up-to-date database is a no-op.
         storage.connect(self.path).close()
+
+    def test_failed_migration_rolls_back(self):
+        db=storage.connect(self.path)
+        with db:
+            db.execute("INSERT INTO releases(url,title,first_seen,last_seen) VALUES ('https://a.itch.io/g','G [Free]',1,1)")
+            # Return to schema v3 so the next open runs the v4 migration.
+            db.execute("DROP TABLE baseline_skipped")
+            db.execute("ALTER TABLE feeds DROP COLUMN baselined")
+            db.execute("PRAGMA user_version=3")
+        db.close()
+        with patch.object(storage,"LISTING_SUFFIX") as pattern:
+            pattern.sub.side_effect=RuntimeError("interrupted")
+            with self.assertRaises(RuntimeError):
+                storage.connect(self.path)
+        raw=sqlite3.connect(self.path)
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0],3)
+        self.assertNotIn("baselined",[r[1] for r in raw.execute("PRAGMA table_info(feeds)")])
+        raw.close()
+        db=storage.connect(self.path)
+        self.assertEqual(db.execute("SELECT title FROM releases").fetchone()[0],"G")
+        db.close()
 
     def test_fresh_database_is_not_archive_verified(self):
         db=storage.connect(self.path)

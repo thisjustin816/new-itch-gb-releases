@@ -1,10 +1,14 @@
 """Durable SQLite queue; no external storage service."""
 import hashlib
+import re
 import sqlite3
 import subprocess
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
+
+# itch RSS <title> appends "[price] [genre] [platform]..."; <plainTitle> does not.
+LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
 
 def canonical(url):
     p = urlsplit(url.strip())
@@ -34,9 +38,11 @@ def connect(path):
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=DELETE")
     if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+        db.close()
         raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version > 4:
+        db.close()
         raise RuntimeError("Database schema newer than application")
     if version == 0:
         db.executescript("""
@@ -96,16 +102,26 @@ def connect(path):
         COMMIT;
         """)
     if version < 4:
-        # Feeds read before skipped items were recorded get one more baseline read.
-        db.executescript("""
-        BEGIN;
-        ALTER TABLE feeds ADD COLUMN baselined INTEGER NOT NULL DEFAULT 0;
-        CREATE TABLE IF NOT EXISTS baseline_skipped (
-            url TEXT PRIMARY KEY, feed_url TEXT NOT NULL, published INTEGER, skipped_at INTEGER NOT NULL
-        );
-        PRAGMA user_version=4;
-        COMMIT;
-        """)
+        db.commit()
+        db.isolation_level = None
+        try:
+            db.execute("BEGIN")
+            # Feeds read before skipped items were recorded get one more baseline read.
+            db.execute("ALTER TABLE feeds ADD COLUMN baselined INTEGER NOT NULL DEFAULT 0")
+            db.execute("""CREATE TABLE IF NOT EXISTS baseline_skipped (
+                url TEXT PRIMARY KEY, feed_url TEXT NOT NULL, published INTEGER, skipped_at INTEGER NOT NULL)""")
+            # Titles stored from <title> before <plainTitle> was read lose the listing suffix once.
+            for url, title in db.execute("SELECT url,title FROM releases WHERE status NOT IN ('posted','archived')").fetchall():
+                plain = LISTING_SUFFIX.sub("", title).strip()
+                if plain and plain != title:
+                    db.execute("UPDATE releases SET title=? WHERE url=?", (plain, url))
+            db.execute("PRAGMA user_version=4")
+            db.execute("COMMIT")
+        except BaseException:
+            db.execute("ROLLBACK")
+            db.close()
+            raise
+        db.isolation_level = ""
     return db
 
 def archive_verified(db):
