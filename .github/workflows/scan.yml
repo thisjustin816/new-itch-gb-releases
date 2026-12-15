@@ -1,0 +1,77 @@
+name: Scan releases
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'state/**'
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Preview or publish (requires explicit repository opt-in)'
+        type: choice
+        options: [preview, publish]
+        default: preview
+      classifier:
+        description: 'Use repository default, local model, or definitive rules only'
+        type: choice
+        options: [default, local, rules]
+        default: default
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-release-database
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+
+  scan:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.BOT_ENABLED == 'true'))
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Configure database checkpoints
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Discover, classify, and optionally publish
+        env:
+          CHECKPOINT_GIT: 'true'
+          PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true') }}
+          ARCHIVE_READY: ${{ vars.ARCHIVE_READY }}
+          PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
+          CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b' }}
+          BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
+          MAX_CLASSIFICATIONS: ${{ vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_POSTS: ${{ vars.MAX_POSTS || '5' }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+        run: python bot.py
