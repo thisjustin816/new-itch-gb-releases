@@ -1,0 +1,86 @@
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import storage
+import bot
+from PIL import Image
+
+class StorageTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.db=storage.connect(Path(self.tmp.name)/"db.sqlite3")
+        self.url="https://test.itch.io/game"
+        self.feed="https://itch.io/games/newest/tag-gameboy.xml"
+        self.item=dict(url=self.url,title="Game",published=100,excerpt="Text")
+    def tearDown(self):
+        self.db.close()
+        self.tmp.cleanup()
+    def test_dedup_membership_and_queue(self):
+        self.assertEqual(storage.discover(self.db,self.feed,[self.item],now=200),1)
+        self.assertEqual(storage.discover(self.db,self.feed,[self.item],now=300),0)
+        self.assertEqual(storage.discover(self.db,self.feed+"2",[self.item],now=300),0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM release_feeds").fetchone()[0],2)
+        self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"pending")
+    def test_bootstrap_only(self):
+        self.assertEqual(storage.discover(self.db,self.feed,[self.item],bootstrap_days=1,now=100000),0)
+        self.assertEqual(storage.discover(self.db,self.feed,[self.item],bootstrap_days=1,now=100001),1)
+    def test_retry_and_post(self):
+        storage.discover(self.db,self.feed,[self.item],now=200)
+        storage.fail(self.db,self.url,"classify","timeout")
+        row=self.db.execute("SELECT * FROM releases").fetchone()
+        self.assertEqual(row["retries"],1)
+        self.assertGreater(row["next_retry"],0)
+        storage.decision(self.db,self.url,True,"ROM","rules")
+        row=self.db.execute("SELECT * FROM releases").fetchone()
+        self.assertEqual(row["status"],"accepted")
+        self.assertEqual(row["retries"],0)
+        storage.posted(self.db,self.url,"at://did:plc:test/app.bsky.feed.post/key","cid")
+        storage.archive(self.db,[self.url])
+        self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"posted")
+    def test_archive_and_key(self):
+        storage.archive(self.db,[self.url+"?foo=1"])
+        storage.discover(self.db,self.feed,[self.item],now=200)
+        self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"archived")
+        self.assertEqual(storage.record_key(self.url),storage.record_key(self.url+"/#fragment"))
+    def test_schema_and_ambiguous_queue(self):
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],2)
+        storage.discover(self.db,self.feed,[self.item],now=200)
+        with self.db:
+            self.db.execute("UPDATE releases SET needs_model=1")
+        storage.decision(self.db,self.url,True,"ROM","rules")
+        self.assertEqual(self.db.execute("SELECT needs_model FROM releases").fetchone()[0],0)
+
+class BotTests(unittest.TestCase):
+    def test_rules(self):
+        base=dict(meta={},gb=False,gba=False,content="")
+        self.assertIsNone(bot.rules(base))
+        self.assertFalse(bot.rules(dict(base,gba=True))[0])
+        self.assertTrue(bot.rules(dict(base,gb=True))[0])
+        self.assertFalse(bot.rules(dict(base,meta={"made with":"Godot"}))[0])
+        self.assertTrue(bot.rules(dict(base,meta={"made with":"GB Studio"}))[0])
+    def test_post_facets_and_budget(self):
+        row=dict(title="🎮 Test",excerpt="é"*500,published=100,url="https://test.itch.io/game",rom=1,ai_assisted=0)
+        text,facets=bot.post_text(row)
+        self.assertLessEqual(len(bot.regex.findall(r"\X",text)),300)
+        self.assertIn("#GameBoyROM",text)
+        for facet in facets:
+            start,end=facet["index"]["byteStart"],facet["index"]["byteEnd"]
+            self.assertTrue(text.encode()[start:end].decode().startswith(("https://","#")))
+    def test_reconcile_existing(self):
+        b=object.__new__(bot.Bluesky)
+        with patch.object(b,"find",return_value={"uri":"existing","cid":"cid"}):
+            self.assertEqual(b.publish({"url":"https://test.itch.io/game"})["uri"],"existing")
+    def test_image(self):
+        buf=io.BytesIO()
+        Image.new("RGB",(32,32),"red").save(buf,"PNG")
+        with patch.object(bot,"get",return_value=(200,{},buf.getvalue())):
+            data,mime,size=bot.image_data("https://img.itch.zone/a.png")
+        self.assertEqual(mime,"image/png")
+        self.assertEqual(size,(32,32))
+        self.assertLessEqual(len(data),900000)
+
+if __name__=="__main__":
+    unittest.main()
