@@ -41,7 +41,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
 
   scan:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.BOT_ENABLED == 'true'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.BOT_ENABLED == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[preview]')))
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -68,7 +68,7 @@ jobs:
           CHECKPOINT_GIT: 'true'
           CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
           BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
-          MAX_CLASSIFICATIONS: ${{ vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
       - name: Restore model weights only when needed
         if: steps.discover.outputs.needs_model == 'true'
@@ -87,7 +87,7 @@ jobs:
           OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b-instruct-q4_K_M' }}
           OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
-          MAX_CLASSIFICATIONS: ${{ vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
       - name: Save verified model weights
         if: always() && steps.inference.outputs.model_ready == 'true' && steps.model-cache.outputs.cache-hit != 'true'
@@ -102,7 +102,7 @@ jobs:
           PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true') }}
           ARCHIVE_READY: ${{ vars.ARCHIVE_READY }}
           PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
-          MAX_POSTS: ${{ vars.MAX_POSTS || '5' }}
-          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
-          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MAX_POSTS: ${{ (github.event_name == 'push' && '3') || vars.MAX_POSTS || '5' }}
+          BLUESKY_HANDLE: ${{ github.event_name != 'push' && secrets.BLUESKY_HANDLE || '' }}
+          BLUESKY_APP_PASSWORD: ${{ github.event_name != 'push' && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
