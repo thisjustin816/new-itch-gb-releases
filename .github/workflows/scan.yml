@@ -106,3 +106,13 @@ jobs:
           BLUESKY_HANDLE: ${{ github.event_name != 'push' && secrets.BLUESKY_HANDLE || '' }}
           BLUESKY_APP_PASSWORD: ${{ github.event_name != 'push' && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
+      - name: Generate classification review
+        if: always() && steps.discover.outcome == 'success'
+        run: python review_report.py
+      - name: Upload review reports
+        if: always() && steps.discover.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: classification-review
+          path: review-output/
+          retention-days: 30

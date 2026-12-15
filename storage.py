@@ -27,7 +27,7 @@ def connect(path):
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=DELETE")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 2:
+    if version > 3:
         raise RuntimeError("Database schema newer than application")
     if version == 0:
         db.executescript("""
@@ -69,6 +69,23 @@ def connect(path):
         """)
     if version < 2:
         db.executescript("BEGIN; ALTER TABLE releases ADD COLUMN needs_model INTEGER NOT NULL DEFAULT 0; PRAGMA user_version=2; COMMIT;")
+    if version < 3:
+        db.executescript("""
+        BEGIN;
+        CREATE TABLE IF NOT EXISTS classification_observations (
+            id INTEGER PRIMARY KEY,
+            release_url TEXT NOT NULL REFERENCES releases(url),
+            verdict INTEGER NOT NULL CHECK(verdict IN (0,1)),
+            reason TEXT NOT NULL, provider TEXT NOT NULL,
+            content_hash TEXT, prompt_hash TEXT, evidence TEXT,
+            decided_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS observation_release ON classification_observations(release_url,id);
+        INSERT INTO classification_observations(release_url,verdict,reason,provider,content_hash,decided_at)
+            SELECT release_url,verdict,reason,provider,content_hash,decided_at FROM decisions WHERE provider<>'override';
+        PRAGMA user_version=3;
+        COMMIT;
+        """)
     return db
 
 def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=None):
@@ -107,8 +124,12 @@ def archive(db, urls):
                 VALUES(?,?,?,?,'archived') ON CONFLICT(url) DO UPDATE SET status='archived'
                 WHERE releases.status NOT IN ('posted','archived')""",(url,url,now,now))
 
-def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=False,rom=False):
+def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=False,rom=False,evidence=None,prompt_hash=None):
     with db:
+        if provider != "override":
+            db.execute("""INSERT INTO classification_observations(release_url,verdict,reason,provider,content_hash,prompt_hash,evidence,decided_at)
+                VALUES (?,?,?,?,?,?,?,?)""",
+                (url,int(verdict),reason[:1000],provider,content_hash,prompt_hash,evidence,int(time.time())))
         db.execute("""INSERT INTO decisions VALUES (?,?,?,?,?,?)
             ON CONFLICT(release_url) DO UPDATE SET verdict=excluded.verdict,reason=excluded.reason,
             provider=excluded.provider,content_hash=excluded.content_hash,decided_at=excluded.decided_at""",

@@ -9,7 +9,7 @@ import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import feedparser
 import regex
@@ -37,19 +37,42 @@ def cdn(url):
     p=urlsplit(url or "")
     return p.scheme=="https" and p.hostname=="img.itch.zone" and not p.username and not p.password and p.port in (None,443)
 
+def safe_redirect(original, target):
+    src,dst=urlsplit(original),urlsplit(target)
+    if (dst.scheme!="https" or dst.username or dst.password or dst.port not in (None,443)
+            or dst.hostname!=src.hostname or dst.fragment):
+        return False
+    if src.hostname=="itch.io":
+        return dst.path.startswith("/games/") and dst.path.endswith(".xml")
+    if src.hostname=="img.itch.zone":
+        return True
+    try:
+        storage.canonical(target)
+        return True
+    except ValueError:
+        return False
+
 def get(url, limit, headers=None):
-    # Refuse redirects to arbitrary sites and bound response size.
-    with HTTP.get(url, headers=headers, stream=True, timeout=(10,35), allow_redirects=False) as r:
-        if r.status_code == 304:
-            return r.status_code, r.headers, b""
-        if r.status_code != 200:
-            raise RuntimeError("HTTP "+str(r.status_code))
-        data=bytearray()
-        for chunk in r.iter_content(65536):
-            data.extend(chunk)
-            if len(data)>limit:
-                raise RuntimeError("Response exceeds size limit")
-        return r.status_code,r.headers,bytes(data)
+    # Bound redirects to the original HTTPS host.
+    current=url
+    for _ in range(5):
+        with HTTP.get(current,headers=headers,stream=True,timeout=(10,35),allow_redirects=False) as r:
+            if r.status_code in (301,302,303,307,308):
+                location=r.headers.get("Location")
+                if not location: raise RuntimeError("Redirect missing location")
+                target=urljoin(current,location)
+                if not safe_redirect(url,target): raise RuntimeError("Unsafe redirect")
+                current=target
+                headers=None
+                continue
+            if r.status_code==304: return r.status_code,r.headers,b""
+            if r.status_code!=200: raise RuntimeError("HTTP "+str(r.status_code))
+            data=bytearray()
+            for chunk in r.iter_content(65536):
+                data.extend(chunk)
+                if len(data)>limit: raise RuntimeError("Response exceeds size limit")
+            return r.status_code,r.headers,bytes(data)
+    raise RuntimeError("Too many redirects")
 
 def rss_items(body):
     feed=feedparser.parse(body)
@@ -131,7 +154,7 @@ def page_data(url):
     gb=bool(re.search(r"\.gbc?\b"," ".join(files),re.I))
     gba=bool(re.search(r"\.gba\b"," ".join(files),re.I))
     content="More information:\n"+panel_text[:6000]+"\nDownloads:\n"+"\n".join(files)[:3000]+"\nDescription:\n"+desc[:12000]
-    return dict(meta=meta,gb=gb,gba=gba,content=content,image=image,ai=ai)
+    return dict(meta=meta,gb=gb,gba=gba,content=content,image=image,ai=ai,files=files)
 
 def rules(page):
     engine=page["meta"].get("made with","")
@@ -307,7 +330,9 @@ def main():
                     print("Queued for model",url,flush=True)
                 else:
                     verdict,reason=result
-                    storage.decision(db,url,verdict,reason,provider,hashlib.sha256(page["content"].encode()).hexdigest(),page["image"],page["ai"],rom)
+                    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom},ensure_ascii=False)
+                    prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if provider not in ("rules","override") else None
+                    storage.decision(db,url,verdict,reason,provider,hashlib.sha256(page["content"].encode()).hexdigest(),page["image"],page["ai"],rom,evidence,prompt_hash)
                     print("Decision",url,verdict,reason,flush=True)
             except Exception as e:
                 storage.fail(db,url,"classify",str(e))

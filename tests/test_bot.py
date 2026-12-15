@@ -46,14 +46,28 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"archived")
         self.assertEqual(storage.record_key(self.url),storage.record_key(self.url+"/#fragment"))
     def test_schema_and_ambiguous_queue(self):
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],2)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],3)
         storage.discover(self.db,self.feed,[self.item],now=200)
         with self.db:
             self.db.execute("UPDATE releases SET needs_model=1")
         storage.decision(self.db,self.url,True,"ROM","rules")
         self.assertEqual(self.db.execute("SELECT needs_model FROM releases").fetchone()[0],0)
 
+    def test_original_verdict_survives_override(self):
+        storage.discover(self.db,self.feed,[self.item],now=200)
+        storage.decision(self.db,self.url,False,"Model verdict","model@digest","hash",evidence='{"metadata":{}}')
+        storage.decision(self.db,self.url,True,"Manual override","override")
+        self.assertEqual(self.db.execute("SELECT verdict FROM decisions").fetchone()[0],1)
+        self.assertEqual(self.db.execute("SELECT verdict FROM classification_observations").fetchone()[0],0)
+
 class BotTests(unittest.TestCase):
+    def test_redirect_policy(self):
+        src="https://itch.io/games/newest/tag-game-boy.xml"
+        self.assertTrue(bot.safe_redirect(src,"https://itch.io/games/newest/tag-gameboy.xml"))
+        self.assertFalse(bot.safe_redirect(src,"https://example.org/games/feed.xml"))
+        self.assertFalse(bot.safe_redirect(src,"http://itch.io/games/feed.xml"))
+        self.assertFalse(bot.safe_redirect(src,"https://itch.io/login"))
+
     def test_rules(self):
         base=dict(meta={},gb=False,gba=False,content="")
         self.assertIsNone(bot.rules(base))
