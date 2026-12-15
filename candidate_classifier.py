@@ -1,0 +1,125 @@
+"""Experimental classifier. Production bot and prompt remain unchanged."""
+import json
+import re
+from bs4 import BeautifulSoup
+from bot import rules as old_rules
+from local_model import LocalModel
+
+GB_EMU=r"\b(?:SameBoy|Gambatte|binjgb|wasmboy|BGB)\b"
+GB_DEV=r"\b(?:GB Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
+GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
+GBA=r"\b(?:Game\s*Boy\s+Advance|GBA)\b"
+ENGINE=r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b"
+def match(p,s):return re.search(p,s,re.I)
+
+def text(n):
+    if not n:return ""
+    return n.get_text(" ",strip=True)
+
+def unique(items):
+    return list(dict.fromkeys(x for x in items if x))
+
+def extract(raw,base):
+    soup=BeautifulSoup(raw,"html.parser")
+    title=text(soup.select_one("h1.game_title, .game_title, h1"))
+    subtitle=text(soup.select_one(".game_info .game_type, .game_header .game_type, .game_info_panel_widget .game_type, .game_type"))
+    install=unique(text(n) for n in soup.select(".install_instructions, .install_instructions_widget"))
+    # Heading fallback for layouts without the usual class. Never include comments.
+    if not install:
+        for heading in soup.select("h2,h3,h4"):
+            if text(heading).casefold()=="install instructions":
+                for sibling in heading.next_siblings:
+                    if getattr(sibling,"name",None) in ("h1","h2","h3","h4"):break
+                    if getattr(sibling,"name",None):
+                        val=text(sibling)
+                        if val:install.append(val)
+    # Prefer exact upload display names, including donation/pay-what-you-want lists.
+    names=unique(text(n) for n in soup.select(".upload_list_widget .upload_name, .upload_list_widget .name, .uploads .upload_name, .upload_list .upload_name"))
+    if not names:names=unique(base["files"])
+    # Include creator description blocks rather than flattening every child node.
+    desc=soup.select_one(".formatted_description")
+    blocks=[]
+    if desc:
+        for n in desc.select("p,li,h2,h3,h4,tr,pre"):
+            if n.find_parent(["li","tr","pre"]) is not None:continue
+            v=text(n)
+            if v:blocks.append(v)
+        if not blocks:blocks=[text(desc)]
+    blocks=unique(blocks)
+    # Keep relevant technical paragraphs even if they occur deep in a long description.
+    signal=r"game\s*boy|gbc|dmg|cgb|gba|sameboy|gambatte|gbdk|gb studio|bgb|rom\b|flash.?cart|cartridge|emulat|hardware|\.gb[ac]?\b|ips\b|bps\b|patch|unity|godot|windows|pico-8|control|button|start|select|engine"
+    chosen=unique([*blocks[:4],*[b for b in blocks if match(signal,b)],*blocks[4:]])
+    records=[]
+    def add(section,value):
+        value=" ".join(value.split())
+        if not value:return
+        # Each bounded line is quoted exactly from this extracted snapshot.
+        for i in range(0,min(len(value),1600),400):
+            records.append((section,value[i:i+400]))
+    add("Title",title)
+    add("Distribution",subtitle)
+    for k in ("made with","platforms","category","tags","genre","content"):
+        if base["meta"].get(k):add("Metadata "+k,base["meta"][k])
+    for item in names[:25]:add("Download",item)
+    for item in install[:8]:add("Install",item)
+    for item in chosen[:45]:add("Description",item)
+    evidence=[]
+    total=0
+    for section,value in records:
+        if total+len(value)>12000:break
+        evidence.append({"id":len(evidence)+1,"section":section,"text":value})
+        total+=len(value)+len(section)+12
+    data=dict(base,title=title,subtitle=subtitle,install=install,files=names,evidence=evidence)
+    # Exact visible file extension only. ZIP names are not proof of contained files.
+    data["gb"]=bool(match(r"\.gbc?(?![\w.])"," ".join(names)))
+    data["gba"]=bool(match(r"\.gba(?![\w.])"," ".join(names)))
+    data["content"]="\n".join(f'{e["section"]}: {e["text"]}' for e in evidence)
+    return data
+
+def rule(page):
+    engine=page["meta"].get("made with","")
+    title=page["title"]
+    install=" ".join(page["install"])
+    names=" ".join(page["files"])
+    # Explicit title identifies the target edition; tags and references to
+    # another project do not establish compatibility for this release.
+    if match(GBA,title) and not match(GB,title) and not page["gb"] and not match(GB,install):
+        return False,"Title explicitly identifies Game Boy Advance edition"
+    if page["gb"] and match(ENGINE,engine):
+        return None
+    if match(ENGINE,engine):return False,"Made with: "+engine
+    if page["gba"] and not page["gb"]:return False,"GBA-only download listing"
+    if page["gb"]:return True,"GB/GBC file in download listing"
+    # Strong installation evidence is scoped to the actual release.
+    if match(GB_EMU,install) and not (match(GBA,title) and not match(GB,title)):
+        return True,"Installation instructions name a GB/GBC emulator"
+    if match(GB,install) and match(r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b",install):
+        if not match(GBA,title) or match(GB,title):return True,"Installation instructions specify GB/GBC hardware or emulator"
+    if match(GB_DEV,engine) and not (match(GBA,title) and not match(GB,title)):
+        return True,"Made with: "+engine
+    # Deliberately leave patch, archive, and title-only GB cases for model review.
+    return None
+
+SCHEMA={"type":"object","properties":{"verdict":{"type":"boolean"},"evidence_ids":{"type":"array","items":{"type":"integer"},"minItems":1,"maxItems":4}},"required":["verdict","evidence_ids"],"additionalProperties":False}
+class Candidate(LocalModel):
+    def classify(self,page):
+        if not self.ready:raise RuntimeError("Model not initialized")
+        from pathlib import Path
+        instructions=Path(__file__).with_name("config").joinpath("prompt_candidate.md").read_text()
+        evidence=page["evidence"]
+        if not evidence:raise RuntimeError("No extracted evidence")
+        payload=json.dumps(evidence,ensure_ascii=False)
+        r=self.http.post(self.base+"/api/generate",json={"model":self.model,"system":instructions,"prompt":payload,"stream":False,
+            "format":SCHEMA,"keep_alive":"10m","options":{"temperature":0,"seed":42,"num_ctx":8192,"num_predict":100,"num_thread":4}},timeout=(10,240))
+        r.raise_for_status()
+        data=r.json()
+        self.last_metrics={k:data.get(k) for k in ("total_duration","load_duration","prompt_eval_duration","eval_duration","prompt_eval_count","eval_count")}
+        if data.get("done_reason")=="length":raise RuntimeError("Model response truncated")
+        obj=json.loads(data["response"])
+        ids=obj.get("evidence_ids")
+        if set(obj)!={"verdict","evidence_ids"} or type(obj["verdict"]) is not bool or not isinstance(ids,list) or not 1<=len(ids)<=4 or any(type(i) is not int or not 1<=i<=len(evidence) for i in ids):
+            raise RuntimeError("Invalid evidence references")
+        self.last_evidence=[evidence[i-1] for i in dict.fromkeys(ids)]
+        # Render verified source excerpts, not invented free-text rationale.
+        reason="; ".join(e["section"]+": "+e["text"] for e in self.last_evidence)
+        return obj["verdict"],reason
