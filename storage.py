@@ -41,7 +41,7 @@ def connect(path):
         db.close()
         raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 4:
+    if version > 5:
         db.close()
         raise RuntimeError("Database schema newer than application")
     if version == 0:
@@ -122,6 +122,13 @@ def connect(path):
             db.close()
             raise
         db.isolation_level = ""
+    if version < 5:
+        # Clearing HTTP validators makes the next scan read every feed in full and fill in listing tags.
+        db.executescript("""BEGIN;
+        ALTER TABLE releases ADD COLUMN listing TEXT NOT NULL DEFAULT '';
+        UPDATE feeds SET etag=NULL,modified=NULL;
+        PRAGMA user_version=5;
+        COMMIT;""")
     return db
 
 def archive_verified(db):
@@ -148,14 +155,15 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
                 db.execute("INSERT OR IGNORE INTO baseline_skipped VALUES (?,?,?,?)",
                            (url, feed, item["published"], now))
                 continue
-            db.execute("""INSERT INTO releases(url,title,published,first_seen,last_seen,excerpt,rss_image)
-            VALUES(?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
+            db.execute("""INSERT INTO releases(url,title,listing,published,first_seen,last_seen,excerpt,rss_image)
+            VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
             last_seen=excluded.last_seen,
             title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE releases.title END,
+            listing=CASE WHEN excluded.title<>'' THEN excluded.listing ELSE releases.listing END,
             published=COALESCE(releases.published,excluded.published),
             excerpt=CASE WHEN excluded.excerpt<>'' THEN excluded.excerpt ELSE releases.excerpt END,
             rss_image=COALESCE(excluded.rss_image,releases.rss_image)""",
-            (url,item["title"],item.get("published"),now,now,item.get("excerpt",""),item.get("image")))
+            (url,item["title"],item.get("listing",""),item.get("published"),now,now,item.get("excerpt",""),item.get("image")))
             db.execute("INSERT OR IGNORE INTO release_feeds VALUES (?,?)", (url,feed))
             count += int(not existing)
         db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,baselined=1,last_error=NULL WHERE url=?",

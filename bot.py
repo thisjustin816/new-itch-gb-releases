@@ -112,8 +112,10 @@ def rss_items(body):
         candidates += [x.get("url","") for x in entry.get("media_content",[])]
         candidates += [x.get("href","") for x in entry.get("enclosures",[]) if x.get("type","").startswith("image/")]
         candidates += [x.get("src","") for x in soup.select("img")]
-        title=clean(entry.get("plaintitle","")) or clean(entry.get("title",""))
-        yield dict(url=url,title=title or url,
+        full,plain=clean(entry.get("title","")),clean(entry.get("plaintitle",""))
+        # itch appends "[price] [genre] [platforms]" to <title>; <plainTitle> is the bare name.
+        listing=full[len(plain):].strip() if plain and full.startswith(plain) else ""
+        yield dict(url=url,title=plain or full or url,listing=listing,
                    published=calendar.timegm(stamp) if stamp else None,
                    excerpt=clean(summary),image=next((u for u in candidates if cdn(u)),None))
 
@@ -224,6 +226,8 @@ def post_text(row):
     bytes_budget=3000-len(tail.encode())
     if budget<1: raise ValueError("URL too long for post")
     title=shorten(row["title"],budget,bytes_budget) or row["url"]
+    listing=shorten(row["listing"],budget-len(regex.findall(r"\X",title))-1,bytes_budget-len(title.encode())-1)
+    if listing: title+="\n"+listing
     left=budget-len(regex.findall(r"\X",title))-2
     excerpt=shorten(row["excerpt"],left,bytes_budget-len(title.encode())-2)
     text=title+("\n\n"+excerpt if excerpt else "")+tail
