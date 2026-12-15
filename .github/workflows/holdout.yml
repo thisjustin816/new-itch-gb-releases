@@ -1,10 +1,15 @@
 name: Holdout validation
 on:
   workflow_run:
-    workflows: ["Candidate classifier validation"]
+    workflows: ["Recover candidate benchmark score"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      recovery_run_id:
+        description: 'Successful score recovery run ID'
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -13,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   gate:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'b72d96c36394cc99a2344998e7fdd402f708795f')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.gate.outputs.proceed }}
@@ -21,7 +26,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: candidate-comparison
-          run-id: 49653226651
+          run-id: ${{ github.event.workflow_run.id || inputs.recovery_run_id }}
           github-token: ${{ github.token }}
           path: candidate-results/
       - name: Check development improvement before exposing holdout outcomes

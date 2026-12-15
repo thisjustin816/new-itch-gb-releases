@@ -1,14 +1,6 @@
 name: Candidate classifier validation
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'candidate_classifier.py'
-      - 'candidate_benchmark.py'
-      - 'config/prompt_candidate.md'
-      - 'evaluation/development-audited.json'
-      - '.github/workflows/candidate-benchmark.yml'
 permissions:
   contents: read
 concurrency:
@@ -86,6 +78,7 @@ jobs:
         with:
           pattern: candidate-result-*
           path: candidate-output/shards
+      - run: pip install -r requirements.txt
       - run: python candidate_benchmark.py score
       - uses: actions/upload-artifact@v4
         with:

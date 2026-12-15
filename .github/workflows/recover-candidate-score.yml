@@ -1,0 +1,55 @@
+name: Recover candidate benchmark score
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/recover-candidate-score.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  score:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify original classifier and scoring code
+        run: |
+          git diff --exit-code b72d96c36394cc99a2344998e7fdd402f708795f HEAD -- candidate_classifier.py candidate_benchmark.py config/prompt_candidate.md bot.py local_model.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-inputs
+          run-id: 49653226651
+          github-token: ${{ github.token }}
+          path: candidate-output/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: candidate-result-*
+          run-id: 49653226651
+          github-token: ${{ github.token }}
+          path: candidate-output/shards
+      - name: Confirm all 20 result shards exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          names={p.name for p in Path("candidate-output/shards").rglob("result-*.json")}
+          expected={f"result-{v}-{i}.json" for v in ("baseline","candidate") for i in range(10)}
+          assert names==expected,(expected-names,names-expected)
+          PY
+      - run: python candidate_benchmark.py score
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-comparison
+          path: |
+            candidate-output/report.md
+            candidate-output/metrics.json
+            candidate-output/comparison.json
+          retention-days: 30
