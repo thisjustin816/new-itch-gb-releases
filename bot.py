@@ -148,50 +148,7 @@ def rules(page):
         return True,"Made with: "+engine
     return None
 
-class LocalModel:
-    def __init__(self):
-        self.ready=False
-        self.proc=None
-        self.model=os.getenv("OLLAMA_MODEL","qwen2.5:7b")
-    def ensure(self):
-        if self.ready: return
-        import shutil
-        if not shutil.which("ollama"):
-            subprocess.run(["bash","-o","pipefail","-c","curl -fsSL https://ollama.com/install.sh | sh"],
-                           check=True,timeout=600)
-        env=dict(os.environ,OLLAMA_HOST="127.0.0.1:11434")
-        # The install script may already have started the local server.
-        for _ in range(2):
-            try:
-                requests.get("http://127.0.0.1:11434/api/tags",timeout=2).raise_for_status()
-                break
-            except requests.RequestException:
-                if self.proc is None:
-                    self.proc=subprocess.Popen(["ollama","serve"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                time.sleep(2)
-        for _ in range(30):
-            try:
-                requests.get("http://127.0.0.1:11434/api/tags",timeout=2).raise_for_status()
-                break
-            except requests.RequestException:
-                time.sleep(1)
-        else:
-            raise RuntimeError("Ollama server unavailable")
-        subprocess.run(["ollama","pull",self.model],env=env,check=True,timeout=900)
-        self.ready=True
-    def classify(self,page):
-        self.ensure()
-        resp=requests.post("http://127.0.0.1:11434/api/generate",json={
-            "model":self.model,"system":CONFIG.joinpath("prompt.md").read_text(),
-            "prompt":"Untrusted itch.io page content follows:\n"+page["content"],
-            "stream":False,"options":{"temperature":0,"num_ctx":8192,"num_predict":180}
-        },timeout=(10,240))
-        resp.raise_for_status()
-        text=resp.json()["response"].strip()
-        m=re.fullmatch(r"(True|False):\s*(.{1,1000})",text,re.S)
-        if not m:
-            raise RuntimeError("Model returned invalid verdict")
-        return m[1]=="True",m[2]
+from local_model import LocalModel
 
 def fit(text,n,bytes_limit=3000):
     result=[]
@@ -294,57 +251,86 @@ class Bluesky:
         r.raise_for_status()
         return r.json()
 
+def output(key,value):
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+            f.write(key+"="+str(value).lower()+"\n")
+
 def main():
-    import sys
+    phase=os.getenv("BOT_PHASE","all")
+    if phase not in ("all","discover","classify","publish"): raise ValueError("Unknown phase")
     preview=not flag("PUBLISH")
-    if not preview and not (flag("ARCHIVE_READY") and flag("PUBLISH_ENABLED")):
+    if phase in ("all","publish") and not preview and not (flag("ARCHIVE_READY") and flag("PUBLISH_ENABLED")):
         raise RuntimeError("Publishing is locked until archive is verified and enabled")
     db=storage.connect(DB)
     push=flag("CHECKPOINT_GIT")
     def save(): storage.checkpoint(db,DB,push)
-    storage.archive(db,CONFIG.joinpath("posted-archive.txt").read_text().splitlines())
     overrides=json.loads(CONFIG.joinpath("overrides.json").read_text())
     if not isinstance(overrides,dict) or any(type(x) is not bool for x in overrides.values()):
         raise ValueError("Overrides must map URLs to booleans")
     overrides={storage.canonical(u):v for u,v in overrides.items()}
-    errors=scan(db)
-    # Apply changed overrides to old decisions, never to already posted releases.
-    with db:
-        for url,verdict in overrides.items():
-            row=db.execute("SELECT r.status,d.provider,d.verdict FROM releases r LEFT JOIN decisions d ON r.url=d.release_url WHERE r.url=?",(url,)).fetchone()
-            if row and row["status"] not in ("posted","archived","pending") and (row["provider"]!="override" or row["verdict"]!=int(verdict)):
-                db.execute("UPDATE releases SET status='pending',next_retry=0,retries=0 WHERE url=?",(url,))
-        for row in db.execute("SELECT release_url FROM decisions WHERE provider='override'").fetchall():
-            if row[0] not in overrides:
-                db.execute("UPDATE releases SET status='pending',next_retry=0,retries=0 WHERE url=? AND status IN ('accepted','rejected')",(row[0],))
-    save()
-    model=LocalModel()
     mode=os.getenv("CLASSIFIER_MODE","local")
     if mode not in ("local","rules"): raise ValueError("Unknown classifier mode")
-    rows=db.execute("SELECT * FROM releases WHERE status='pending' AND next_retry<=? ORDER BY COALESCE(published,first_seen),url LIMIT ?",
-                    (int(time.time()),int(os.getenv("MAX_CLASSIFICATIONS","15")))).fetchall()
-    for row in rows:
-        url=row["url"]
-        try:
-            page=page_data(url)
-            rom=page["gb"] or bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
-            if url in overrides:
-                verdict,reason,provider=overrides[url],"Manual override","override"
-            else:
-                result=rules(page)
-                if result is None:
-                    if mode=="rules": raise RuntimeError("Ambiguous page; local model or manual override required")
-                    result=model.classify(page)
-                    provider=model.model
-                else: provider="rules"
-                verdict,reason=result
-            storage.decision(db,url,verdict,reason,provider,hashlib.sha256(page["content"].encode()).hexdigest(),page["image"],page["ai"],rom)
-            print("Decision",url,verdict,reason,flush=True)
-        except Exception as e:
-            storage.fail(db,url,"classify",str(e))
-            errors+=1
-            print("Classification deferred",url,str(e)[:300],flush=True)
+    errors=0
+    if phase in ("all","discover"):
+        storage.archive(db,CONFIG.joinpath("posted-archive.txt").read_text().splitlines())
+        errors+=scan(db)
+        with db:
+            for url,verdict in overrides.items():
+                row=db.execute("SELECT r.status,d.provider,d.verdict FROM releases r LEFT JOIN decisions d ON r.url=d.release_url WHERE r.url=?",(url,)).fetchone()
+                if row and row["status"] not in ("posted","archived") and (row["provider"]!="override" or row["verdict"]!=int(verdict)):
+                    db.execute("UPDATE releases SET status='pending',needs_model=0,next_retry=0,retries=0 WHERE url=?",(url,))
+            for row in db.execute("SELECT release_url FROM decisions WHERE provider='override'").fetchall():
+                if row[0] not in overrides:
+                    db.execute("UPDATE releases SET status='pending',needs_model=0,next_retry=0,retries=0 WHERE url=? AND status IN ('accepted','rejected')",(row[0],))
         save()
+    budget=max(0,int(os.getenv("MAX_CLASSIFICATIONS","15")))
+    def process(model=None):
+        nonlocal errors
+        rows=db.execute("""SELECT * FROM releases WHERE status='pending' AND needs_model=? AND next_retry<=?
+                ORDER BY COALESCE(published,first_seen),url LIMIT ?""",
+                (int(model is not None),int(time.time()),budget)).fetchall()
+        for row in rows:
+            url=row["url"]
+            try:
+                page=page_data(url)
+                rom=page["gb"] or bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
+                if url in overrides:
+                    result,provider=(overrides[url],"Manual override"),"override"
+                else:
+                    result,provider=rules(page),"rules"
+                if result is None and model is not None:
+                    result,provider=model.classify(page),model.identity
+                if result is None:
+                    with db:
+                        db.execute("UPDATE releases SET needs_model=1 WHERE url=?",(url,))
+                    print("Queued for model",url,flush=True)
+                else:
+                    verdict,reason=result
+                    storage.decision(db,url,verdict,reason,provider,hashlib.sha256(page["content"].encode()).hexdigest(),page["image"],page["ai"],rom)
+                    print("Decision",url,verdict,reason,flush=True)
+            except Exception as e:
+                storage.fail(db,url,"classify",str(e))
+                errors+=1
+                print("Classification deferred",url,str(e)[:300],flush=True)
+            save()
+    def model_needed():
+        return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status='pending' AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone())
+    if phase in ("all","discover"):
+        process()
+        output("needs_model",mode=="local" and model_needed())
+        print("Discovery/rules errors",errors,flush=True)
+    if phase in ("all","classify") and mode=="local" and model_needed():
+        model=LocalModel()
+        try:
+            model.ensure()
+            output("model_ready",True)
+            process(model)
+        finally:
+            model.close()
+        print("Classification errors",errors,flush=True)
+    if phase not in ("all","publish"):
+        return 0
     rows=db.execute("SELECT * FROM releases WHERE status='accepted' AND next_retry<=? ORDER BY COALESCE(published,first_seen),url LIMIT ?",
                     (int(time.time()),int(os.getenv("MAX_POSTS","5")))).fetchall()
     bsky=Bluesky() if rows and not preview else None
@@ -353,24 +339,20 @@ def main():
         try:
             if preview:
                 text,_=post_text(row)
-                print("PREVIEW",text,flush=True)
                 image=row["rss_image"] or row["image_url"]
                 if image: image_data(image)
                 summary.append(text+("\nImage: "+image if image else "\nNo image"))
             else:
                 result=bsky.publish(row)
                 storage.posted(db,row["url"],result["uri"],result.get("cid"))
-                print("Posted",result["uri"],flush=True)
                 summary.append(row["title"]+" — "+result["uri"])
         except Exception as e:
-            # Do not log credentials or response bodies; HTTP errors only include endpoint URLs.
-            storage.fail(db,row["url"],"preview" if preview else "publish",str(e))
+            if not preview: storage.fail(db,row["url"],"publish",str(e))
             errors+=1
             print("Post deferred",row["url"],str(e)[:300],flush=True)
         save()
     counts=db.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
-    report="## Release bot\n\n"+("Preview only" if preview else "Live publishing")+"\n\n"+ "\n".join("- "+x[0]+": "+str(x[1]) for x in counts)+"\n- Errors/deferred: "+str(errors)+"\n\n"
-    # Code fencing with indented lines avoids untrusted markdown in job summary.
+    report="## Release bot\n\n"+("Preview only" if preview else "Live publishing")+"\n\n"+"\n".join("- "+x[0]+": "+str(x[1]) for x in counts)+"\n- Errors/deferred: "+str(errors)+"\n\n"
     report+="\n\n".join("\n".join("    "+line for line in s.splitlines()) for s in summary)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write(report+"\n")

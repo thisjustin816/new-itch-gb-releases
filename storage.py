@@ -27,7 +27,7 @@ def connect(path):
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=DELETE")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 1:
+    if version > 2:
         raise RuntimeError("Database schema newer than application")
     if version == 0:
         db.executescript("""
@@ -67,6 +67,8 @@ def connect(path):
         PRAGMA user_version=1;
         COMMIT;
         """)
+    if version < 2:
+        db.executescript("BEGIN; ALTER TABLE releases ADD COLUMN needs_model INTEGER NOT NULL DEFAULT 0; PRAGMA user_version=2; COMMIT;")
     return db
 
 def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=None):
@@ -112,7 +114,7 @@ def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=Fals
             provider=excluded.provider,content_hash=excluded.content_hash,decided_at=excluded.decided_at""",
             (url,int(verdict),reason[:1000],provider,content_hash,int(time.time())))
         db.execute("""UPDATE releases SET status=?,retries=0,next_retry=0,
-            image_url=COALESCE(?,image_url),ai_assisted=?,rom=? WHERE url=?""",
+            image_url=COALESCE(?,image_url),ai_assisted=?,rom=?,needs_model=0 WHERE url=?""",
             ("accepted" if verdict else "rejected",image,int(ai),int(rom),url))
 
 def fail(db,url,stage,error):

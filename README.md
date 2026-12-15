@@ -18,13 +18,13 @@ Default schedule: every 30 minutes, offset from the top of the hour. GitHub sche
 - `config/overrides.json`: JSON object mapping normalized URLs to true or false. Overrides are checked at processing time; posted items are not automatically reposted.
 - `config/posted-archive.txt`: legacy posted URLs, one per line.
 - Repository variable `CLASSIFIER_MODE`: `local` (default, Qwen via Ollama for ambiguous pages) or `rules` (only definitive metadata/ROM signals; ambiguous items stay queued). The local model is initialized lazily, and never receives credentials or tools. Model output is untrusted and validated.
-- `OLLAMA_MODEL`: optional, defaults to `qwen2.5:7b`. Local CPU inference is free on standard public runners; speed and classification quality require validation.
+- `OLLAMA_MODEL`: optional, defaults to `qwen2.5:7b-instruct-q4_K_M`. Local CPU inference is free on standard public runners; speed and classification quality require validation.
 - `BOOTSTRAP_DAYS`: default 90, only applies to first successful fetch of each feed. Subsequent newly discovered items are not age-filtered.
 - `MAX_CLASSIFICATIONS`: default 15 per run. `MAX_POSTS`: default 5 per run.
 
 ## Persistence and safety
 
-SQLite uses rollback journaling (no WAL sidecars). Schema version 1 includes feeds, releases, feed membership, decisions, posts and attempts. Feed entries are upserted before processing and before their HTTP validators are advanced. A 304 is not a failure. Duplicate URLs are normalized. Queue items remain even after leaving all feeds. Retry backoff is persistent and capped at 24 hours. Permanent rejected games remain recorded; use an override or reset their decision for review. No automatic reposts or periodic rejected-page rechecks yet.
+SQLite uses rollback journaling (no WAL sidecars). Schema version 2 includes feeds, releases, feed membership, decisions, posts and attempts. Feed entries are upserted before processing and before their HTTP validators are advanced. A 304 is not a failure. Duplicate URLs are normalized. Queue items remain even after leaving all feeds. Retry backoff is persistent and capped at 24 hours. Permanent rejected games remain recorded; use an override or reset their decision for review. No automatic reposts or periodic rejected-page rechecks yet.
 
 The workflow serializes runs and checks out the latest main branch. It pushes a database checkpoint after discovery and each processing result. It does not publish if a checkpoint fails. A deterministic AT Protocol record key derived from the canonical URL lets the bot reconcile a successful remote post even if the runner died before committing it. Existing records are checked before creation. Git push conflicts stop the run; do not edit the SQLite file while a workflow is running.
 
@@ -35,3 +35,9 @@ The repository is public: database metadata, classifications, and release histor
 ## Local development
 
 Python 3.12+; `pip install -r requirements.txt`, then `python -m unittest discover -s tests -v`. Run `python bot.py` for a preview (local DB, no Git push unless CHECKPOINT_GIT=true). Inspect SQLite with `sqlite3 state/releases.sqlite3` or any SQLite GUI.
+
+## Local inference in CI
+
+Discovery and rules run first and durably queue ambiguous items. Only when eligible ambiguous items exist does Actions restore the model cache, install a checksum-verified Ollama v0.40.21 binary, and start the local server. Exact OS/architecture/model/digest cache keys; model weights are never committed. Cloud disabled, one loaded model, one parallel request, four threads, 8K context, 180 generated tokens and schema-constrained JSON. The default model digest prefix is 845dbda0ea48. Custom models require OLLAMA_MODEL_DIGEST. Credentials are exposed only to publishing. Timing is logged for each request. Cache misses and eviction are expected (10 GB free per repo; unused caches expire after seven days). The database is never cached. Benchmark on real runners before enabling publishing. MAX_CLASSIFICATIONS applies separately to rules and model phases. Model setup failure stops the current run safely; committed queue items survive.
+
+References: https://docs.github.com/en/actions/reference/runners/github-hosted-runners ; https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching ; https://ollama.com/library/qwen2.5:7b-instruct-q4_K_M ; https://github.com/ollama/ollama/releases/tag/v0.40.21 ; https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx

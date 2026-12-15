@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
   scan:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.BOT_ENABLED == 'true'))
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: write
@@ -61,16 +61,47 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-      - name: Discover, classify, and optionally publish
+      - name: Discover and apply definitive rules
+        id: discover
         env:
+          BOT_PHASE: discover
+          CHECKPOINT_GIT: 'true'
+          CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
+          BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
+          MAX_CLASSIFICATIONS: ${{ vars.MAX_CLASSIFICATIONS || '15' }}
+        run: python bot.py
+      - name: Restore model weights only when needed
+        if: steps.discover.outputs.needs_model == 'true'
+        id: model-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ollama-models
+          key: ollama-model-v1-${{ runner.os }}-${{ runner.arch }}-${{ vars.OLLAMA_MODEL || 'qwen2.5-7b-instruct-q4_K_M' }}-${{ vars.OLLAMA_MODEL_DIGEST || '845dbda0ea48' }}
+      - name: Classify ambiguous releases locally
+        if: steps.discover.outputs.needs_model == 'true'
+        id: inference
+        env:
+          BOT_PHASE: classify
+          CHECKPOINT_GIT: 'true'
+          CLASSIFIER_MODE: local
+          OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b-instruct-q4_K_M' }}
+          OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
+          MAX_CLASSIFICATIONS: ${{ vars.MAX_CLASSIFICATIONS || '15' }}
+        run: python bot.py
+      - name: Save verified model weights
+        if: always() && steps.inference.outputs.model_ready == 'true' && steps.model-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ollama-models
+          key: ${{ steps.model-cache.outputs.cache-primary-key }}
+      - name: Preview or publish accepted releases
+        env:
+          BOT_PHASE: publish
           CHECKPOINT_GIT: 'true'
           PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true') }}
           ARCHIVE_READY: ${{ vars.ARCHIVE_READY }}
           PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
-          CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
-          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b' }}
-          BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
-          MAX_CLASSIFICATIONS: ${{ vars.MAX_CLASSIFICATIONS || '15' }}
           MAX_POSTS: ${{ vars.MAX_POSTS || '5' }}
           BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
