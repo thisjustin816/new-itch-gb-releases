@@ -1,0 +1,37 @@
+# New itch GB releases
+
+Self-contained itch.io -> Bluesky release bot. One GitHub Actions workflow, a committed SQLite database (`state/releases.sqlite3`), and optional local LLM inference via Ollama. No hosted database or paid API required.
+
+## Setup
+
+1. Add repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` (create an app password in Bluesky settings). Never commit credentials.
+2. Copy your existing Shortcut archive (one itch game URL per line) to `config/posted-archive.txt`. The bot imports it idempotently before processing. If you have no previous posts, leave it empty. Set repository variable `ARCHIVE_READY=true` only after verifying the archive.
+3. Run **Scan releases** manually in preview mode. Inspect the Actions job summary and the committed database. Preview saves discovered games and classification results but never posts or marks them as posted.
+4. Set repository variable `BOT_ENABLED=true` to enable scheduled scans. Set `PUBLISH_ENABLED=true` only after reviewing previews and importing the archive. Manual publication also requires both `PUBLISH_ENABLED=true` and `ARCHIVE_READY=true`.
+
+Default schedule: every 30 minutes, offset from the top of the hour. GitHub schedules are best effort and can be disabled after prolonged repository inactivity.
+
+## Configuration
+
+- `config/feeds.txt`: the original 11 feeds; all items returned by each feed are read.
+- `config/prompt.md`: classifier instructions.
+- `config/overrides.json`: JSON object mapping normalized URLs to true or false. Overrides are checked at processing time; posted items are not automatically reposted.
+- `config/posted-archive.txt`: legacy posted URLs, one per line.
+- Repository variable `CLASSIFIER_MODE`: `local` (default, Qwen via Ollama for ambiguous pages) or `rules` (only definitive metadata/ROM signals; ambiguous items stay queued). The local model is initialized lazily, and never receives credentials or tools. Model output is untrusted and validated.
+- `OLLAMA_MODEL`: optional, defaults to `qwen2.5:7b`. Local CPU inference is free on standard public runners; speed and classification quality require validation.
+- `BOOTSTRAP_DAYS`: default 90, only applies to first successful fetch of each feed. Subsequent newly discovered items are not age-filtered.
+- `MAX_CLASSIFICATIONS`: default 15 per run. `MAX_POSTS`: default 5 per run.
+
+## Persistence and safety
+
+SQLite uses rollback journaling (no WAL sidecars). Schema version 1 includes feeds, releases, feed membership, decisions, posts and attempts. Feed entries are upserted before processing and before their HTTP validators are advanced. A 304 is not a failure. Duplicate URLs are normalized. Queue items remain even after leaving all feeds. Retry backoff is persistent and capped at 24 hours. Permanent rejected games remain recorded; use an override or reset their decision for review. No automatic reposts or periodic rejected-page rechecks yet.
+
+The workflow serializes runs and checks out the latest main branch. It pushes a database checkpoint after discovery and each processing result. It does not publish if a checkpoint fails. A deterministic AT Protocol record key derived from the canonical URL lets the bot reconcile a successful remote post even if the runner died before committing it. Existing records are checked before creation. Git push conflicts stop the run; do not edit the SQLite file while a workflow is running.
+
+Images are taken from RSS artwork first, then game Open Graph metadata and screenshots on itch's image CDN. Images are resized/re-encoded (PNG preferred for pixel art), never byte-truncated. A failed image download defers the post if an image was advertised. Text-only posts are used if no image exists. Links and hashtags get UTF-8 rich-text facets. #AIAssisted describes the developer's itch disclosure, not bot classification.
+
+The repository is public: database metadata, classifications, and release history are public. No credentials, complete game-page HTML, or access tokens are written to it. Archive and decision import beyond URLs are not yet implemented. Apple Reminders is not integrated.
+
+## Local development
+
+Python 3.12+; `pip install -r requirements.txt`, then `python -m unittest discover -s tests -v`. Run `python bot.py` for a preview (local DB, no Git push unless CHECKPOINT_GIT=true). Inspect SQLite with `sqlite3 state/releases.sqlite3` or any SQLite GUI.
