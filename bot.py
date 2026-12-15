@@ -43,7 +43,7 @@ class RateLimited(RuntimeError):
 def flag(name, default=False):
     return os.getenv(name, str(default)).lower() == "true"
 
-def limit(name, default, maximum):
+def env_limit(name, default, maximum):
     raw=os.getenv(name) or str(default)
     if not raw.isdecimal(): raise ValueError(name+" must be a non-negative integer")
     value=int(raw)
@@ -327,10 +327,10 @@ def main():
     preview=not flag("PUBLISH")
     if phase in ("all","publish") and not preview and not (flag("ARCHIVE_READY") and flag("PUBLISH_ENABLED")):
         raise RuntimeError("Publishing is locked until archive is verified and enabled")
-    budget=limit("MAX_CLASSIFICATIONS",15,MAX_CLASSIFICATIONS_LIMIT)
-    max_posts=limit("MAX_POSTS",5,MAX_POSTS_LIMIT)
+    budget=env_limit("MAX_CLASSIFICATIONS",15,MAX_CLASSIFICATIONS_LIMIT)
+    max_posts=env_limit("MAX_POSTS",5,MAX_POSTS_LIMIT)
     # Stop taking new items after this many seconds so checkpoints land before the job timeout.
-    seconds=limit("TIME_BUDGET_SECONDS",1200,2400)
+    seconds=env_limit("TIME_BUDGET_SECONDS",1200,2400)
     db=storage.connect(DB)
     if phase in ("all","publish") and not preview and not storage.archive_verified(db):
         raise RuntimeError("Publishing is locked until the historical post import has completed")
