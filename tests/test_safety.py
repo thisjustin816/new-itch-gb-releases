@@ -182,7 +182,7 @@ class TextTests(unittest.TestCase):
         self.assertNotIn("Fake",[f["features"][0].get("tag") for f in facets])
 
     def test_limits_ellipsis_and_byte_offsets(self):
-        for title,excerpt in (("🎮"*400,"x"),("Game","👩‍👩‍👧‍👦"*400),("Title","word "*200),("Ğ"*10,"𝔘"*1000)):
+        for title,excerpt in (("🎮"*400,"x"),("Game","\U0001F469\u200d\U0001F469\u200d\U0001F467\u200d\U0001F466"*400),("Title","word "*200),("Ğ"*10,"𝔘"*1000)):
             text,facets=bot.post_text(row(title=title,excerpt=excerpt))
             self.assertLessEqual(self.graphemes(text),300)
             self.assertLessEqual(len(text.encode()),3000)
