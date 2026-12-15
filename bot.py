@@ -212,10 +212,14 @@ def shorten(text,n,bytes_limit=3000):
     if fit(text,n,bytes_limit)==text: return text
     return fit(text,n-1,bytes_limit-3).rstrip()+"…" if n>1 and bytes_limit>3 else ""
 
+def published_text(timestamp):
+    if not timestamp: return "Unknown"
+    d=datetime.fromtimestamp(timestamp,timezone.utc)
+    return f"{d:%b} {d.day}, {d.year} at {d.hour%12 or 12}:{d:%M} {'AM' if d.hour<12 else 'PM'} UTC"
+
 def post_text(row):
     tags="#GameBoy"+(" #GameBoyROM" if row["rom"] else "")+(" #AIAssisted" if row["ai_assisted"] else "")
-    date=datetime.fromtimestamp(row["published"],timezone.utc).date().isoformat() if row["published"] else "Unknown"
-    tail="\n\nPublished: "+date+"\n"+row["url"]+"\n"+tags
+    tail="\n\nPublished: "+published_text(row["published"])+"\n\n"+row["url"]+"\n\n"+tags
     budget=300-len(regex.findall(r"\X",tail))
     bytes_budget=3000-len(tail.encode())
     if budget<1: raise ValueError("URL too long for post")

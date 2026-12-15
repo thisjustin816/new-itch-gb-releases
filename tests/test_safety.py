@@ -177,6 +177,13 @@ class TextTests(unittest.TestCase):
         <link>https://test.itch.io/game</link><description>Desc</description></item></channel></rss>"""
         self.assertEqual(next(bot.rss_items(feed))["title"],"Game (v1)")
 
+    def test_post_layout_and_date(self):
+        text,_=bot.post_text(row(published=1764728820,rom=1))
+        self.assertEqual(text,"Game\n\nAn excerpt\n\nPublished: Dec 3, 2025 at 2:27 AM UTC\n\nhttps://test.itch.io/game\n\n#GameBoy #GameBoyROM")
+        for stamp,shown in ((1700000000,"Nov 14, 2023 at 10:13 PM UTC"),(1700006400,"Nov 15, 2023 at 12:00 AM UTC"),(1700049600,"Nov 15, 2023 at 12:00 PM UTC")):
+            self.assertEqual(bot.published_text(stamp),shown)
+        self.assertIn("Published: Unknown\n\n",bot.post_text(row(published=None))[0])
+
     def test_hashtags_follow_flags(self):
         for rom in (0,1):
             for ai in (0,1):
