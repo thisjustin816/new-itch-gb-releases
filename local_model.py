@@ -92,6 +92,7 @@ class LocalModel:
         r.raise_for_status()
         data=r.json()
         if data.get("done_reason")=="length": raise RuntimeError("Model response truncated")
+        self.last_metrics={key:data.get(key) for key in ("total_duration","load_duration","prompt_eval_duration","eval_duration","prompt_eval_count","eval_count")}
         result=json.loads(data["response"])
         if set(result)!={"verdict","reason"} or type(result["verdict"]) is not bool or not isinstance(result["reason"],str) or not 0<len(result["reason"].strip())<=1000:
             raise RuntimeError("Invalid structured classification")

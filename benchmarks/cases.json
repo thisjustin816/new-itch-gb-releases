@@ -1,0 +1,352 @@
+[
+  {
+    "id": "gb-01",
+    "url": "https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition",
+    "expected": true,
+    "category": "zip-multilingual",
+    "reference_reason": "Spanish description identifies DMG/GBC cartridge builds and hardware controls; downloads are ZIP."
+  },
+  {
+    "id": "non-gb-01",
+    "url": "https://norimox.itch.io/cs2gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Built specifically for GBA."
+  },
+  {
+    "id": "gb-02",
+    "url": "https://pkostic.itch.io/almost-human",
+    "expected": true,
+    "category": "browser-only",
+    "reference_reason": "HTML5 prototype made with GB Studio; explicitly supports real hardware and emulators."
+  },
+  {
+    "id": "non-gb-02",
+    "url": "https://moliekillo.itch.io/peter-knetter-on-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "GBA video ROM and .gba download."
+  },
+  {
+    "id": "gb-03",
+    "url": "https://oshf.itch.io/tomato-do",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Game Boy timer built with CrossZGB/GBDK."
+  },
+  {
+    "id": "non-gb-03",
+    "url": "https://addsoul-play.itch.io/ourobit-gba",
+    "expected": false,
+    "category": "misleading-rom-tags",
+    "reference_reason": "GBA-only .gba despite Game Boy ROM tag."
+  },
+  {
+    "id": "gb-04",
+    "url": "https://pinobatch.itch.io/mindys-hike",
+    "expected": true,
+    "category": "hardware",
+    "reference_reason": "Requires Game Boy flash cartridge or emulator."
+  },
+  {
+    "id": "non-gb-04",
+    "url": "https://rockingbeetle.itch.io/smashadvance",
+    "expected": false,
+    "category": "misleading-rom-tags",
+    "reference_reason": "Advance .gba download despite Game Boy tags."
+  },
+  {
+    "id": "gb-05",
+    "url": "https://npckc.itch.io/marrons-day",
+    "expected": true,
+    "category": "zip-desktop-bundle",
+    "reference_reason": "SameBoy-based desktop distribution includes the GB game."
+  },
+  {
+    "id": "non-gb-05",
+    "url": "https://rockingbeetle.itch.io/driftboss-gba",
+    "expected": false,
+    "category": "misleading-rom-tags",
+    "reference_reason": "GBA release with generic GB tags."
+  },
+  {
+    "id": "gb-06",
+    "url": "https://howdyriceball.itch.io/lets-bee-friends",
+    "expected": true,
+    "category": "backward-compatibility",
+    "reference_reason": "Supports Game Boy, GBC, GBA and SGB via flashcart or SameBoy."
+  },
+  {
+    "id": "non-gb-06",
+    "url": "https://metalcubebit-studio-gb.itch.io/silueta-advance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Separate .gba release from GB version."
+  },
+  {
+    "id": "gb-07",
+    "url": "https://toys-in-the-attic.itch.io/froglike-gbc",
+    "expected": true,
+    "category": "gbc-rom",
+    "reference_reason": "Native GBC ROM."
+  },
+  {
+    "id": "non-gb-07",
+    "url": "https://nugknows.itch.io/pokbonk-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "GBA .gba with flashcart and emulator support."
+  },
+  {
+    "id": "gb-08",
+    "url": "https://makrill.itch.io/quartet",
+    "expected": true,
+    "category": "emulator",
+    "reference_reason": "Game Boy version; recommends SameBoy."
+  },
+  {
+    "id": "non-gb-08",
+    "url": "https://nugknows.itch.io/stage-hero-benson-boone-edition",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Rhythm game for GBA; .gba file."
+  },
+  {
+    "id": "gb-09",
+    "url": "https://gott666.itch.io/shooter-gb",
+    "expected": true,
+    "category": "backward-compatibility",
+    "reference_reason": "Specifies DMG/GBC and compatible hardware including GBA."
+  },
+  {
+    "id": "non-gb-09",
+    "url": "https://liftedpixelgames.itch.io/pxgba",
+    "expected": false,
+    "category": "gba-tool",
+    "reference_reason": "Development studio specifically compiles Advance games."
+  },
+  {
+    "id": "gb-10",
+    "url": "https://andreimagic.itch.io/lettercade-gb",
+    "expected": true,
+    "category": "gb-rom",
+    "reference_reason": "Native lettercade.gb with hardware/emulator instructions."
+  },
+  {
+    "id": "non-gb-10",
+    "url": "https://solmare.itch.io/ralasutura-advance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "GBA homebrew, Advance edition."
+  },
+  {
+    "id": "gb-11",
+    "url": "https://noeabc.itch.io/membranedemo",
+    "expected": true,
+    "category": "gbc-rom",
+    "reference_reason": "GBC and Analogue Pocket ROM demo; SameBoy recommended."
+  },
+  {
+    "id": "non-gb-11",
+    "url": "https://holocatt.itch.io/shimmerengine",
+    "expected": false,
+    "category": "gba-browser-tool",
+    "reference_reason": "GBA creation tool with browser export; not GB Studio."
+  },
+  {
+    "id": "gb-12",
+    "url": "https://metalcubebit-studio-gb.itch.io/silueta-gb",
+    "expected": true,
+    "category": "gb-rom",
+    "reference_reason": "Native silueta_gb.gb, distinct from Advance edition."
+  },
+  {
+    "id": "non-gb-12",
+    "url": "https://fuzhouch.itch.io/zamgba",
+    "expected": false,
+    "category": "gba-tool",
+    "reference_reason": "GBA SDK and pong.gba example."
+  },
+  {
+    "id": "gb-13",
+    "url": "https://cpcf.itch.io/metronome",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Game Boy metronome ROM with flashcart/emulator support."
+  },
+  {
+    "id": "non-gb-13",
+    "url": "https://nanalite.itch.io/fossil-finder",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "GBJam-inspired adventure made in Godot."
+  },
+  {
+    "id": "gb-14",
+    "url": "https://carlossss111.itch.io/timebeat",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Original GB/GBC ROM and emulator instructions."
+  },
+  {
+    "id": "non-gb-14",
+    "url": "https://moizlyc.itch.io/generic-bird-game",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "Game Boy-style game made with Godot."
+  },
+  {
+    "id": "gb-15",
+    "url": "https://shenmansell.itch.io/bomb-jack-dx",
+    "expected": true,
+    "category": "rom-hack",
+    "reference_reason": "IPS colorization patch for Game Boy Bomb Jack."
+  },
+  {
+    "id": "non-gb-15",
+    "url": "https://shin.itch.io/galactic-valet",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "GBJam game made in Godot 4."
+  },
+  {
+    "id": "gb-16",
+    "url": "https://shenmansell.itch.io/revenge-of-the-gator-gold",
+    "expected": true,
+    "category": "rom-hack",
+    "reference_reason": "Game Boy Color IPS patch."
+  },
+  {
+    "id": "non-gb-16",
+    "url": "https://jopowelldesign.itch.io/star-protocol",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "Game Boy-inspired platformer made with Godot."
+  },
+  {
+    "id": "gb-17",
+    "url": "https://ry0g4.itch.io/operation-c-contra-sgb-enhanced-super-game-boy",
+    "expected": true,
+    "category": "rom-hack",
+    "reference_reason": "Super Game Boy enhancement distributed as IPS."
+  },
+  {
+    "id": "non-gb-17",
+    "url": "https://wiredeppfgj.itch.io/loko-loko",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "GB-inspired pixel art; Godot engine."
+  },
+  {
+    "id": "gb-18",
+    "url": "https://moistamerica.itch.io/consume",
+    "expected": true,
+    "category": "controls-table",
+    "reference_reason": "Game Boy controls alongside keyboard inputs; native GB ROM tags."
+  },
+  {
+    "id": "non-gb-18",
+    "url": "https://cornyriver.itch.io/carriers-of-light",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GBJam title made with Unity."
+  },
+  {
+    "id": "gb-19",
+    "url": "https://bottleboygbc.itch.io/bottle-boy-demo",
+    "expected": true,
+    "category": "gb-rom",
+    "reference_reason": "GB Studio GBC game with .gb and .pocket downloads."
+  },
+  {
+    "id": "non-gb-19",
+    "url": "https://nightkenny.itch.io/bouncewav",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GBJam title made with Unity."
+  },
+  {
+    "id": "gb-20",
+    "url": "https://unpainted-productions.itch.io/ascii-alphabet",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Educational Game Boy application, native GB download."
+  },
+  {
+    "id": "non-gb-20",
+    "url": "https://gamepad-studios.itch.io/the-midas-gauntlet",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GBJam demo made with Unity."
+  },
+  {
+    "id": "gb-21",
+    "url": "https://natashaluna.itch.io/per-aspera-unofficial-fan-demake",
+    "expected": true,
+    "category": "browser",
+    "reference_reason": "Game Boy port also playable in browser."
+  },
+  {
+    "id": "non-gb-21",
+    "url": "https://nerdvision.itch.io/gunbro",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GB-style shooter made with Unity."
+  },
+  {
+    "id": "gb-22",
+    "url": "https://rgamesofficial.itch.io/littlebigplanet-gb",
+    "expected": true,
+    "category": "zip-backward-compatibility",
+    "reference_reason": "ZIP release specifies GBC/GBA hardware and GB X7 flashcart."
+  },
+  {
+    "id": "non-gb-22",
+    "url": "https://zdra.itch.io/drift",
+    "expected": false,
+    "category": "construct",
+    "reference_reason": "Game Boy-style four-color game made with Construct."
+  },
+  {
+    "id": "gb-23",
+    "url": "https://austinginder.itch.io/fang-the-fox-gbc",
+    "expected": true,
+    "category": "browser-gbc",
+    "reference_reason": "Native color-only ROM and binjgb web player."
+  },
+  {
+    "id": "non-gb-23",
+    "url": "https://stsmuniz.itch.io/snakegb",
+    "expected": false,
+    "category": "standalone-desktop",
+    "reference_reason": "LÖVE desktop game with Game Boy-inspired visuals."
+  },
+  {
+    "id": "gb-24",
+    "url": "https://fred-burdekin-games.itch.io/the-legend-of-zelda-gb",
+    "expected": true,
+    "category": "controls-table",
+    "reference_reason": "Keyboard and Game Boy controls; GB Studio tags."
+  },
+  {
+    "id": "non-gb-24",
+    "url": "https://klardonics.itch.io/overbowed",
+    "expected": false,
+    "category": "standalone-desktop",
+    "reference_reason": "Game Boy-inspired Windows game."
+  },
+  {
+    "id": "gb-25",
+    "url": "https://pikarno.itch.io/detective-boy-roe-art-heist",
+    "expected": true,
+    "category": "inspired-but-real",
+    "reference_reason": "Game Boy-inspired wording but native ROM is listed."
+  },
+  {
+    "id": "non-gb-25",
+    "url": "https://permafriedgames.itch.io/the-backrooms-game-boy-edition",
+    "expected": false,
+    "category": "style-only",
+    "reference_reason": "Game Boy-inspired visuals; HTML5 and Windows release, not native GB."
+  }
+]
