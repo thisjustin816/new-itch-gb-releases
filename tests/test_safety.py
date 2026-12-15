@@ -56,7 +56,7 @@ def client(http):
     return b
 
 def row(**values):
-    base=dict(url="https://test.itch.io/game",title="Game",excerpt="An excerpt",published=1700000000,
+    base=dict(url="https://test.itch.io/game",title="Game",excerpt="An excerpt",listing="",published=1700000000,
               rom=0,ai_assisted=0,rss_image=None,image_url=None)
     base.update(values)
     return base
@@ -171,11 +171,19 @@ class TextTests(unittest.TestCase):
         text,_=bot.post_text(row(title="Tetris [1989]"))
         self.assertTrue(text.startswith("Tetris [1989]\n"))
 
-    def test_rss_prefers_plain_title(self):
+    def test_rss_uses_listing_title(self):
         feed=b"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item>
         <title>Game (v1) [Free] [Platformer]</title><plainTitle>Game (v1)</plainTitle>
         <link>https://test.itch.io/game</link><description>Desc</description></item></channel></rss>"""
-        self.assertEqual(next(bot.rss_items(feed))["title"],"Game (v1)")
+        item=next(bot.rss_items(feed))
+        self.assertEqual((item["title"],item["listing"]),("Game (v1)","[Free] [Platformer]"))
+
+    def test_post_layout_and_date(self):
+        text,_=bot.post_text(row(published=1764728820,rom=1,listing="[Free] [Shooter]"))
+        self.assertEqual(text,"Game\n[Free] [Shooter]\n\nAn excerpt\n\nPublished: Dec 3, 2025 at 2:27 AM UTC\n\nhttps://test.itch.io/game\n\n#GameBoy #GameBoyROM")
+        for stamp,shown in ((1700000000,"Nov 14, 2023 at 10:13 PM UTC"),(1700006400,"Nov 15, 2023 at 12:00 AM UTC"),(1700049600,"Nov 15, 2023 at 12:00 PM UTC")):
+            self.assertEqual(bot.published_text(stamp),shown)
+        self.assertIn("Published: Unknown\n\n",bot.post_text(row(published=None))[0])
 
     def test_hashtags_follow_flags(self):
         for rom in (0,1):
@@ -322,6 +330,15 @@ class PublishGuardTests(unittest.TestCase):
         with patch.object(bot,"post_text",side_effect=AssertionError("processed past budget")),patch.object(bot.time,"monotonic",side_effect=[0,10**6,10**6]):
             self.assertEqual(self.run_bot(PUBLISH="false",TIME_BUDGET_SECONDS="1"),0)
 
+def downgrade_to_v3(db):
+    """Undo the v4 and v5 schema changes so the next open runs those migrations."""
+    with db:
+        db.execute("DROP TABLE baseline_skipped")
+        db.execute("ALTER TABLE feeds DROP COLUMN baselined")
+        if "listing" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
+            db.execute("ALTER TABLE releases DROP COLUMN listing")
+        db.execute("PRAGMA user_version=3")
+
 class DatabaseTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
@@ -331,18 +348,16 @@ class DatabaseTests(unittest.TestCase):
     def test_committed_database_migrates_without_loss(self):
         shutil.copy(ROOT/"state/releases.sqlite3",self.path)
         raw=sqlite3.connect(self.path)
-        # The committed database is already current, so step the copy back to v3 to run the v4 migration on real data.
+        # The committed database may already be current; step the copy back to v3 to run later migrations on real data.
         if raw.execute("PRAGMA user_version").fetchone()[0]>=4:
-            with raw:
-                raw.execute("DROP TABLE baseline_skipped")
-                raw.execute("ALTER TABLE feeds DROP COLUMN baselined")
-                raw.execute("PRAGMA user_version=3")
+            downgrade_to_v3(raw)
         before={t:raw.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("releases","decisions","posts","historical_posts")}
         statuses=raw.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
         raw.close()
         db=storage.connect(self.path)
-        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],4)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],5)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
+        self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE etag IS NOT NULL OR modified IS NOT NULL").fetchone()[0],0)
         titles=[r[0] for r in db.execute("SELECT title FROM releases WHERE status NOT IN ('posted','archived')")]
         self.assertTrue(titles)
         self.assertFalse([t for t in titles if storage.LISTING_SUFFIX.search(t)])
@@ -357,10 +372,7 @@ class DatabaseTests(unittest.TestCase):
         db=storage.connect(self.path)
         with db:
             db.execute("INSERT INTO releases(url,title,first_seen,last_seen) VALUES ('https://a.itch.io/g','G [Free]',1,1)")
-            # Return to schema v3 so the next open runs the v4 migration.
-            db.execute("DROP TABLE baseline_skipped")
-            db.execute("ALTER TABLE feeds DROP COLUMN baselined")
-            db.execute("PRAGMA user_version=3")
+        downgrade_to_v3(db)
         db.close()
         with patch.object(storage,"LISTING_SUFFIX") as pattern:
             pattern.sub.side_effect=RuntimeError("interrupted")

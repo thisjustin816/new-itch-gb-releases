@@ -50,7 +50,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"archived")
         self.assertEqual(storage.record_key(self.url),storage.record_key(self.url+"/#fragment"))
     def test_schema_and_ambiguous_queue(self):
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],4)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],5)
         storage.discover(self.db,self.feed,[self.item],now=200)
         with self.db:
             self.db.execute("UPDATE releases SET needs_model=1")
@@ -80,7 +80,7 @@ class BotTests(unittest.TestCase):
         self.assertFalse(bot.rules(dict(base,meta={"made with":"Godot"}))[0])
         self.assertTrue(bot.rules(dict(base,meta={"made with":"GB Studio"}))[0])
     def test_post_facets_and_budget(self):
-        row=dict(title="🎮 Test",excerpt="é"*500,published=100,url="https://test.itch.io/game",rom=1,ai_assisted=0)
+        row=dict(title="🎮 Test",listing="[Free] [Puzzle]",excerpt="é"*500,published=100,url="https://test.itch.io/game",rom=1,ai_assisted=0)
         text,facets=bot.post_text(row)
         self.assertLessEqual(len(bot.regex.findall(r"\X",text)),300)
         self.assertIn("#GameBoyROM",text)
