@@ -91,10 +91,10 @@ def score():
             if result and result["raw_sha256"]!=r["raw_sha256"]:raise RuntimeError("Snapshot mismatch")
             r[variant+"_prediction"]=info["rule"] if type(info["rule"]) is bool else result.get("prediction")
             r[variant+"_result"]=result
-    groups={"all_provisional_included":rows,"reviewed_baseline_ambiguous":[r for r in rows if r.get("label_status")=="source-reviewed-2026-12-15" and "fetch_error" not in r and r["baseline"]["rule"] is None],
-            "reviewed_paired":[r for r in rows if r.get("label_status")=="source-reviewed-2026-12-15" and type(r.get("baseline_prediction")) is bool and type(r.get("candidate_prediction")) is bool],
-            "source_reviewed":[r for r in rows if r.get("label_status")=="source-reviewed-2026-12-15"]}
-    report=["# Frozen candidate: independent holdout","","Same raw HTML for baseline and candidate. 50 reserved cases, 44 individually source-reviewed and six provisional because the web source could not retrieve them. Three reference verdicts corrected before inference. Use source_reviewed and reviewed_paired as primary metrics; no tuning on holdout.","","| Group | Variant | Coverage | Accuracy | Precision | Recall | FP | FN |","|---|---|---:|---:|---:|---:|---:|---:|"]
+    groups={"all_provisional_included":rows,"reviewed_baseline_ambiguous":[r for r in rows if r.get("label_status") in ("source-reviewed-2026-12-15","user-reviewed-2026-12-15") and "fetch_error" not in r and r["baseline"]["rule"] is None],
+            "reviewed_paired":[r for r in rows if r.get("label_status") in ("source-reviewed-2026-12-15","user-reviewed-2026-12-15") and type(r.get("baseline_prediction")) is bool and type(r.get("candidate_prediction")) is bool],
+            "source_reviewed":[r for r in rows if r.get("label_status") in ("source-reviewed-2026-12-15","user-reviewed-2026-12-15")]}
+    report=["# Frozen candidate: independent holdout","","Same raw HTML for baseline and candidate. 50 reserved cases, 44 creator-page reviewed and six confirmed by the user. Three reference verdicts corrected before inference. Use source_reviewed and reviewed_paired as primary metrics; no tuning on holdout.","","| Group | Variant | Coverage | Accuracy | Precision | Recall | FP | FN |","|---|---|---:|---:|---:|---:|---:|---:|"]
     metrics={}
     for group,items in groups.items():
         metrics[group]={}
