@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import time
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -18,6 +19,7 @@ from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
 
 import storage
+from verify_credentials import EXPECTED_DID
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "state/releases.sqlite3"
@@ -26,9 +28,27 @@ COLLECTION = "app.bsky.feed.post"
 HTTP = requests.Session()
 HTTP.headers["User-Agent"] = "GB-release-bot/1.0 (+https://github.com/thisjustin816/new-itch-gb-releases)"
 Image.MAX_IMAGE_PIXELS = 30_000_000
+IMAGE_FORMATS = ("PNG","JPEG","GIF","WEBP")
+MAX_POSTS_LIMIT = 25
+MAX_CLASSIFICATIONS_LIMIT = 200
+FETCH_SECONDS = 120
+# Bidirectional overrides can make a post read differently from its stored text.
+BIDI_CONTROLS = dict.fromkeys(map(ord,"\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
+# itch RSS titles append "[price] [genre] [platform]..." to the game title.
+LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
+
+class RateLimited(RuntimeError):
+    pass
 
 def flag(name, default=False):
     return os.getenv(name, str(default)).lower() == "true"
+
+def limit(name, default, maximum):
+    raw=os.getenv(name) or str(default)
+    if not raw.isdecimal(): raise ValueError(name+" must be a non-negative integer")
+    value=int(raw)
+    if value>maximum: raise ValueError(name+" exceeds the safety cap of "+str(maximum))
+    return value
 
 def clean(html):
     return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
@@ -53,10 +73,12 @@ def safe_redirect(original, target):
         return False
 
 def get(url, limit, headers=None):
-    # Bound redirects to the original HTTPS host.
+    # Bound redirects to the original HTTPS host, and total time as well as each socket read.
     current=url
+    deadline=time.monotonic()+FETCH_SECONDS
     for _ in range(5):
         with HTTP.get(current,headers=headers,stream=True,timeout=(10,35),allow_redirects=False) as r:
+            if r.status_code==429: raise RateLimited("HTTP 429 from "+urlsplit(current).hostname)
             if r.status_code in (301,302,303,307,308):
                 location=r.headers.get("Location")
                 if not location: raise RuntimeError("Redirect missing location")
@@ -71,6 +93,7 @@ def get(url, limit, headers=None):
             for chunk in r.iter_content(65536):
                 data.extend(chunk)
                 if len(data)>limit: raise RuntimeError("Response exceeds size limit")
+                if time.monotonic()>deadline: raise RuntimeError("Response exceeded time limit")
             return r.status_code,r.headers,bytes(data)
     raise RuntimeError("Too many redirects")
 
@@ -90,7 +113,8 @@ def rss_items(body):
         candidates += [x.get("url","") for x in entry.get("media_content",[])]
         candidates += [x.get("href","") for x in entry.get("enclosures",[]) if x.get("type","").startswith("image/")]
         candidates += [x.get("src","") for x in soup.select("img")]
-        yield dict(url=url,title=clean(entry.get("title","")) or url,
+        title=clean(entry.get("plaintitle","")) or clean(entry.get("title",""))
+        yield dict(url=url,title=title or url,
                    published=calendar.timegm(stamp) if stamp else None,
                    excerpt=clean(summary),image=next((u for u in candidates if cdn(u)),None))
 
@@ -122,6 +146,7 @@ def scan(db):
                 db.execute("""INSERT INTO feeds(url,last_error) VALUES (?,?)
                   ON CONFLICT(url) DO UPDATE SET last_error=excluded.last_error""",(url,str(e)[:500]))
             print("Feed error",url,str(e)[:500],flush=True)
+            if isinstance(e,RateLimited): break
     return failures
 
 def page_data(url):
@@ -183,6 +208,14 @@ def fit(text,n,bytes_limit=3000):
         result.append(cluster)
     return "".join(result)
 
+def shorten(text,n,bytes_limit=3000):
+    text=" ".join(text.translate(BIDI_CONTROLS).split())
+    if fit(text,n,bytes_limit)==text: return text
+    return fit(text,n-1,bytes_limit-3).rstrip()+"…" if n>1 and bytes_limit>3 else ""
+
+def display_title(title):
+    return LISTING_SUFFIX.sub("",title).strip() or title
+
 def post_text(row):
     tags="#GameBoy"+(" #GameBoyROM" if row["rom"] else "")+(" #AIAssisted" if row["ai_assisted"] else "")
     date=datetime.fromtimestamp(row["published"],timezone.utc).date().isoformat() if row["published"] else "Unknown"
@@ -190,9 +223,9 @@ def post_text(row):
     budget=300-len(regex.findall(r"\X",tail))
     bytes_budget=3000-len(tail.encode())
     if budget<1: raise ValueError("URL too long for post")
-    title=fit(row["title"],budget,bytes_budget)
+    title=shorten(display_title(row["title"]),budget,bytes_budget) or row["url"]
     left=budget-len(regex.findall(r"\X",title))-2
-    excerpt=fit(row["excerpt"],left,bytes_budget-len(title.encode())-2)
+    excerpt=shorten(row["excerpt"],left,bytes_budget-len(title.encode())-2)
     text=title+("\n\n"+excerpt if excerpt else "")+tail
     # Only create facets for the known URL and tags in the fixed suffix.
     facets=[]
@@ -207,8 +240,11 @@ def post_text(row):
 def image_data(url):
     if not cdn(url): raise ValueError("Unexpected image host")
     _,_,raw=get(url,15_000_000)
-    with Image.open(io.BytesIO(raw)) as source:
-        im=ImageOps.exif_transpose(source).convert("RGBA" if "A" in source.getbands() or "transparency" in source.info else "RGB")
+    # Only formats itch serves are decoded; a bomb warning is fatal rather than advisory.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error",Image.DecompressionBombWarning)
+        with Image.open(io.BytesIO(raw),formats=IMAGE_FORMATS) as source:
+            im=ImageOps.exif_transpose(source).convert("RGBA" if "A" in source.getbands() or "transparency" in source.info else "RGB")
     im.thumbnail((1600,1600),Image.Resampling.LANCZOS)
     # Keep lossless pixel art where possible; remove metadata.
     im.info.clear()
@@ -234,24 +270,26 @@ class Bluesky:
         r=self.http.post(self.base+"/xrpc/com.atproto.server.createSession",
             json={"identifier":os.environ["BLUESKY_HANDLE"],"password":os.environ["BLUESKY_APP_PASSWORD"]},
             timeout=30,allow_redirects=False)
-        r.raise_for_status()
+        check(r)
         session=r.json()
         self.did=session["did"]
+        if self.did!=EXPECTED_DID:
+            raise RuntimeError("Credentials authenticated an unexpected Bluesky account")
         self.http.headers["Authorization"]="Bearer "+session["accessJwt"]
         # Use actual hosting PDS where supplied by the authenticated service.
         for svc in (session.get("didDoc") or {}).get("service",[]):
             if svc.get("id","").endswith("#atproto_pds"):
-                endpoint=svc.get("serviceEndpoint","")
-                p=urlsplit(endpoint)
-                if p.scheme=="https" and p.hostname and not p.username and not p.password:
-                    self.base=endpoint.rstrip("/")
+                p=urlsplit(svc.get("serviceEndpoint",""))
+                if (p.scheme=="https" and p.hostname and p.hostname.endswith(".bsky.network") and not p.username
+                        and not p.password and p.port in (None,443) and p.path in ("","/") and not p.query and not p.fragment):
+                    self.base="https://"+p.hostname
                 break
     def find(self,url):
         r=self.http.get(self.base+"/xrpc/com.atproto.repo.getRecord",
             params={"repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(url)},timeout=30,allow_redirects=False)
         if r.status_code in (400,404) and r.json().get("error")=="RecordNotFound":
             return None
-        r.raise_for_status()
+        check(r)
         return r.json()
     def publish(self,row):
         existing=self.find(row["url"])
@@ -264,15 +302,19 @@ class Bluesky:
             blob,mime,size=image_data(image)
             r=self.http.post(self.base+"/xrpc/com.atproto.repo.uploadBlob",data=blob,
                  headers={"Content-Type":mime},timeout=60,allow_redirects=False)
-            r.raise_for_status()
+            check(r)
             record["embed"]={"$type":"app.bsky.embed.images","images":[
-                {"image":r.json()["blob"],"alt":"Release artwork for "+fit(row["title"],160),
+                {"image":r.json()["blob"],"alt":"Release artwork for "+shorten(display_title(row["title"]),160),
                  "aspectRatio":{"width":size[0],"height":size[1]}}]}
         r=self.http.post(self.base+"/xrpc/com.atproto.repo.createRecord",json={
             "repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(row["url"]),"record":record},
             timeout=60,allow_redirects=False)
-        r.raise_for_status()
+        check(r)
         return r.json()
+
+def check(r):
+    if r.status_code==429: raise RateLimited("Bluesky rate limit reached")
+    r.raise_for_status()
 
 def output(key,value):
     if os.getenv("GITHUB_OUTPUT"):
@@ -285,7 +327,13 @@ def main():
     preview=not flag("PUBLISH")
     if phase in ("all","publish") and not preview and not (flag("ARCHIVE_READY") and flag("PUBLISH_ENABLED")):
         raise RuntimeError("Publishing is locked until archive is verified and enabled")
+    budget=limit("MAX_CLASSIFICATIONS",15,MAX_CLASSIFICATIONS_LIMIT)
+    max_posts=limit("MAX_POSTS",5,MAX_POSTS_LIMIT)
+    # Stop taking new items after this many seconds so checkpoints land before the job timeout.
+    seconds=limit("TIME_BUDGET_SECONDS",1200,2400)
     db=storage.connect(DB)
+    if phase in ("all","publish") and not preview and not storage.archive_verified(db):
+        raise RuntimeError("Publishing is locked until the historical post import has completed")
     push=flag("CHECKPOINT_GIT")
     def save(): storage.checkpoint(db,DB,push)
     overrides=json.loads(CONFIG.joinpath("overrides.json").read_text())
@@ -307,14 +355,17 @@ def main():
                 if row[0] not in overrides:
                     db.execute("UPDATE releases SET status='pending',needs_model=0,next_retry=0,retries=0 WHERE url=? AND status IN ('accepted','rejected')",(row[0],))
         save()
-    budget=max(0,int(os.getenv("MAX_CLASSIFICATIONS","15")))
     def process(model=None):
         nonlocal errors
+        deadline=time.monotonic()+seconds
         rows=db.execute("""SELECT * FROM releases WHERE status='pending' AND needs_model=? AND next_retry<=?
                 ORDER BY COALESCE(published,first_seen),url LIMIT ?""",
                 (int(model is not None),int(time.time()),budget)).fetchall()
         for row in rows:
             url=row["url"]
+            if time.monotonic()>deadline:
+                print("Time budget reached; remaining items stay queued",flush=True)
+                break
             try:
                 page=page_data(url)
                 rom=page["gb"] or bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
@@ -338,6 +389,9 @@ def main():
                 storage.fail(db,url,"classify",str(e))
                 errors+=1
                 print("Classification deferred",url,str(e)[:300],flush=True)
+                if isinstance(e,RateLimited):
+                    save()
+                    break
             save()
     def model_needed():
         return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status='pending' AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone())
@@ -357,10 +411,14 @@ def main():
     if phase not in ("all","publish"):
         return 0
     rows=db.execute("SELECT * FROM releases WHERE status='accepted' AND next_retry<=? ORDER BY COALESCE(published,first_seen),url LIMIT ?",
-                    (int(time.time()),int(os.getenv("MAX_POSTS","5")))).fetchall()
+                    (int(time.time()),max_posts)).fetchall()
     bsky=Bluesky() if rows and not preview else None
     summary=[]
+    deadline=time.monotonic()+seconds
     for row in rows:
+        if time.monotonic()>deadline:
+            print("Time budget reached; remaining posts stay queued",flush=True)
+            break
         try:
             if preview:
                 text,_=post_text(row)
@@ -375,6 +433,9 @@ def main():
             if not preview: storage.fail(db,row["url"],"publish",str(e))
             errors+=1
             print("Post deferred",row["url"],str(e)[:300],flush=True)
+            if isinstance(e,RateLimited):
+                save()
+                break
         save()
     counts=db.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
     report="## Release bot\n\n"+("Preview only" if preview else "Live publishing")+"\n\n"+"\n".join("- "+x[0]+": "+str(x[1]) for x in counts)+"\n- Errors/deferred: "+str(errors)+"\n\n"

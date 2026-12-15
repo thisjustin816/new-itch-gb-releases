@@ -16,8 +16,15 @@ def canonical(url):
         raise ValueError("Not an itch game URL")
     return "https://" + host + path
 
+TID_ALPHABET = "234567abcdefghijklmnopqrstuvwxyz"
+TID_EPOCH_US = 1_704_067_200_000_000  # 2024-01-01T00:00:00Z, always in the past
+
 def record_key(url):
-    return "itch-" + hashlib.sha256(canonical(url).encode()).hexdigest()
+    # app.bsky.feed.post declares TID record keys. Derive a valid, past-dated TID from the
+    # canonical URL alone, so a post survives a lost database checkpoint and is found again.
+    digest = int.from_bytes(hashlib.sha256(canonical(url).encode()).digest()[:8], "big")
+    value = (TID_EPOCH_US + (digest >> 20) % (1 << 44)) << 10 | (digest & 0x3FF)
+    return "".join(TID_ALPHABET[(value >> shift) & 31] for shift in range(60, -1, -5))
 
 def connect(path):
     path = Path(path)
@@ -26,8 +33,10 @@ def connect(path):
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA journal_mode=DELETE")
+    if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+        raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 3:
+    if version > 4:
         raise RuntimeError("Database schema newer than application")
     if version == 0:
         db.executescript("""
@@ -86,18 +95,36 @@ def connect(path):
         PRAGMA user_version=3;
         COMMIT;
         """)
+    if version < 4:
+        # The bootstrap cutoff is anchored to the first successful read of each feed. For feeds
+        # already read, the latest success is the closest recorded time and only filters more.
+        db.executescript("""
+        BEGIN;
+        ALTER TABLE feeds ADD COLUMN first_success INTEGER;
+        UPDATE feeds SET first_success=last_success;
+        PRAGMA user_version=4;
+        COMMIT;
+        """)
     return db
+
+def archive_verified(db):
+    # The backfill workflow records a completed public-history import; never publish without it.
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive_backfill'").fetchone():
+        return False
+    return bool(db.execute("SELECT 1 FROM archive_backfill WHERE total_union>0").fetchone())
 
 def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=None):
     now = int(time.time()) if now is None else now
     with db:
         db.execute("INSERT OR IGNORE INTO feeds(url) VALUES (?)", (feed,))
-        first = db.execute("SELECT last_success FROM feeds WHERE url=?", (feed,)).fetchone()[0] is None
+        first_success = db.execute("SELECT first_success FROM feeds WHERE url=?", (feed,)).fetchone()[0]
+        # Skipped items are not stored, so the cutoff must hold on every later read of the feed too.
+        cutoff = (now if first_success is None else first_success) - bootstrap_days*86400
         count = 0
         for item in items:
             url = canonical(item["url"])
             existing = db.execute("SELECT 1 FROM releases WHERE url=?", (url,)).fetchone()
-            if first and not existing and item.get("published") and item["published"] < now-bootstrap_days*86400:
+            if not existing and item.get("published") and item["published"] < cutoff:
                 continue
             db.execute("""INSERT INTO releases(url,title,published,first_seen,last_seen,excerpt,rss_image)
             VALUES(?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
@@ -109,8 +136,8 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
             (url,item["title"],item.get("published"),now,now,item.get("excerpt",""),item.get("image")))
             db.execute("INSERT OR IGNORE INTO release_feeds VALUES (?,?)", (url,feed))
             count += int(not existing)
-        db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,last_error=NULL WHERE url=?",
-                   (etag,modified,now,feed))
+        db.execute("""UPDATE feeds SET etag=?,modified=?,last_success=?,first_success=COALESCE(first_success,?),
+                   last_error=NULL WHERE url=?""", (etag,modified,now,now,feed))
     return count
 
 def archive(db, urls):
