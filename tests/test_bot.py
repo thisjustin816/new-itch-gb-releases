@@ -24,11 +24,13 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(storage.discover(self.db,self.feed+"2",[self.item],now=300),0)
         self.assertEqual(self.db.execute("SELECT count(*) FROM release_feeds").fetchone()[0],2)
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"pending")
-    def test_bootstrap_cutoff_persists(self):
+    def test_bootstrap_only(self):
         self.assertEqual(storage.discover(self.db,self.feed,[self.item],bootstrap_days=1,now=100000),0)
+        # The item skipped by the first read stays skipped on later reads.
         self.assertEqual(storage.discover(self.db,self.feed,[self.item],bootstrap_days=1,now=100001),0)
-        late=dict(self.item,url="https://test.itch.io/late",published=99000)
-        self.assertEqual(storage.discover(self.db,self.feed,[late],bootstrap_days=1,now=200000),1)
+        # A URL first seen after the baseline is new even when itch dates it long ago.
+        late=dict(self.item,url="https://test.itch.io/late")
+        self.assertEqual(storage.discover(self.db,self.feed,[self.item,late],bootstrap_days=1,now=200000),1)
     def test_retry_and_post(self):
         storage.discover(self.db,self.feed,[self.item],now=200)
         storage.fail(self.db,self.url,"classify","timeout")

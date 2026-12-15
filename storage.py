@@ -96,12 +96,13 @@ def connect(path):
         COMMIT;
         """)
     if version < 4:
-        # The bootstrap cutoff is anchored to the first successful read of each feed. For feeds
-        # already read, the latest success is the closest recorded time and only filters more.
+        # Feeds read before skipped items were recorded get one more baseline read.
         db.executescript("""
         BEGIN;
-        ALTER TABLE feeds ADD COLUMN first_success INTEGER;
-        UPDATE feeds SET first_success=last_success;
+        ALTER TABLE feeds ADD COLUMN baselined INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE IF NOT EXISTS baseline_skipped (
+            url TEXT PRIMARY KEY, feed_url TEXT NOT NULL, published INTEGER, skipped_at INTEGER NOT NULL
+        );
         PRAGMA user_version=4;
         COMMIT;
         """)
@@ -117,14 +118,19 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
     now = int(time.time()) if now is None else now
     with db:
         db.execute("INSERT OR IGNORE INTO feeds(url) VALUES (?)", (feed,))
-        first_success = db.execute("SELECT first_success FROM feeds WHERE url=?", (feed,)).fetchone()[0]
-        # Skipped items are not stored, so the cutoff must hold on every later read of the feed too.
-        cutoff = (now if first_success is None else first_success) - bootstrap_days*86400
+        baseline = not db.execute("SELECT baselined FROM feeds WHERE url=?", (feed,)).fetchone()[0]
+        cutoff = now - bootstrap_days*86400
         count = 0
         for item in items:
             url = canonical(item["url"])
             existing = db.execute("SELECT 1 FROM releases WHERE url=?", (url,)).fetchone()
-            if not existing and item.get("published") and item["published"] < cutoff:
+            if not existing and db.execute("SELECT 1 FROM baseline_skipped WHERE url=?", (url,)).fetchone():
+                continue
+            # itch dates a game from page creation, so a game made public today can carry an old
+            # date. Age only decides the initial backlog; any URL first seen later is new.
+            if baseline and not existing and item.get("published") and item["published"] < cutoff:
+                db.execute("INSERT OR IGNORE INTO baseline_skipped VALUES (?,?,?,?)",
+                           (url, feed, item["published"], now))
                 continue
             db.execute("""INSERT INTO releases(url,title,published,first_seen,last_seen,excerpt,rss_image)
             VALUES(?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
@@ -136,8 +142,8 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
             (url,item["title"],item.get("published"),now,now,item.get("excerpt",""),item.get("image")))
             db.execute("INSERT OR IGNORE INTO release_feeds VALUES (?,?)", (url,feed))
             count += int(not existing)
-        db.execute("""UPDATE feeds SET etag=?,modified=?,last_success=?,first_success=COALESCE(first_success,?),
-                   last_error=NULL WHERE url=?""", (etag,modified,now,now,feed))
+        db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,baselined=1,last_error=NULL WHERE url=?",
+                   (etag,modified,now,feed))
     return count
 
 def archive(db, urls):

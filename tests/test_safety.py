@@ -285,8 +285,7 @@ class DatabaseTests(unittest.TestCase):
         raw.close()
         db=storage.connect(self.path)
         self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],4)
-        anchored=db.execute("SELECT count(*) FROM feeds WHERE last_success IS NOT NULL AND first_success IS NULL").fetchone()[0]
-        self.assertEqual(anchored,0)
+        self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
         self.assertEqual({t:db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in before},before)
         self.assertEqual([tuple(r) for r in db.execute("SELECT status,count(*) FROM releases GROUP BY status")],statuses)
         self.assertTrue(storage.archive_verified(db))
@@ -317,10 +316,22 @@ class DatabaseTests(unittest.TestCase):
                dict(url="https://a.itch.io/new",title="New",published=now-86400,excerpt=""),
                dict(url="https://a.itch.io/undated",title="Undated",published=None,excerpt="")]
         self.assertEqual(storage.discover(db,FEED,items,now=now),2)
-        # A later read must not queue the item skipped on the first read.
+        # Neither a later read nor another feed queues the item the baseline skipped.
         self.assertEqual(storage.discover(db,FEED,items,now=now+86400),0)
-        # A second feed is anchored to its own first read.
         self.assertEqual(storage.discover(db,FEED+"2",items,now=now+86400),0)
+        self.assertEqual(db.execute("SELECT url FROM baseline_skipped").fetchall()[0][0],"https://a.itch.io/old")
+        db.close()
+
+    def test_feed_read_before_upgrade_gets_one_more_baseline(self):
+        db=storage.connect(self.path)
+        now=100*86400
+        with db:
+            db.execute("INSERT INTO feeds(url,last_success) VALUES (?,?)",(FEED,now-3600))
+            db.execute("UPDATE feeds SET baselined=0")
+        old=dict(url="https://a.itch.io/old",title="Old",published=now-91*86400,excerpt="")
+        self.assertEqual(storage.discover(db,FEED,[old],now=now),0)
+        public_late=dict(old,url="https://a.itch.io/private-for-months")
+        self.assertEqual(storage.discover(db,FEED,[old,public_late],now=now+3600),1)
         db.close()
 
 if __name__=="__main__":
