@@ -1,0 +1,124 @@
+name: Expanded classifier benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'expand_corpus.py'
+      - 'expanded_benchmark.py'
+      - '.github/workflows/expanded-benchmark.yml'
+permissions:
+  contents: read
+concurrency:
+  group: expanded-classifier-benchmark
+  cancel-in-progress: false
+jobs:
+  corpus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Collect and freeze source-evidence corpus
+        run: python expand_corpus.py
+      - name: Commit only corpus manifests (not page snapshots)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add evaluation/expanded/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Freeze 200-page expanded benchmark and author-disjoint holdout'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expanded-corpus-audit
+          path: |
+            expanded-output/candidate-labels.json
+            expanded-output/unresolved.json
+            expanded-output/corpus-summary.json
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-development-inputs
+          path: |
+            expanded-output/development.json
+            expanded-output/inputs.json
+            expanded-output/feed-check.json
+          retention-days: 1
+  evaluate:
+    needs: corpus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        model:
+          - {id: qwen3b, tag: 'qwen2.5:3b-instruct-q4_K_M', digest: '357c53fb659c', key: 'qwen2.5:3b-instruct-q4_K_M'}
+          - {id: qwen7b, tag: 'qwen2.5:7b-instruct-q4_K_M', digest: '845dbda0ea48', key: 'qwen2.5-7b-instruct-q4_K_M'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-development-inputs
+          path: expanded-output/
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ollama-models
+          key: ollama-model-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.model.key }}-${{ matrix.model.digest }}
+      - run: python expanded_benchmark.py run --shard "${{ matrix.shard }}" --shards 10
+        env:
+          BENCHMARK_ID: ${{ matrix.model.id }}
+          OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
+          OLLAMA_MODEL: ${{ matrix.model.tag }}
+          OLLAMA_MODEL_DIGEST: ${{ matrix.model.digest }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expanded-results-${{ matrix.model.id }}-${{ matrix.shard }}
+          path: expanded-output/results-*.json
+          retention-days: 30
+  score:
+    needs: [corpus, evaluate]
+    if: always() && needs.corpus.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-development-inputs
+          path: expanded-output/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: expanded-results-*
+          path: expanded-output/shards
+      - run: python expanded_benchmark.py score
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-comparison
+          path: |
+            expanded-output/report.md
+            expanded-output/metrics.json
+            expanded-output/comparison.csv
+          retention-days: 30
