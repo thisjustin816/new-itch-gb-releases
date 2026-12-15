@@ -30,6 +30,7 @@ HTTP.headers["User-Agent"] = "GB-release-bot/1.0 (+https://github.com/thisjustin
 Image.MAX_IMAGE_PIXELS = 30_000_000
 IMAGE_FORMATS = ("PNG","JPEG","GIF","WEBP")
 MAX_POSTS_LIMIT = 25
+PUBLISH_ATTEMPTS = 10
 MAX_CLASSIFICATIONS_LIMIT = 200
 FETCH_SECONDS = 120
 # Bidirectional overrides can make a post read differently from its stored text.
@@ -232,6 +233,10 @@ def post_text(row):
         facets.append({"index":{"byteStart":start,"byteEnd":end},"features":[feature]})
     return text,facets
 
+def post_image(row):
+    # The page's Open Graph image is the uncropped original; the RSS image is a 315x250 crop.
+    return row["image_url"] or row["rss_image"]
+
 def image_data(url):
     if not cdn(url): raise ValueError("Unexpected image host")
     _,_,raw=get(url,15_000_000)
@@ -292,7 +297,7 @@ class Bluesky:
         text,facets=post_text(row)
         record={"$type":COLLECTION,"text":text,"facets":facets,
                 "createdAt":datetime.now(timezone.utc).isoformat().replace("+00:00","Z")}
-        image=row["rss_image"] or row["image_url"]
+        image=post_image(row)
         if image:
             blob,mime,size=image_data(image)
             r=self.http.post(self.base+"/xrpc/com.atproto.repo.uploadBlob",data=blob,
@@ -417,7 +422,7 @@ def main():
         try:
             if preview:
                 text,_=post_text(row)
-                image=row["rss_image"] or row["image_url"]
+                image=post_image(row)
                 if image: image_data(image)
                 summary.append(text+("\nImage: "+image if image else "\nNo image"))
             else:
@@ -425,7 +430,11 @@ def main():
                 storage.posted(db,row["url"],result["uri"],result.get("cid"))
                 summary.append(row["title"]+" — "+result["uri"])
         except Exception as e:
-            if not preview: storage.fail(db,row["url"],"publish",str(e))
+            if not preview:
+                retries=storage.fail(db,row["url"],"publish",str(e))
+                if retries>=PUBLISH_ATTEMPTS and not isinstance(e,RateLimited):
+                    storage.hold(db,row["url"],e)
+                    summary.append("Held after "+str(retries)+" failed attempts; mark it true in config/overrides.json to retry: "+row["url"])
             errors+=1
             print("Post deferred",row["url"],str(e)[:300],flush=True)
             if isinstance(e,RateLimited):

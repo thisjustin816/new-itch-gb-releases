@@ -148,6 +148,12 @@ class ImageTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 bot.image_data("https://img.itch.zone/a.png")
 
+    def test_page_image_is_preferred_over_rss_crop(self):
+        page="https://img.itch.zone/aW1n/original/a.png"
+        crop="https://img.itch.zone/aW1n/315x250%23c/a.png"
+        self.assertEqual(bot.post_image(row(image_url=page,rss_image=crop)),page)
+        self.assertEqual(bot.post_image(row(image_url=None,rss_image=crop)),crop)
+
     def test_non_cdn_host_is_refused(self):
         with self.assertRaises(ValueError):
             bot.image_data("https://img.itch.zone.example.org/a.png")
@@ -269,6 +275,47 @@ class PublishGuardTests(unittest.TestCase):
         self.assertEqual(pds.creates,2)
         db=storage.connect(self.path)
         self.assertEqual(db.execute("SELECT count(*) FROM posts").fetchone()[0],2)
+        db.close()
+
+    def test_repeated_publish_failures_are_held_until_overridden(self):
+        self.mark_archive_imported()
+        class Broken:
+            def publish(self,r): raise RuntimeError("Cannot fit image")
+        url="https://test.itch.io/game0"
+        with patch.object(bot,"Bluesky",Broken):
+            for _ in range(bot.PUBLISH_ATTEMPTS):
+                db=storage.connect(self.path)
+                with db: db.execute("UPDATE releases SET next_retry=0")
+                db.close()
+                self.run_bot(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true",MAX_POSTS="1")
+        db=storage.connect(self.path)
+        self.assertEqual(db.execute("SELECT status FROM releases WHERE url=?",(url,)).fetchone()[0],"rejected")
+        self.assertEqual(db.execute("SELECT provider FROM decisions WHERE release_url=?",(url,)).fetchone()[0],"publish-failure")
+        # Held releases stay out of the classification history used for accuracy reports.
+        self.assertEqual(db.execute("SELECT count(*) FROM classification_observations WHERE provider='publish-failure'").fetchone()[0],0)
+        db.close()
+        # An override marking it true requeues it on the next discovery pass.
+        overrides=Path(self.tmp.name)/"config"
+        overrides.mkdir()
+        for name in ("feeds.txt","posted-archive.txt","prompt.md"): (overrides/name).write_text("")
+        (overrides/"overrides.json").write_text('{"'+url+'": true}')
+        with patch.object(bot,"CONFIG",overrides),patch.object(bot,"page_data",return_value=dict(meta={},files=[],gb=True,gba=False,content="x",image=None,ai=False)):
+            self.run_bot(BOT_PHASE="discover",MAX_CLASSIFICATIONS="5")
+        db=storage.connect(self.path)
+        self.assertEqual(db.execute("SELECT status,retries FROM releases WHERE url=?",(url,)).fetchone()[:],("accepted",0))
+        db.close()
+
+    def test_rate_limits_do_not_count_toward_holding(self):
+        self.mark_archive_imported()
+        db=storage.connect(self.path)
+        with db: db.execute("UPDATE releases SET retries=?",(bot.PUBLISH_ATTEMPTS+5,))
+        db.close()
+        class Limited:
+            def publish(self,r): raise bot.RateLimited("Bluesky rate limit reached")
+        with patch.object(bot,"Bluesky",Limited):
+            self.run_bot(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true")
+        db=storage.connect(self.path)
+        self.assertEqual(db.execute("SELECT count(*) FROM releases WHERE status='accepted'").fetchone()[0],3)
         db.close()
 
     def test_time_budget_leaves_items_queued(self):

@@ -195,6 +195,14 @@ def fail(db,url,stage,error):
                    (retries,now+min(86400,300*2**min(retries-1,10)),url))
         db.execute("INSERT INTO attempts(release_url,stage,error,attempted_at) VALUES (?,?,?,?)",
                    (url,stage,str(error)[:500],now))
+    return retries
+
+def hold(db,url,error):
+    # A held release is rejected until config/overrides.json marks it true, which requeues it.
+    with db:
+        db.execute("""UPDATE decisions SET verdict=0,reason=?,provider='publish-failure',decided_at=?
+            WHERE release_url=?""",("Held after repeated publish failures: "+str(error)[:400],int(time.time()),url))
+        db.execute("UPDATE releases SET status='rejected',next_retry=0 WHERE url=?",(url,))
 
 def posted(db,url,uri,cid):
     with db:
