@@ -13,7 +13,7 @@ The bot reads untrusted itch.io feeds, pages and images, and holds two credentia
 | Accidental publishing | Publishing needs a manual publish dispatch or a scheduled run, plus `PUBLISH_ENABLED=true`, `ARCHIVE_READY=true`, a completed historical post import in the database, and credentials for the expected account DID. Posts per run are capped at 25. Preview runs never receive Bluesky credentials. |
 | Duplicate posts | Each release has a deterministic record key. The bot checks for the record before creating it, and a failed check defers the post. Imported historical post URLs are never queued. |
 | Credential exposure | Bluesky secrets reach only the publishing step of a publishing run. The PDS endpoint from the session must be an `*.bsky.network` host. Errors are logged without request bodies or tokens. The test, review and credential-check jobs do not keep the checkout token (`persist-credentials: false`). |
-| Supply chain | Production workflows pin actions to full commit SHAs and install Python packages from the hash-locked `requirements.lock`. The Ollama binary is checked against a SHA-256 digest and the model against a pinned digest prefix. |
+| Supply chain | Production workflows pin actions to full commit SHAs and install Python packages from the hash-pinned `requirements.txt`, generated from the ranges in `requirements.in`. The Ollama binary is checked against a SHA-256 digest and the model against a pinned digest prefix. |
 | Prompt injection | The local model gets page text only, with no tools or credentials. Its output must match a boolean-and-reason schema. See accepted risks. |
 
 ## Accepted risks
@@ -27,6 +27,6 @@ The bot reads untrusted itch.io feeds, pages and images, and holds two credentia
 
 Apply these in the repository settings; they are outside the code.
 
-- Enable Dependabot alerts and security updates.
-- Protect `main` against force pushes. Database checkpoints need push access for `github-actions[bot]`.
+- Keep Dependabot alerts and security updates enabled; they read the exact versions in `requirements.txt`.
+- Protect `main` with a ruleset that blocks force pushes and deletion. Do not require pull requests on `main`: database checkpoints push to it directly.
 - Optionally move the Bluesky secrets to a GitHub environment that only `main` can use.

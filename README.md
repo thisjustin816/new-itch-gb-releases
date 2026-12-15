@@ -35,7 +35,9 @@ Images are taken from the game page's Open Graph image (the uncropped original) 
 
 ## Local development
 
-Python 3.12+; `pip install -r requirements.txt` (workflows install the hash-pinned `requirements.lock`; regenerate it with `pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file requirements.lock requirements.txt` after changing `requirements.txt`), then `python -m unittest discover -s tests -v`. Run `python bot.py` for a preview (local DB, no Git push unless CHECKPOINT_GIT=true). Inspect SQLite with `sqlite3 state/releases.sqlite3` or any SQLite GUI.
+Python 3.12+; `pip install -r requirements.txt`, then `python -m unittest discover -s tests -v`. Run `python bot.py` for a preview (local DB, no Git push unless CHECKPOINT_GIT=true). Inspect SQLite with `sqlite3 state/releases.sqlite3` or any SQLite GUI.
+
+`requirements.in` holds the allowed version ranges. `requirements.txt` is generated from it with exact versions and hashes, which workflows install with `--require-hashes` and Dependabot reads. After changing `requirements.in`, regenerate it with `pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file requirements.txt requirements.in`.
 
 ## Local inference in CI
 

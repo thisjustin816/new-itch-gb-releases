@@ -47,8 +47,8 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: requirements.lock
-      - run: pip install --require-hashes -r requirements.lock
+          cache-dependency-path: requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
       - run: python -m unittest discover -s tests -v
 
   scan:
@@ -67,8 +67,8 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: requirements.lock
-      - run: pip install --require-hashes -r requirements.lock
+          cache-dependency-path: requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
       - name: Configure database checkpoints
         run: |
           git config user.name 'github-actions[bot]'
