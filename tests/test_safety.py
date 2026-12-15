@@ -331,6 +331,12 @@ class DatabaseTests(unittest.TestCase):
     def test_committed_database_migrates_without_loss(self):
         shutil.copy(ROOT/"state/releases.sqlite3",self.path)
         raw=sqlite3.connect(self.path)
+        # The committed database is already current, so step the copy back to v3 to run the v4 migration on real data.
+        if raw.execute("PRAGMA user_version").fetchone()[0]>=4:
+            with raw:
+                raw.execute("DROP TABLE baseline_skipped")
+                raw.execute("ALTER TABLE feeds DROP COLUMN baselined")
+                raw.execute("PRAGMA user_version=3")
         before={t:raw.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("releases","decisions","posts","historical_posts")}
         statuses=raw.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
         raw.close()
