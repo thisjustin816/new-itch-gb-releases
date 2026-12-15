@@ -1,0 +1,381 @@
+"""Discover and process itch releases, using the durable queue."""
+import calendar
+import hashlib
+import io
+import json
+import os
+import re
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import feedparser
+import regex
+import requests
+from bs4 import BeautifulSoup
+from PIL import Image, ImageOps
+
+import storage
+
+ROOT = Path(__file__).resolve().parent
+DB = ROOT / "state/releases.sqlite3"
+CONFIG = ROOT / "config"
+COLLECTION = "app.bsky.feed.post"
+HTTP = requests.Session()
+HTTP.headers["User-Agent"] = "GB-release-bot/1.0 (+https://github.com/thisjustin816/new-itch-gb-releases)"
+Image.MAX_IMAGE_PIXELS = 30_000_000
+
+def flag(name, default=False):
+    return os.getenv(name, str(default)).lower() == "true"
+
+def clean(html):
+    return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
+
+def cdn(url):
+    p=urlsplit(url or "")
+    return p.scheme=="https" and p.hostname=="img.itch.zone" and not p.username and not p.password and p.port in (None,443)
+
+def get(url, limit, headers=None):
+    # Refuse redirects to arbitrary sites and bound response size.
+    with HTTP.get(url, headers=headers, stream=True, timeout=(10,35), allow_redirects=False) as r:
+        if r.status_code == 304:
+            return r.status_code, r.headers, b""
+        if r.status_code != 200:
+            raise RuntimeError("HTTP "+str(r.status_code))
+        data=bytearray()
+        for chunk in r.iter_content(65536):
+            data.extend(chunk)
+            if len(data)>limit:
+                raise RuntimeError("Response exceeds size limit")
+        return r.status_code,r.headers,bytes(data)
+
+def rss_items(body):
+    feed=feedparser.parse(body)
+    if not feed.version or (feed.bozo and not feed.entries):
+        raise RuntimeError("Invalid RSS response")
+    for entry in feed.entries:
+        try:
+            url=storage.canonical(entry.get("link",""))
+        except ValueError:
+            continue
+        stamp=entry.get("published_parsed")
+        summary=entry.get("summary","")
+        soup=BeautifulSoup(summary,"html.parser")
+        candidates=[x.get("url","") for x in entry.get("media_thumbnail",[])]
+        candidates += [x.get("url","") for x in entry.get("media_content",[])]
+        candidates += [x.get("href","") for x in entry.get("enclosures",[]) if x.get("type","").startswith("image/")]
+        candidates += [x.get("src","") for x in soup.select("img")]
+        yield dict(url=url,title=clean(entry.get("title","")) or url,
+                   published=calendar.timegm(stamp) if stamp else None,
+                   excerpt=clean(summary),image=next((u for u in candidates if cdn(u)),None))
+
+def scan(db):
+    failures=0
+    for url in CONFIG.joinpath("feeds.txt").read_text().splitlines():
+        if not url.strip() or url.startswith("#"):
+            continue
+        old=db.execute("SELECT * FROM feeds WHERE url=?",(url,)).fetchone()
+        headers={}
+        if old:
+            if old["etag"]: headers["If-None-Match"]=old["etag"]
+            if old["modified"]: headers["If-Modified-Since"]=old["modified"]
+        try:
+            status,h,body=get(url,8_000_000,headers)
+            if status==304:
+                if old is None or old["last_success"] is None:
+                    raise RuntimeError("Unexpected 304 on initial scan")
+                with db:
+                    db.execute("UPDATE feeds SET last_success=?,last_error=NULL WHERE url=?",(int(time.time()),url))
+            else:
+                items=list(rss_items(body))
+                count=storage.discover(db,url,items,h.get("ETag"),h.get("Last-Modified"),
+                                       int(os.getenv("BOOTSTRAP_DAYS","90")))
+                print("Feed",url,"new",count,flush=True)
+        except Exception as e:
+            failures+=1
+            with db:
+                db.execute("""INSERT INTO feeds(url,last_error) VALUES (?,?)
+                  ON CONFLICT(url) DO UPDATE SET last_error=excluded.last_error""",(url,str(e)[:500]))
+            print("Feed error",url,str(e)[:500],flush=True)
+    return failures
+
+def page_data(url):
+    _,_,body=get(storage.canonical(url),5_000_000)
+    soup=BeautifulSoup(body,"html.parser")
+    description=soup.select_one(".formatted_description")
+    panel=soup.select_one(".game_info_panel_widget")
+    uploads=soup.select(".upload_list_widget .upload, .upload_list_widget .name, .upload_list_widget .upload_name")
+    # Missing core game markup could be a challenge page or changed layout.
+    if not description and not panel and not uploads:
+        raise RuntimeError("Game metadata missing; will retry")
+    meta={}
+    if panel:
+        for row in panel.select("tr"):
+            cols=row.find_all(["td","th"],recursive=False)
+            if len(cols)>=2:
+                meta[cols[0].get_text(" ",strip=True).rstrip(":").lower()]=cols[1].get_text(" ",strip=True)
+    files=[n.get_text(" ",strip=True) for n in uploads]
+    desc=description.get_text("\n",strip=True) if description else ""
+    panel_text=panel.get_text("\n",strip=True) if panel else ""
+    image_candidates=[]
+    for selector in ('meta[property="og:image"]','meta[name="twitter:image"]'):
+        node=soup.select_one(selector)
+        if node: image_candidates.append(node.get("content",""))
+    for node in soup.select(".screenshot_list img, .screenshot_list a, .formatted_description img"):
+        image_candidates.extend([node.get("data-lazy_src",""),node.get("src",""),node.get("href","")])
+    image=next((u for u in image_candidates if cdn(u)),None)
+    # Only explicit itch metadata disclosure, not a mention in a game description.
+    ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
+    gb=bool(re.search(r"\.gbc?\b"," ".join(files),re.I))
+    gba=bool(re.search(r"\.gba\b"," ".join(files),re.I))
+    content="More information:\n"+panel_text[:6000]+"\nDownloads:\n"+"\n".join(files)[:3000]+"\nDescription:\n"+desc[:12000]
+    return dict(meta=meta,gb=gb,gba=gba,content=content,image=image,ai=ai)
+
+def rules(page):
+    engine=page["meta"].get("made with","")
+    if re.search(r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b",engine,re.I):
+        return False,"Made with: "+engine
+    if page["gba"] and not page["gb"]:
+        return False,"GBA-only download listing"
+    if page["gb"]:
+        return True,"GB/GBC file in download listing"
+    if re.search(r"\b(?:GB Studio|GBDK|hUGEDriver)\b",engine,re.I):
+        # Explicit conflicting Advance target is left for the model.
+        if re.search(r"\b(?:GBA|Game Boy Advance)\b",page["content"],re.I):
+            return None
+        return True,"Made with: "+engine
+    return None
+
+class LocalModel:
+    def __init__(self):
+        self.ready=False
+        self.proc=None
+        self.model=os.getenv("OLLAMA_MODEL","qwen2.5:7b")
+    def ensure(self):
+        if self.ready: return
+        import shutil
+        if not shutil.which("ollama"):
+            subprocess.run(["bash","-o","pipefail","-c","curl -fsSL https://ollama.com/install.sh | sh"],
+                           check=True,timeout=600)
+        env=dict(os.environ,OLLAMA_HOST="127.0.0.1:11434")
+        # The install script may already have started the local server.
+        for _ in range(2):
+            try:
+                requests.get("http://127.0.0.1:11434/api/tags",timeout=2).raise_for_status()
+                break
+            except requests.RequestException:
+                if self.proc is None:
+                    self.proc=subprocess.Popen(["ollama","serve"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                time.sleep(2)
+        for _ in range(30):
+            try:
+                requests.get("http://127.0.0.1:11434/api/tags",timeout=2).raise_for_status()
+                break
+            except requests.RequestException:
+                time.sleep(1)
+        else:
+            raise RuntimeError("Ollama server unavailable")
+        subprocess.run(["ollama","pull",self.model],env=env,check=True,timeout=900)
+        self.ready=True
+    def classify(self,page):
+        self.ensure()
+        resp=requests.post("http://127.0.0.1:11434/api/generate",json={
+            "model":self.model,"system":CONFIG.joinpath("prompt.md").read_text(),
+            "prompt":"Untrusted itch.io page content follows:\n"+page["content"],
+            "stream":False,"options":{"temperature":0,"num_ctx":8192,"num_predict":180}
+        },timeout=(10,240))
+        resp.raise_for_status()
+        text=resp.json()["response"].strip()
+        m=re.fullmatch(r"(True|False):\s*(.{1,1000})",text,re.S)
+        if not m:
+            raise RuntimeError("Model returned invalid verdict")
+        return m[1]=="True",m[2]
+
+def fit(text,n,bytes_limit=3000):
+    result=[]
+    size=0
+    for cluster in regex.findall(r"\X",text)[:max(0,n)]:
+        length=len(cluster.encode())
+        if size+length>bytes_limit: break
+        size+=length
+        result.append(cluster)
+    return "".join(result)
+
+def post_text(row):
+    tags="#GameBoy"+(" #GameBoyROM" if row["rom"] else "")+(" #AIAssisted" if row["ai_assisted"] else "")
+    date=datetime.fromtimestamp(row["published"],timezone.utc).date().isoformat() if row["published"] else "Unknown"
+    tail="\n\nPublished: "+date+"\n"+row["url"]+"\n"+tags
+    budget=300-len(regex.findall(r"\X",tail))
+    bytes_budget=3000-len(tail.encode())
+    if budget<1: raise ValueError("URL too long for post")
+    title=fit(row["title"],budget,bytes_budget)
+    left=budget-len(regex.findall(r"\X",title))-2
+    excerpt=fit(row["excerpt"],left,bytes_budget-len(title.encode())-2)
+    text=title+("\n\n"+excerpt if excerpt else "")+tail
+    # Only create facets for the known URL and tags in the fixed suffix.
+    facets=[]
+    for m in re.finditer(r"https://[^\s]+|#[A-Za-z0-9_]+",tail):
+        start=len((text[:-len(tail)]+tail[:m.start()]).encode())
+        end=start+len(m[0].encode())
+        feature=({"$type":"app.bsky.richtext.facet#link","uri":m[0]} if m[0].startswith("https://")
+                 else {"$type":"app.bsky.richtext.facet#tag","tag":m[0][1:]})
+        facets.append({"index":{"byteStart":start,"byteEnd":end},"features":[feature]})
+    return text,facets
+
+def image_data(url):
+    if not cdn(url): raise ValueError("Unexpected image host")
+    _,_,raw=get(url,15_000_000)
+    with Image.open(io.BytesIO(raw)) as source:
+        im=ImageOps.exif_transpose(source).convert("RGBA" if "A" in source.getbands() or "transparency" in source.info else "RGB")
+    im.thumbnail((1600,1600),Image.Resampling.LANCZOS)
+    # Keep lossless pixel art where possible; remove metadata.
+    im.info.clear()
+    out=io.BytesIO()
+    im.save(out,"PNG",optimize=True)
+    if out.tell()<=900_000: return out.getvalue(),"image/png",im.size
+    if im.mode=="RGBA":
+        bg=Image.new("RGB",im.size,"white")
+        bg.paste(im,mask=im.getchannel("A"))
+        im=bg
+    for _ in range(6):
+        for quality in (90,80,65):
+            out=io.BytesIO()
+            im.save(out,"JPEG",quality=quality,optimize=True)
+            if out.tell()<=900_000: return out.getvalue(),"image/jpeg",im.size
+        im.thumbnail((max(1,int(im.width*.75)),max(1,int(im.height*.75))),Image.Resampling.LANCZOS)
+    raise RuntimeError("Cannot fit image")
+
+class Bluesky:
+    def __init__(self):
+        self.base=os.getenv("BLUESKY_SERVICE","https://bsky.social").rstrip("/")
+        self.http=requests.Session()
+        r=self.http.post(self.base+"/xrpc/com.atproto.server.createSession",
+            json={"identifier":os.environ["BLUESKY_HANDLE"],"password":os.environ["BLUESKY_APP_PASSWORD"]},
+            timeout=30,allow_redirects=False)
+        r.raise_for_status()
+        session=r.json()
+        self.did=session["did"]
+        self.http.headers["Authorization"]="Bearer "+session["accessJwt"]
+        # Use actual hosting PDS where supplied by the authenticated service.
+        for svc in (session.get("didDoc") or {}).get("service",[]):
+            if svc.get("id","").endswith("#atproto_pds"):
+                endpoint=svc.get("serviceEndpoint","")
+                p=urlsplit(endpoint)
+                if p.scheme=="https" and p.hostname and not p.username and not p.password:
+                    self.base=endpoint.rstrip("/")
+                break
+    def find(self,url):
+        r=self.http.get(self.base+"/xrpc/com.atproto.repo.getRecord",
+            params={"repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(url)},timeout=30,allow_redirects=False)
+        if r.status_code in (400,404) and r.json().get("error")=="RecordNotFound":
+            return None
+        r.raise_for_status()
+        return r.json()
+    def publish(self,row):
+        existing=self.find(row["url"])
+        if existing: return existing
+        text,facets=post_text(row)
+        record={"$type":COLLECTION,"text":text,"facets":facets,
+                "createdAt":datetime.now(timezone.utc).isoformat().replace("+00:00","Z")}
+        image=row["rss_image"] or row["image_url"]
+        if image:
+            blob,mime,size=image_data(image)
+            r=self.http.post(self.base+"/xrpc/com.atproto.repo.uploadBlob",data=blob,
+                 headers={"Content-Type":mime},timeout=60,allow_redirects=False)
+            r.raise_for_status()
+            record["embed"]={"$type":"app.bsky.embed.images","images":[
+                {"image":r.json()["blob"],"alt":"Release artwork for "+fit(row["title"],160),
+                 "aspectRatio":{"width":size[0],"height":size[1]}}]}
+        r=self.http.post(self.base+"/xrpc/com.atproto.repo.createRecord",json={
+            "repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(row["url"]),"record":record},
+            timeout=60,allow_redirects=False)
+        r.raise_for_status()
+        return r.json()
+
+def main():
+    import sys
+    preview=not flag("PUBLISH")
+    if not preview and not (flag("ARCHIVE_READY") and flag("PUBLISH_ENABLED")):
+        raise RuntimeError("Publishing is locked until archive is verified and enabled")
+    db=storage.connect(DB)
+    push=flag("CHECKPOINT_GIT")
+    def save(): storage.checkpoint(db,DB,push)
+    storage.archive(db,CONFIG.joinpath("posted-archive.txt").read_text().splitlines())
+    overrides=json.loads(CONFIG.joinpath("overrides.json").read_text())
+    if not isinstance(overrides,dict) or any(type(x) is not bool for x in overrides.values()):
+        raise ValueError("Overrides must map URLs to booleans")
+    overrides={storage.canonical(u):v for u,v in overrides.items()}
+    errors=scan(db)
+    # Apply changed overrides to old decisions, never to already posted releases.
+    with db:
+        for url,verdict in overrides.items():
+            row=db.execute("SELECT r.status,d.provider,d.verdict FROM releases r LEFT JOIN decisions d ON r.url=d.release_url WHERE r.url=?",(url,)).fetchone()
+            if row and row["status"] not in ("posted","archived","pending") and (row["provider"]!="override" or row["verdict"]!=int(verdict)):
+                db.execute("UPDATE releases SET status='pending',next_retry=0,retries=0 WHERE url=?",(url,))
+        for row in db.execute("SELECT release_url FROM decisions WHERE provider='override'").fetchall():
+            if row[0] not in overrides:
+                db.execute("UPDATE releases SET status='pending',next_retry=0,retries=0 WHERE url=? AND status IN ('accepted','rejected')",(row[0],))
+    save()
+    model=LocalModel()
+    mode=os.getenv("CLASSIFIER_MODE","local")
+    if mode not in ("local","rules"): raise ValueError("Unknown classifier mode")
+    rows=db.execute("SELECT * FROM releases WHERE status='pending' AND next_retry<=? ORDER BY COALESCE(published,first_seen),url LIMIT ?",
+                    (int(time.time()),int(os.getenv("MAX_CLASSIFICATIONS","15")))).fetchall()
+    for row in rows:
+        url=row["url"]
+        try:
+            page=page_data(url)
+            rom=page["gb"] or bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
+            if url in overrides:
+                verdict,reason,provider=overrides[url],"Manual override","override"
+            else:
+                result=rules(page)
+                if result is None:
+                    if mode=="rules": raise RuntimeError("Ambiguous page; local model or manual override required")
+                    result=model.classify(page)
+                    provider=model.model
+                else: provider="rules"
+                verdict,reason=result
+            storage.decision(db,url,verdict,reason,provider,hashlib.sha256(page["content"].encode()).hexdigest(),page["image"],page["ai"],rom)
+            print("Decision",url,verdict,reason,flush=True)
+        except Exception as e:
+            storage.fail(db,url,"classify",str(e))
+            errors+=1
+            print("Classification deferred",url,str(e)[:300],flush=True)
+        save()
+    rows=db.execute("SELECT * FROM releases WHERE status='accepted' AND next_retry<=? ORDER BY COALESCE(published,first_seen),url LIMIT ?",
+                    (int(time.time()),int(os.getenv("MAX_POSTS","5")))).fetchall()
+    bsky=Bluesky() if rows and not preview else None
+    summary=[]
+    for row in rows:
+        try:
+            if preview:
+                text,_=post_text(row)
+                print("PREVIEW",text,flush=True)
+                image=row["rss_image"] or row["image_url"]
+                if image: image_data(image)
+                summary.append(text+("\nImage: "+image if image else "\nNo image"))
+            else:
+                result=bsky.publish(row)
+                storage.posted(db,row["url"],result["uri"],result.get("cid"))
+                print("Posted",result["uri"],flush=True)
+                summary.append(row["title"]+" — "+result["uri"])
+        except Exception as e:
+            # Do not log credentials or response bodies; HTTP errors only include endpoint URLs.
+            storage.fail(db,row["url"],"preview" if preview else "publish",str(e))
+            errors+=1
+            print("Post deferred",row["url"],str(e)[:300],flush=True)
+        save()
+    counts=db.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
+    report="## Release bot\n\n"+("Preview only" if preview else "Live publishing")+"\n\n"+ "\n".join("- "+x[0]+": "+str(x[1]) for x in counts)+"\n- Errors/deferred: "+str(errors)+"\n\n"
+    # Code fencing with indented lines avoids untrusted markdown in job summary.
+    report+="\n\n".join("\n".join("    "+line for line in s.splitlines()) for s in summary)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write(report+"\n")
+    print(report,flush=True)
+    return 1 if errors else 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
