@@ -1,5 +1,0 @@
-# Candidate classifier audit (2026-12-15)
-
-Keep the production 7B classifier unchanged pending paired validation. New extractor includes title, distribution subtitle, upload display names, install instructions, and relevant creator description sections; do not fetch comments or other external pages. New model returns verdict and source evidence IDs; explanations are rendered from actual extracted text. This prevents invented literal quotations, but does not prove the selected evidence logically supports a verdict. Additional conservative rules address explicit GBA title and hardware-specific install instructions. Compare old/new on the same raw HTML and corrected 150-page development manifest. No holdout reads or inference; no production DB access or credentials.
-
-Two verified bad expected labels are corrected: Pizza Tower On The GBA V2 Reupload (references a separate GBC project) and SuperJob, Inc. (Windows WarioWare-inspired). Other eight-case review notes captured in audited manifest. Remaining labels provisional; do not claim accuracy against independent truth. The 50 holdout labels still require independent review before final scoring.

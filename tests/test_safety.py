@@ -305,9 +305,9 @@ class PublishGuardTests(unittest.TestCase):
         # An override marking it true requeues it on the next discovery pass.
         overrides=Path(self.tmp.name)/"config"
         overrides.mkdir()
-        for name in ("feeds.txt","posted-archive.txt","prompt.md"): (overrides/name).write_text("")
+        for name in ("feeds.txt","prompt.md"): (overrides/name).write_text("")
         (overrides/"overrides.json").write_text('{"'+url+'": true}')
-        with patch.object(bot,"CONFIG",overrides),patch.object(bot,"page_data",return_value=dict(meta={},files=[],gb=True,gba=False,content="x",image=None,ai=False)):
+        with patch.object(bot,"CONFIG",overrides),patch.object(bot,"page_data",return_value=dict(meta={},title="Game",install=[],files=["game.gb"],gb=True,gba=False,content="x",evidence=[],image=None,ai=False)):
             self.run_bot(BOT_PHASE="discover",MAX_CLASSIFICATIONS="5")
         db=storage.connect(self.path)
         self.assertEqual(db.execute("SELECT status,retries FROM releases WHERE url=?",(url,)).fetchone()[:],("accepted",0))

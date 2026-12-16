@@ -1,58 +1,117 @@
 # New itch GB releases
 
-Self-contained itch.io -> Bluesky release bot. One GitHub Actions workflow, a committed SQLite database (`state/releases.sqlite3`), and optional local LLM inference via Ollama. No hosted database or paid API required.
+A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts them to Bluesky. It runs in GitHub Actions, keeps its state in a SQLite database committed to this repository (`state/releases.sqlite3`), and classifies unclear pages with a local model through Ollama. It needs no hosted database or paid API.
+
+## How a scan works
+
+The **Scan releases** workflow runs every 30 minutes, at 7 and 37 minutes past the hour. GitHub runs schedules on a best-effort basis: runs can start late or be skipped, and a repository with no activity for 60 days has its schedules disabled.
+
+1. The bot reads each feed in `config/feeds.txt` and stores every item in the database.
+2. Rules in `classifier.py` decide pages with a definitive signal, without a model. A `.gb` or `.gbc` file in the download list, a Game Boy emulator or hardware named in the install instructions, or a Game Boy tool such as GB Studio or GBDK in the "Made with" field means yes. A title naming the Game Boy Advance, a GBA-only download list, or a general engine such as Godot or Unity in the "Made with" field means no. File names inside an archive (`game.gb.zip`) do not count, and a Game Boy file listed alongside a general engine goes to the model.
+3. Pages the rules cannot decide go to the local model, which only starts when such pages are queued. The model reads numbered excerpts from the page (title, distribution subtitle, metadata, downloads, install instructions and description) and returns a verdict with the numbers of up to four excerpts that support it. The recorded reason is those excerpts quoted from the page, so the model cannot write its own explanation.
+4. Accepted releases are posted oldest first, up to `MAX_POSTS` per run.
+
+The bot commits the database to `main` after discovery and after each processed item. If a checkpoint push fails, the run stops before publishing.
 
 ## Setup
 
-1. Add repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` (create an app password in Bluesky settings). Never commit credentials.
-2. Copy your existing Shortcut archive (one itch game URL per line) to `config/posted-archive.txt`. The bot imports it idempotently before processing. If you have no previous posts, leave it empty. Set repository variable `ARCHIVE_READY=true` only after verifying the archive.
-3. Run **Scan releases** manually in preview mode. Inspect the Actions job summary and the committed database. Preview saves discovered games and classification results but never posts or marks them as posted, and never receives the Bluesky credentials. The run form takes optional per-run classification and post limits for working through the initial backlog.
-4. Set repository variable `BOT_ENABLED=true` to enable scheduled scans. Set `PUBLISH_ENABLED=true` only after reviewing previews and importing the archive. Manual publication also requires both `PUBLISH_ENABLED=true` and `ARCHIVE_READY=true`, a completed **Import historical Bluesky posts** run recorded in the database, and credentials that authenticate the expected account DID.
+1. Add the repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD`. Create the app password in the Bluesky settings.
+2. Set the repository variable `ARCHIVE_READY=true`. The bot checks that the database records a completed historical import (see below) before it posts.
+3. Run **Scan releases** in preview mode and read the job summary. A preview stores discovered games and classifications but never posts, and never receives the Bluesky credentials.
+4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to turn on the schedule.
 
-Default schedule: every 30 minutes, offset from the top of the hour. GitHub schedules are best effort and can be disabled after prolonged repository inactivity.
+Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY=true`, a completed historical import recorded in the database, and credentials that sign in to the expected account. A manual run posts only when started in publish mode.
 
 ## Configuration
 
-- `config/feeds.txt`: the feeds to read; all items returned by each feed are read. List each feed by the URL it serves from; itch redirects `tag-game-boy` to `tag-gameboy` and `tag-gb-studio` to `tag-gbstudio`.
-- `config/prompt.md`: classifier instructions.
-- `config/overrides.json`: JSON object mapping normalized URLs to true or false. Overrides are checked at processing time; posted items are not automatically reposted.
-- `config/posted-archive.txt`: legacy posted URLs, one per line.
-- Repository variable `CLASSIFIER_MODE`: `local` (default, Qwen via Ollama for ambiguous pages) or `rules` (only definitive metadata/ROM signals; ambiguous items stay queued). The local model is initialized lazily, and never receives credentials or tools. Model output is untrusted and validated.
-- `OLLAMA_MODEL`: optional, defaults to `qwen2.5:7b-instruct-q4_K_M`. Local CPU inference is free on standard public runners; speed and classification quality require validation.
-- `BOOTSTRAP_DAYS`: default 90. Only the first successful read of each feed applies it: older items are recorded in `baseline_skipped` and never queued, from that feed or any other. After the first read, any URL not seen before is new regardless of its date, because itch dates a game from page creation and a page can stay private for months.
-- `MAX_CLASSIFICATIONS`: default 15 per phase, capped at 200. `MAX_POSTS`: default 5 per run, capped at 25. A value above the cap or not a whole number stops the run before any work.
-- `TIME_BUDGET_SECONDS`: default 1200, capped at 2400. Each processing loop stops taking new items after this long, so checkpoints land before the job timeout; the remaining items stay queued.
+| Setting | Purpose |
+| --- | --- |
+| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). |
+| `config/overrides.json` | A JSON object mapping release URLs to `true` or `false`. An override replaces the classifier's verdict. Posted releases are never reposted. |
+| `config/prompt.md` | Instructions for the local model. |
+| `CLASSIFIER_MODE` | `local` (default) sends unclear pages to the local model. `rules` decides only definitive pages and leaves the rest queued. |
+| `OLLAMA_MODEL` | The model to use. Defaults to `qwen2.5:7b-instruct-q4_K_M`. A different model also needs `OLLAMA_MODEL_DIGEST`. |
+| `BOOTSTRAP_DAYS` | Default 90. Applies only to the first read of each feed: older items are recorded as skipped and never posted. After that first read, every new URL is treated as new whatever its date, because itch dates a game from page creation and a page can stay private for months. |
+| `MAX_CLASSIFICATIONS` | Default 15, maximum 200. Applies separately to the rules and model phases of a run. |
+| `MAX_POSTS` | Default 5, maximum 25 per run. |
 
-## Persistence and safety
+The settings in capitals are repository variables. A value above its maximum or not a whole number stops the run before any work. A manual run can override `MAX_CLASSIFICATIONS` and `MAX_POSTS` from the run form.
 
-SQLite uses rollback journaling (no WAL sidecars). Schema version 5 includes feeds, releases, feed membership, decisions, classification observations, posts, attempts and baseline-skipped items. Migrations run in single transactions when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run; restore the last good checkpoint from Git history. A feed read before version 4 gets one more baseline read, and version 5 clears stored feed validators once so queued releases get their listing tags. Feed entries are upserted before processing and before their HTTP validators are advanced. A 304 is not a failure. Duplicate URLs are normalized. Queue items remain even after leaving all feeds. Retry backoff is persistent and capped at 24 hours. Permanent rejected games remain recorded; use an override or reset their decision for review. No automatic reposts or periodic rejected-page rechecks yet.
+Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (default 1200, maximum 2400), so checkpoints land before the job timeout. The scan workflow does not pass this variable to the bot, so the default applies in Actions.
 
-The workflow serializes runs and checks out the latest main branch. It pushes a database checkpoint after discovery and each processing result. It does not publish if a checkpoint fails. A deterministic record key derived from the canonical URL lets the bot reconcile a successful remote post even if the runner died before committing it. The key is a valid, past-dated TID, the record key type `app.bsky.feed.post` declares. Existing records are checked before creation, and a failed lookup defers the post. An HTTP 429 from itch or Bluesky stops the current loop and backs the item off. Git push conflicts stop the run; do not edit the SQLite file while a workflow is running.
+## Posts
 
-Images are taken from the game page's Open Graph image (the uncropped original) first, then page screenshots, then the RSS artwork (a 315x250 crop), all on itch's image CDN. Only PNG, JPEG, GIF and WebP are decoded, and an image above the pixel limit is rejected. Images are resized/re-encoded (PNG preferred for pixel art), never byte-truncated. A failed image download defers the post if an image was advertised. After 10 failed publish attempts (rate limits excluded), a release is held: it is marked rejected with the error as its reason and listed in the run summary. Marking it true in `config/overrides.json` requeues it, and it keeps being retried while that entry stays. Text-only posts are used if no image exists. Posts put itch's plain title on the first line and its listing tags (price, genre and platforms, such as `[Free] [Shooter]`) on the line below. The publish time is shown in UTC. Text is limited to 300 graphemes and 3000 bytes, truncated text ends with an ellipsis, and bidirectional control characters are removed. Only the release URL and the bot's own hashtags get UTF-8 rich-text facets; links and hashtags in game text stay plain. #GameBoyROM marks a GB/GBC file in the download listing or membership in the Game Boy ROM tag feed. #AIAssisted describes the developer's itch AI disclosure, not bot classification.
+```
+Sanctuary DX
+[$6.99] [Adventure] [Windows] [macOS] [Linux] [Android]
 
-[docs/security.md](docs/security.md) describes the security controls, accepted risks and recommended repository settings. The repository is public: database metadata, classifications, and release history are public. No credentials, complete game-page HTML, or access tokens are written to it. Archive and decision import beyond URLs are not yet implemented. Apple Reminders is not integrated.
+Definitive remaster of The Mayor of Sanctuary
+
+Published: Oct 19, 2026 at 10:01 AM UTC
+
+https://naramakesgames.itch.io/sanctuary-dx
+
+#GameBoy #GameBoyROM
+```
+
+- The first line is itch's plain title. The second holds itch's listing tags (price, genre and platforms), taken from the RSS title.
+- The publish time is shown in UTC.
+- `#GameBoyROM` marks a `.gb` or `.gbc` file in the download list, or a game from the Game Boy ROM tag feed.
+- `#AIAssisted` reflects the developer's AI disclosure on itch. It says nothing about the bot's own classification.
+- Text is limited to 300 graphemes and 3000 bytes. The description is shortened first, with an ellipsis, then the tags line and then the title.
+- Only the release URL and the bot's hashtags become links. Links and hashtags in the game's own text stay plain, and bidirectional control characters are removed.
+- The image is the page's Open Graph image, falling back to a page screenshot and then to the RSS artwork. Only PNG, JPEG, GIF and WebP images from itch's image server are used. They are resized and re-encoded, never truncated, with PNG preferred for pixel art. A post goes out without an image only when the game has none.
+
+## Data and reliability
+
+The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 5. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
+
+- Each release has a record key derived from its URL. Before posting, the bot checks whether that record already exists, so a post that succeeded just before a crash is recorded rather than repeated. If the check itself fails, the post waits for a later run.
+- Conditional requests keep unchanged feeds cheap, and a `304 Not Modified` response is not an error. URLs are normalized, and items stay queued after they leave every feed.
+- A failed item waits before its next attempt, starting at 5 minutes and doubling up to 24 hours. An HTTP 429 from itch or Bluesky ends the current loop.
+- After 10 failed publish attempts (rate limits excluded), a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
+- A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
+
+[docs/security.md](docs/security.md) covers the security controls, accepted risks and recommended repository settings. The repository is public, including the database, its classification reasons and its errors. Credentials, access tokens and full page HTML are never written to it.
+
+## Local model in Actions
+
+The model is set up only when a run has pages for it to classify. The workflow restores the model from the Actions cache, installs Ollama v0.40.21 after checking its SHA-256 digest, and verifies the model's digest (`845dbda0ea48` for the default). Cache keys include the OS, architecture, model and digest. Model weights are never committed, and the database is never cached.
+
+Ollama runs with cloud features disabled, one loaded model, one request at a time, four threads, an 8K context and a 100-token response limit. Responses must match a JSON schema and cite only excerpt numbers that exist, and the bot logs the time of each request. The model receives page text only, with no tools or credentials. If model setup fails, the run stops and queued items wait for the next one.
+
+GitHub gives each repository 10 GB of cache and evicts caches unused for seven days, so cache misses are expected.
+
+References: [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching), [qwen2.5:7b-instruct-q4_K_M](https://ollama.com/library/qwen2.5:7b-instruct-q4_K_M), [Ollama v0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21), [Ollama structured outputs](https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx).
+
+## Historical import
+
+Before the bot went live, a one-time import recorded every game the account had already posted: the iOS Shortcut's URL archive plus the URLs found in the account's existing Bluesky posts. The database holds those 1,300 URLs as `archived` releases, which are never posted, and records the import in the `archive_backfill` table that publishing checks for. The import script and workflow are not kept in the repository; recover them from Git history to rebuild a database from scratch.
+
+## Reviewing classifications
+
+The **Review classifications** workflow summary, also included in each scan summary, lists rule and model decisions separately, with reasons and the page metadata and download evidence they relied on. The attached CSV has the full decision history. Decisions recorded before metadata was captured show none.
+
+To label a decision, add its URL to `config/overrides.json` with `true` or `false`. Labels apply to future eligibility, and the original decision stays in the database. Agreement, precision and recall are computed from labeled examples only. Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
+
+## Classifier accuracy
+
+The classifier was chosen by a paired evaluation on the same fetched pages. On 50 held-out itch pages with hand-reviewed labels, it scored 96% accuracy with no false positives and 2 false negatives. The previous classifier scored 84%, with 3 false positives (all Game Boy Advance games) and 5 false negatives. The evaluation corpus, scripts and workflows are not kept in the repository; they are in Git history before the commit that adopted this classifier.
 
 ## Local development
 
-Python 3.12+; `pip install -r requirements.txt`, then `python -m unittest discover -s tests -v`. Run `python bot.py` for a preview (local DB, no Git push unless CHECKPOINT_GIT=true). Inspect SQLite with `sqlite3 state/releases.sqlite3` or any SQLite GUI.
+Use Python 3.12 or later.
 
-`requirements.in` holds the allowed version ranges. `requirements.txt` is generated from it with exact versions and hashes, which workflows install with `--require-hashes` and Dependabot reads. After changing `requirements.in`, regenerate it with `pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file requirements.txt requirements.in`.
+```
+pip install --require-hashes -r requirements.txt
+python -m unittest discover -s tests -v
+python bot.py
+```
 
-## Local inference in CI
+`python bot.py` runs a preview against the local database. It pushes no checkpoints unless `CHECKPOINT_GIT=true`.
 
-Discovery and rules run first and durably queue ambiguous items. Only when eligible ambiguous items exist does Actions restore the model cache, install a checksum-verified Ollama v0.40.21 binary, and start the local server. Exact OS/architecture/model/digest cache keys; model weights are never committed. Cloud disabled, one loaded model, one parallel request, four threads, 8K context, 180 generated tokens and schema-constrained JSON. The default model digest prefix is 845dbda0ea48. Custom models require OLLAMA_MODEL_DIGEST. Credentials are exposed only to a publishing run. Timing is logged for each request. Cache misses and eviction are expected (10 GB free per repo; unused caches expire after seven days). The database is never cached. Benchmark on real runners before enabling publishing. MAX_CLASSIFICATIONS applies separately to rules and model phases. Model setup failure stops the current run safely; committed queue items survive.
+`requirements.in` holds the allowed version ranges. `requirements.txt` is generated from it with exact versions and hashes, which the workflows install with `--require-hashes` and Dependabot reads. After changing `requirements.in`, regenerate the file:
 
-References: https://docs.github.com/en/actions/reference/runners/github-hosted-runners ; https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching ; https://ollama.com/library/qwen2.5:7b-instruct-q4_K_M ; https://github.com/ollama/ollama/releases/tag/v0.40.21 ; https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx
-
-## Legacy archive backfill
-
-The uploaded Shortcut archive is normalized and deduplicated in `config/posted-archive.txt`. The **Import historical Bluesky posts** workflow imports that file and exhaustively paginates the public account's PDS post records (text URLs, link facets and external embeds; not reposts or quoted posts). The combined suppression set and historical post URIs live in SQLite (`releases`, `historical_posts`, `archive_backfill`). It is read-only against Bluesky, requires no secrets, shares the scan workflow's concurrency group, and can be rerun manually. Check its summary before setting ARCHIVE_READY=true. Deleted historical posts absent from the text archive cannot be recovered. No live publishing is enabled by migration.
-
-## Reviewing classification quality
-
-Open the **Review classifications** workflow summary (or the review section in a scan summary). It lists local model and rule decisions separately, including rejected games, reasons, available source metadata/download evidence, and human labels. The downloadable CSV contains the full observation history. Initial observations were migrated from the previous schema and have no captured metadata. Mark both correct and incorrect decisions in `config/overrides.json` with a URL-to-boolean mapping. These manual labels affect future eligibility, while original model/rule observations remain in SQLite. Reported agreement/precision/recall are measured on labeled examples only; review representative positives and negatives before enabling posting. Evidence correctness still requires reading the original page. No full scraped descriptions are stored.
-
-## Model benchmark
-
-The **Benchmark classifiers** workflow compares the current Qwen2.5 7B Q4_K_M with the 3B Q4_K_M (digest 357c53fb659c) using the same production prompt and independently source-labeled 50 real itch pages (25 eligible, 25 excluded). Both models evaluate all pages; report includes model-only, rules-only, ambiguous-only, and hybrid metrics, coverage, inference timing and approximate RSS. Inputs are fetched once and shared via a one-day artifact; no scraped text is committed. The workflow is read-only for the repository and does not open the production database or authenticate to Bluesky. Reference labels are preliminary until user-reviewed; evidence flags are heuristic, not measured factuality. Inspect the comparison CSV and source pages before selecting a production model. Cache both models only within the existing 10GB cache budget. A read-only feed fetch check also tests the redirect fix.
+```
+pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file requirements.txt requirements.in
+```

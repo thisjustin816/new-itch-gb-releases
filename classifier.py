@@ -1,8 +1,7 @@
-"""Experimental classifier. Production bot and prompt remain unchanged."""
+"""Page extraction, definitive rules and the local-model classifier."""
 import json
 import re
 from bs4 import BeautifulSoup
-from bot import rules as old_rules
 from local_model import LocalModel
 
 GB_EMU=r"\b(?:SameBoy|Gambatte|binjgb|wasmboy|BGB)\b"
@@ -80,7 +79,6 @@ def rule(page):
     engine=page["meta"].get("made with","")
     title=page["title"]
     install=" ".join(page["install"])
-    names=" ".join(page["files"])
     # Explicit title identifies the target edition; tags and references to
     # another project do not establish compatibility for this release.
     if match(GBA,title) and not match(GB,title) and not page["gb"] and not match(GB,install):
@@ -101,11 +99,11 @@ def rule(page):
     return None
 
 SCHEMA={"type":"object","properties":{"verdict":{"type":"boolean"},"evidence_ids":{"type":"array","items":{"type":"integer"},"minItems":1,"maxItems":4}},"required":["verdict","evidence_ids"],"additionalProperties":False}
-class Candidate(LocalModel):
+class Classifier(LocalModel):
     def classify(self,page):
         if not self.ready:raise RuntimeError("Model not initialized")
         from pathlib import Path
-        instructions=Path(__file__).with_name("config").joinpath("prompt_candidate.md").read_text()
+        instructions=Path(__file__).with_name("config").joinpath("prompt.md").read_text()
         evidence=page["evidence"]
         if not evidence:raise RuntimeError("No extracted evidence")
         payload=json.dumps(evidence,ensure_ascii=False)

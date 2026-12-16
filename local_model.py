@@ -1,6 +1,5 @@
 """CPU-only local inference, initialized only for ambiguous releases."""
 import hashlib
-import json
 import os
 import subprocess
 import tempfile
@@ -13,9 +12,6 @@ VERSION="0.40.21"
 ARCHIVE_SHA256="cd138f8e33433ad7d5c227859e7dc04f6333e69fb1ad1729da5d972602064d7b"
 DEFAULT_MODEL="qwen2.5:7b-instruct-q4_K_M"
 DEFAULT_DIGEST="845dbda0ea48"
-SCHEMA={"type":"object","properties":{"verdict":{"type":"boolean"},"reason":{"type":"string"}},
-        "required":["verdict","reason"],"additionalProperties":False}
-
 class LocalModel:
     def __init__(self):
         self.model=os.getenv("OLLAMA_MODEL",DEFAULT_MODEL)
@@ -78,26 +74,6 @@ class LocalModel:
             raise RuntimeError("Model digest mismatch; update the pinned digest only after review")
         self.identity=self.model+"@"+digest
         self.ready=True
-
-    def classify(self,page):
-        if not self.ready: raise RuntimeError("Model was not initialized")
-        instructions=Path(__file__).with_name("config").joinpath("prompt.md").read_text()
-        instructions+="\nReturn only JSON matching the response schema: verdict is a boolean and reason is a concise explanation. This overrides the text output format above."
-        r=self.http.post(self.base+"/api/generate",json={
-            "model":self.model,"system":instructions,
-            "prompt":"Untrusted itch.io page content follows:\n"+page["content"][:14000],
-            "stream":False,"format":SCHEMA,"keep_alive":"10m",
-            "options":{"temperature":0,"seed":42,"num_ctx":8192,"num_predict":180,"num_thread":4}
-        },timeout=(10,240))
-        r.raise_for_status()
-        data=r.json()
-        if data.get("done_reason")=="length": raise RuntimeError("Model response truncated")
-        self.last_metrics={key:data.get(key) for key in ("total_duration","load_duration","prompt_eval_duration","eval_duration","prompt_eval_count","eval_count")}
-        result=json.loads(data["response"])
-        if set(result)!={"verdict","reason"} or type(result["verdict"]) is not bool or not isinstance(result["reason"],str) or not 0<len(result["reason"].strip())<=1000:
-            raise RuntimeError("Invalid structured classification")
-        print("Inference seconds",round(data.get("total_duration",0)/1e9,2),"prompt tokens",data.get("prompt_eval_count"),"output tokens",data.get("eval_count"),flush=True)
-        return result["verdict"],result["reason"].strip()
 
     def close(self):
         if self.proc and self.proc.poll() is None:

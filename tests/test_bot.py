@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import classifier
 import storage
 import bot
 from PIL import Image
@@ -42,10 +43,11 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(row["status"],"accepted")
         self.assertEqual(row["retries"],0)
         storage.posted(self.db,self.url,"at://did:plc:test/app.bsky.feed.post/key","cid")
-        storage.archive(self.db,[self.url])
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"posted")
     def test_archive_and_key(self):
-        storage.archive(self.db,[self.url+"?foo=1"])
+        with self.db:
+            self.db.execute("INSERT INTO releases(url,title,first_seen,last_seen,status) VALUES (?,?,0,0,'archived')",
+                            (storage.canonical(self.url+"?foo=1"),"Archived"))
         storage.discover(self.db,self.feed,[self.item],now=200)
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"archived")
         self.assertEqual(storage.record_key(self.url),storage.record_key(self.url+"/#fragment"))
@@ -73,12 +75,12 @@ class BotTests(unittest.TestCase):
         self.assertFalse(bot.safe_redirect(src,"https://itch.io/login"))
 
     def test_rules(self):
-        base=dict(meta={},gb=False,gba=False,content="")
-        self.assertIsNone(bot.rules(base))
-        self.assertFalse(bot.rules(dict(base,gba=True))[0])
-        self.assertTrue(bot.rules(dict(base,gb=True))[0])
-        self.assertFalse(bot.rules(dict(base,meta={"made with":"Godot"}))[0])
-        self.assertTrue(bot.rules(dict(base,meta={"made with":"GB Studio"}))[0])
+        base=dict(meta={},title="Game",install=[],files=[],gb=False,gba=False)
+        self.assertIsNone(classifier.rule(base))
+        self.assertFalse(classifier.rule(dict(base,gba=True))[0])
+        self.assertTrue(classifier.rule(dict(base,gb=True))[0])
+        self.assertFalse(classifier.rule(dict(base,meta={"made with":"Godot"}))[0])
+        self.assertTrue(classifier.rule(dict(base,meta={"made with":"GB Studio"}))[0])
     def test_post_facets_and_budget(self):
         row=dict(title="🎮 Test",listing="[Free] [Puzzle]",excerpt="é"*500,published=100,url="https://test.itch.io/game",rom=1,ai_assisted=0)
         text,facets=bot.post_text(row)
