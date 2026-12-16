@@ -1,3 +1,4 @@
+import email.utils
 import io
 import os
 import re
@@ -120,11 +121,34 @@ class FetchTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.fetch(Response(302,headers={"Location":"https://169.254.169.254/latest"}))
 
-    def test_rate_limit_and_size_limit(self):
-        with self.assertRaises(bot.RateLimited):
-            self.fetch(Response(429))
+    def test_size_limit(self):
         with self.assertRaises(RuntimeError):
             self.fetch(Response(body=b"x"*2000))
+
+    def test_rate_limit_waits_once_then_retries(self):
+        with patch.object(bot.time,"sleep") as sleep:
+            self.assertEqual(self.fetch(Response(429),Response(body=b"ok"))[2],b"ok")
+            sleep.assert_called_once_with(bot.RATE_LIMIT_DEFAULT_WAIT)
+        with patch.object(bot.time,"sleep") as sleep:
+            self.fetch(Response(429,headers={"Retry-After":"5"}),Response(body=b"ok"))
+            sleep.assert_called_once_with(5)
+
+    def test_second_rate_limit_is_raised_with_retry_after(self):
+        with patch.object(bot.time,"sleep"),self.assertRaisesRegex(bot.RateLimited,"Retry-After 7s"):
+            self.fetch(Response(429),Response(429,headers={"Retry-After":"7"}))
+
+    def test_long_retry_after_is_not_waited_out(self):
+        with patch.object(bot.time,"sleep") as sleep,self.assertRaisesRegex(bot.RateLimited,"Retry-After 3600s"):
+            self.fetch(Response(429,headers={"Retry-After":"3600"}))
+        sleep.assert_not_called()
+
+    def test_retry_after_parses_seconds_and_dates(self):
+        self.assertEqual(bot.retry_after({"Retry-After":"12"}),12)
+        soon=email.utils.formatdate(time.time()+20,usegmt=True)
+        self.assertTrue(15<=bot.retry_after({"Retry-After":soon})<=20)
+        self.assertEqual(bot.retry_after({"Retry-After":"Wed, 01 Jan 2020 00:00:00 GMT"}),0)
+        self.assertIsNone(bot.retry_after({}))
+        self.assertIsNone(bot.retry_after({"Retry-After":"soon"}))
 
     def test_slow_response_hits_total_deadline(self):
         with patch.object(bot,"FETCH_SECONDS",-1),self.assertRaises(RuntimeError):

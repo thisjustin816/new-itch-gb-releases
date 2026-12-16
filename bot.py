@@ -1,5 +1,6 @@
 """Discover and process itch releases, using the durable queue."""
 import calendar
+import email.utils
 import hashlib
 import io
 import json
@@ -33,6 +34,9 @@ MAX_POSTS_LIMIT = 25
 PUBLISH_ATTEMPTS = 10
 MAX_CLASSIFICATIONS_LIMIT = 200
 FETCH_SECONDS = 120
+# One wait per request; a longer Retry-After ends the run's fetching instead of stalling it.
+RATE_LIMIT_WAIT = 60
+RATE_LIMIT_DEFAULT_WAIT = 30
 # Bidirectional overrides can make a post read differently from its stored text.
 BIDI_CONTROLS = dict.fromkeys(map(ord,"\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 
@@ -71,13 +75,32 @@ def safe_redirect(original, target):
     except ValueError:
         return False
 
+def retry_after(headers):
+    # Retry-After is either a number of seconds or an HTTP date.
+    value=(headers.get("Retry-After") or "").strip()
+    if value.isdecimal(): return int(value)
+    try:
+        return max(0,round(email.utils.parsedate_to_datetime(value).timestamp()-time.time()))
+    except (TypeError,ValueError):
+        return None
+
 def get(url, limit, headers=None):
     # Bound redirects to the original HTTPS host, and total time as well as each socket read.
     current=url
     deadline=time.monotonic()+FETCH_SECONDS
-    for _ in range(5):
+    retried=False
+    for _ in range(6):
         with HTTP.get(current,headers=headers,stream=True,timeout=(10,35),allow_redirects=False) as r:
-            if r.status_code==429: raise RateLimited("HTTP 429 from "+urlsplit(current).hostname)
+            if r.status_code==429:
+                wait=retry_after(r.headers)
+                note="HTTP 429 from "+urlsplit(current).hostname+("" if wait is None else ", Retry-After "+str(wait)+"s")
+                if retried or (wait or 0)>RATE_LIMIT_WAIT: raise RateLimited(note)
+                retried=True
+                wait=RATE_LIMIT_DEFAULT_WAIT if wait is None else wait
+                print(note+"; retrying in",str(wait)+"s",flush=True)
+                time.sleep(wait)
+                deadline=time.monotonic()+FETCH_SECONDS
+                continue
             if r.status_code in (301,302,303,307,308):
                 location=r.headers.get("Location")
                 if not location: raise RuntimeError("Redirect missing location")
