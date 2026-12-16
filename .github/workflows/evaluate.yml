@@ -1,0 +1,54 @@
+name: Evaluate classifier
+
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: 'Labeled pages to score. Tune on development; use holdout once per finished change.'
+        type: choice
+        options: [development, holdout, all]
+        default: development
+      rules_only:
+        description: 'Skip the local model and score rule decisions only'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Restore model weights
+        if: ${{ !inputs.rules_only }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ollama-models
+          key: ollama-model-v1-${{ runner.os }}-${{ runner.arch }}-${{ vars.OLLAMA_MODEL || 'qwen2.5-7b-instruct-q4_K_M' }}-${{ vars.OLLAMA_MODEL_DIGEST || '845dbda0ea48' }}
+      - name: Score the classifier
+        env:
+          OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b-instruct-q4_K_M' }}
+          OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
+          SPLIT: ${{ inputs.split }}
+          RULES_ONLY: ${{ inputs.rules_only && '--rules-only' || '' }}
+        run: python evaluate.py --split "$SPLIT" $RULES_ONLY
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: classifier-evaluation
+          path: evaluation-output/
+          retention-days: 30
+          if-no-files-found: warn
