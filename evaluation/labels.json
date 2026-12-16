@@ -1,1802 +1,2801 @@
 [
- {
-  "id": "gb-01",
-  "url": "https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition",
-  "expected": true,
-  "category": "zip-multilingual",
-  "reference_reason": "Spanish description identifies DMG/GBC cartridge builds and hardware controls; downloads are ZIP.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-01",
-  "url": "https://norimox.itch.io/cs2gba",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Built specifically for GBA.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-02",
-  "url": "https://pkostic.itch.io/almost-human",
-  "expected": true,
-  "category": "browser-only",
-  "reference_reason": "HTML5 prototype made with GB Studio; explicitly supports real hardware and emulators.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-02",
-  "url": "https://moliekillo.itch.io/peter-knetter-on-gba",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "GBA video ROM and .gba download.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-03",
-  "url": "https://oshf.itch.io/tomato-do",
-  "expected": true,
-  "category": "tool",
-  "reference_reason": "Game Boy timer built with CrossZGB/GBDK.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-03",
-  "url": "https://addsoul-play.itch.io/ourobit-gba",
-  "expected": false,
-  "category": "misleading-rom-tags",
-  "reference_reason": "Title and creator description identify Advance edition; ZIP download name specifies Advance, despite generic Game Boy ROM tag.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "gb-04",
-  "url": "https://pinobatch.itch.io/mindys-hike",
-  "expected": true,
-  "category": "hardware",
-  "reference_reason": "Install instructions require GB flash cartridge or emulator; recommends SameBoy.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "non-gb-04",
-  "url": "https://rockingbeetle.itch.io/smashadvance",
-  "expected": false,
-  "category": "misleading-rom-tags",
-  "reference_reason": "Advance .gba download despite Game Boy tags.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-05",
-  "url": "https://npckc.itch.io/marrons-day",
-  "expected": true,
-  "category": "zip-desktop-bundle",
-  "reference_reason": "SameBoy-based desktop distribution includes the GB game.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-05",
-  "url": "https://rockingbeetle.itch.io/driftboss-gba",
-  "expected": false,
-  "category": "misleading-rom-tags",
-  "reference_reason": "GBA release with generic GB tags.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-06",
-  "url": "https://howdyriceball.itch.io/lets-bee-friends",
-  "expected": true,
-  "category": "backward-compatibility",
-  "reference_reason": "Supports Game Boy, GBC, GBA and SGB via flashcart or SameBoy.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-06",
-  "url": "https://metalcubebit-studio-gb.itch.io/silueta-advance",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Separate .gba release from GB version.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-07",
-  "url": "https://toys-in-the-attic.itch.io/froglike-gbc",
-  "expected": true,
-  "category": "gbc-rom",
-  "reference_reason": "Native GBC ROM.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-07",
-  "url": "https://nugknows.itch.io/pokbonk-gba",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "GBA .gba with flashcart and emulator support.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-08",
-  "url": "https://makrill.itch.io/quartet",
-  "expected": true,
-  "category": "emulator",
-  "reference_reason": "Game Boy version; recommends SameBoy.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-08",
-  "url": "https://nugknows.itch.io/stage-hero-benson-boone-edition",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Rhythm game for GBA; .gba file.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-09",
-  "url": "https://gott666.itch.io/shooter-gb",
-  "expected": true,
-  "category": "backward-compatibility",
-  "reference_reason": "Specifies DMG/GBC and compatible hardware including GBA.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-09",
-  "url": "https://liftedpixelgames.itch.io/pxgba",
-  "expected": false,
-  "category": "gba-tool",
-  "reference_reason": "Development studio specifically compiles Advance games.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-10",
-  "url": "https://andreimagic.itch.io/lettercade-gb",
-  "expected": true,
-  "category": "gb-rom",
-  "reference_reason": "Native lettercade.gb with hardware/emulator instructions.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-10",
-  "url": "https://solmare.itch.io/ralasutura-advance",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "GBA homebrew, Advance edition.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-11",
-  "url": "https://noeabc.itch.io/membranedemo",
-  "expected": true,
-  "category": "gbc-rom",
-  "reference_reason": "GBC and Analogue Pocket ROM demo; SameBoy recommended.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-11",
-  "url": "https://holocatt.itch.io/shimmerengine",
-  "expected": false,
-  "category": "gba-browser-tool",
-  "reference_reason": "GBA creation tool with browser export; not GB Studio.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-12",
-  "url": "https://metalcubebit-studio-gb.itch.io/silueta-gb",
-  "expected": true,
-  "category": "gb-rom",
-  "reference_reason": "Native silueta_gb.gb, distinct from Advance edition.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-12",
-  "url": "https://fuzhouch.itch.io/zamgba",
-  "expected": false,
-  "category": "gba-tool",
-  "reference_reason": "GBA SDK and pong.gba example.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-13",
-  "url": "https://cpcf.itch.io/metronome",
-  "expected": true,
-  "category": "tool",
-  "reference_reason": "Game Boy metronome ROM with flashcart/emulator support.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-13",
-  "url": "https://nanalite.itch.io/fossil-finder",
-  "expected": false,
-  "category": "godot",
-  "reference_reason": "GBJam-inspired adventure made in Godot.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-14",
-  "url": "https://carlossss111.itch.io/timebeat",
-  "expected": true,
-  "category": "tool",
-  "reference_reason": "Original GB/GBC ROM and emulator instructions.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-14",
-  "url": "https://moizlyc.itch.io/generic-bird-game",
-  "expected": false,
-  "category": "godot",
-  "reference_reason": "Game Boy-style game made with Godot.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-15",
-  "url": "https://shenmansell.itch.io/bomb-jack-dx",
-  "expected": true,
-  "category": "rom-hack",
-  "reference_reason": "IPS colorization patch for Game Boy Bomb Jack.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-15",
-  "url": "https://shin.itch.io/galactic-valet",
-  "expected": false,
-  "category": "godot",
-  "reference_reason": "GBJam game made in Godot 4.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-16",
-  "url": "https://shenmansell.itch.io/revenge-of-the-gator-gold",
-  "expected": true,
-  "category": "rom-hack",
-  "reference_reason": "IPS colorization patch for original GB game; description names GB emulator BGB.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "non-gb-16",
-  "url": "https://jopowelldesign.itch.io/star-protocol",
-  "expected": false,
-  "category": "godot",
-  "reference_reason": "Game Boy-inspired platformer made with Godot.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-17",
-  "url": "https://ry0g4.itch.io/operation-c-contra-sgb-enhanced-super-game-boy",
-  "expected": true,
-  "category": "rom-hack",
-  "reference_reason": "Hack of Game Boy Operation C, distributed as IPS patch and supports Super Game Boy.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "non-gb-17",
-  "url": "https://wiredeppfgj.itch.io/loko-loko",
-  "expected": false,
-  "category": "godot",
-  "reference_reason": "GB-inspired pixel art; Godot engine.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-18",
-  "url": "https://moistamerica.itch.io/consume",
-  "expected": true,
-  "category": "controls-table",
-  "reference_reason": "Game Boy controls alongside keyboard inputs; native GB ROM tags.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-18",
-  "url": "https://cornyriver.itch.io/carriers-of-light",
-  "expected": false,
-  "category": "unity",
-  "reference_reason": "GBJam title made with Unity.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-19",
-  "url": "https://bottleboygbc.itch.io/bottle-boy-demo",
-  "expected": true,
-  "category": "gb-rom",
-  "reference_reason": "GB Studio GBC game with .gb and .pocket downloads.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-19",
-  "url": "https://nightkenny.itch.io/bouncewav",
-  "expected": false,
-  "category": "unity",
-  "reference_reason": "GBJam title made with Unity.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-20",
-  "url": "https://unpainted-productions.itch.io/ascii-alphabet",
-  "expected": true,
-  "category": "tool",
-  "reference_reason": "Educational Game Boy application, native GB download.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-20",
-  "url": "https://gamepad-studios.itch.io/the-midas-gauntlet",
-  "expected": false,
-  "category": "unity",
-  "reference_reason": "GBJam demo made with Unity.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-21",
-  "url": "https://natashaluna.itch.io/per-aspera-unofficial-fan-demake",
-  "expected": true,
-  "category": "browser",
-  "reference_reason": "Game Boy port also playable in browser.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-21",
-  "url": "https://nerdvision.itch.io/gunbro",
-  "expected": false,
-  "category": "unity",
-  "reference_reason": "GB-style shooter made with Unity.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-22",
-  "url": "https://rgamesofficial.itch.io/littlebigplanet-gb",
-  "expected": true,
-  "category": "zip-backward-compatibility",
-  "reference_reason": "Install instructions require GBC or backward-compatible GBA, and recommend SameBoy/BGB.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "non-gb-22",
-  "url": "https://zdra.itch.io/drift",
-  "expected": false,
-  "category": "construct",
-  "reference_reason": "Game Boy-style four-color game made with Construct.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-23",
-  "url": "https://austinginder.itch.io/fang-the-fox-gbc",
-  "expected": true,
-  "category": "browser-gbc",
-  "reference_reason": "Native color-only ROM and binjgb web player.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-23",
-  "url": "https://stsmuniz.itch.io/snakegb",
-  "expected": false,
-  "category": "standalone-desktop",
-  "reference_reason": "LÖVE desktop game with Game Boy-inspired visuals.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-24",
-  "url": "https://fred-burdekin-games.itch.io/the-legend-of-zelda-gb",
-  "expected": true,
-  "category": "controls-table",
-  "reference_reason": "Keyboard and Game Boy controls; GB Studio tags.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-24",
-  "url": "https://klardonics.itch.io/overbowed",
-  "expected": false,
-  "category": "standalone-desktop",
-  "reference_reason": "Game Boy-inspired Windows game.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "gb-25",
-  "url": "https://pikarno.itch.io/detective-boy-roe-art-heist",
-  "expected": true,
-  "category": "inspired-but-real",
-  "reference_reason": "Game Boy-inspired wording but native ROM is listed.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "non-gb-25",
-  "url": "https://permafriedgames.itch.io/the-backrooms-game-boy-edition",
-  "expected": false,
-  "category": "style-only",
-  "reference_reason": "Game Boy-inspired visuals; HTML5 and Windows release, not native GB.",
-  "label_status": "original-reference",
-  "split": "development"
- },
- {
-  "id": "expanded-e94b5d78502769e5",
-  "url": "https://zee-scoot.itch.io/pizzatoweronthegba",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Title and download specify GBA; description refers readers to a different GBC project.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "expanded-2d24392226687db1",
-  "url": "https://augustin-delgorgue.itch.io/w",
-  "expected": false,
-  "category": "style-desktop",
-  "reference_reason": "Standalone Windows game; description references WarioWare rather than native GB compatibility.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "expanded-ba3bd568ad1cfcd3",
-  "url": "https://edward-la-barbera.itch.io/frasier-fantasy-halloween-special",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Creator description: with the \"Run Game\" button, or on a real Gameboy Color and Analogue Pocket with the \"Download\" button! A 5-minute Frasier minigame for Halloween! Enjoy! -Edward Special; and on your phone with the \"Run Game\" button, or on a real Gameboy Color and Analogue Pocket with the \"Download\" button! A 5-minute Frasier minigame for Halloween! Enj",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-8dee2b3407ffb8bc",
-  "url": "https://jwg-the-artist.itch.io/slender-the-8-gb-pages-browser",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Creator description: \"SLENDER THE EIGHT PAGES\" Demake for the Gameboy Color, playable in your browser. Want a copy to play on your game boy color? Download the the rom! h",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-28a8f94327fe8f34",
-  "url": "https://booyaka101.itch.io/gnomon",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Creator description: original 32 KB ( ROM ONLY , MBC0) Nintendo Game Boy puzzle cartridge written in pure Sharp SM83 assembly and running live in-browser via binjgb WebAssembly. Shadow; GNOMON is an original 32 KB ( ROM ONLY , MBC0) Nintendo Game Boy puzzle cartridge written in pure Sharp SM83 assembly and running live in-browser via binjgb We",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-890b4af4afd22a42",
-  "url": "https://bbbbbr.itch.io/canyon-racer",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Creator description: tails ) Canyon Racer A playable vertical parallax tech demo for the GameBoy (and MegaDuck). This project started by experimenting with a vertical parallax effect on the o; isk : hUGETracker / hUGEDriver Ferrante Crafts 31k ROM + 1k Flash cart support - toxa Assets: Some canyon tiles are variations on this tileset: sondanielson . CCA Li",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-4b9ae2dbaaa539e4",
-  "url": "https://bbbbbr.itch.io/game-boy-qr-paint",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Drawing app on Game Boy, GBDK-2020 source, Game Boy ZIP builds.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "development"
- },
- {
-  "id": "expanded-5c42517e34b90e9c",
-  "url": "https://carmelo-electronics.itch.io/pine-creek",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Creator description: ompatible with any Game Boy emulator and can be playable on original hardware via flashcart. Controls: Select button: Open Diary Start button: Save game A: Interact CONTROL; games in the arcade! The game is fully compatible with any Game Boy emulator and can be playable on original hardware via flashcart. Controls: Select button: Open",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-414e3ca55c28673c",
-  "url": "https://zwian.itch.io/fbhatbf-coversone",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download fbhatb covers no1 sgb.gb 512 kB fbhatb covers no1 sgb.gb 512 kB fbhatb covers no1 sgb.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-3439d183cdb34efd",
-  "url": "https://simonxpto.itch.io/y2kash",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Adobe Photoshop , Pyxel Edit , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-e7d6ce980adf9e9e",
-  "url": "https://pikliz.itch.io/yasukes-vacation",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download Yasukes Vacation.gb 256 kB Yasukes Vacation.gb 256 kB Yasukes Vacation.gb Download YasukesVacation_JAM.gb 256 kB Y",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-1183f5a167ce749e",
-  "url": "https://megatheprotogen.itch.io/battleexe",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-faedf437031a13c7",
-  "url": "https://maxoakland.itch.io/ruby-rusty-save-the-crows",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Ruby & Rusty - Fv26 - Digital Full.gbc 1 MB Ruby & Rusty - Fv26 - Digital Full.gbc 1 MB Ruby & Rusty - Fv26 - Digital Full.gbc Ruby &",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-cf5f8ee917813e02",
-  "url": "https://gamesbydavoid.itch.io/pop-crash-gloom",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Aseprite , GIMP , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-61b8486e43fbf49a",
-  "url": "https://haroldo-ok.itch.io/jazz-jackrabbit-gbc",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Creator description: Epic MegaGames' 1994 DOS action-platformer Jazz Jackrabbit to the Game Boy Color using GBDK 4.5.0 . Built around a shared, platform-neutral C gameplay engine ( src/game_core.c",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-ba58c42139fbb5d4",
-  "url": "https://sammy20xx.itch.io/mmc5-project-studio",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: B MMC5.zip 202 kB MMC5.zip Download Game Boy Camera Jam 2026.gb 512 kB Game Boy Camera Jam 2026.gb 512 kB Game Boy Camera Jam 2026.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-a8033dce30c5e2c7",
-  "url": "https://scratchingpost.itch.io/gbcg2022",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Aseprite , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-bf9d65e9251a2a35",
-  "url": "https://haroldo-ok.itch.io/sonic-md-gbc",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Creator description: riginal 1991 Sega Genesis Sonic the Hedgehog built natively for Game Boy Color hardware. To fit the action onto the handheld screen without cropping what you can see ahead,",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-019edb9b09a1a3cf",
-  "url": "https://chunkysteveo.itch.io/scuba-dave-stuck-cave-jam",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: ScubaDave-SiaC.gb 256 kB ScubaDave-SiaC.gb 256 kB ScubaDave-SiaC.gb ScubaDave-SiaC.pocket 256 kB ScubaDave-SiaC.",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-76dc9574cb267556",
-  "url": "https://onlineover.itch.io/a-correct-way",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d99ac78a5615fc6b",
-  "url": "https://t-mage.itch.io/unpan",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download unpan.gb 256 kB unpan.gb 256 kB unpan.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-c3b04b2a93a4273c",
-  "url": "https://cd-rev.itch.io/trigwa-ending",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d004bfd0992d769a",
-  "url": "https://unpainted-productions.itch.io/career-day-the-video-game",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download Career Day (GameBoy Version) [.gb].zip 211 kB Career Day (GameBoy Version) [.gb].zip 211 kB Career Day (GameBoy Version) [.gb].z",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-c4643e4d834175c9",
-  "url": "https://camjackson92.itch.io/gameboy98",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-a90d9db9eb779612",
-  "url": "https://ferus-lem.itch.io/mystery-in-the-dungeon",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download mysteryinthedungeon.gbc 128 kB mysteryinthedungeon.gbc 128 kB mysteryinthedungeon.gbc",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-e04e45d6c8f5b6e4",
-  "url": "https://retrodadz.itch.io/islandfever",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-c2c8394dafcef90a",
-  "url": "https://keberle-studios.itch.io/defenetlynoatapacmanclone-squishy-munch",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: squishy-munch.gb 128 kB squishy-munch.gb 128 kB squishy-munch.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-b13acd7d57bb7bc6",
-  "url": "https://excmojack.itch.io/coses-estranyes",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Aseprite , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-8cbd92c3df237621",
-  "url": "https://timboettiger.itch.io/cosmic-lockout",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: cosmic-lockout.gbc 256 kB Version 1.2.3 cosmic-lockout.gbc 256 kB cosmic-lockout.gbc reward-mission-codes.txt 784",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-e4c9765c4313425e",
-  "url": "https://redskald.itch.io/a-dark-winter-wander",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-3a997caa67c28f4d",
-  "url": "https://smokingjacket.itch.io/menagerie",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Menagerie DEMO v1.1.gbc 512 kB Menagerie DEMO v1.1.gbc 512 kB Menagerie DEMO v1.1.gbc",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-5e94123ccdc0b810",
-  "url": "https://great-alex.itch.io/hollow-knight-game-boy-color-demake",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-b9a3c3d1af139e66",
-  "url": "https://gortyncode.itch.io/chantey-prologue",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: chantey_demo.gb 512 kB chantey_demo.gb 512 kB chantey_demo.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-ad94dc26e0e647a1",
-  "url": "https://musisolete.itch.io/bugs",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-5a0dab50782a0b72",
-  "url": "https://hollow-art.itch.io/turbina",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download TurbinaRom.gb 256 kB TurbinaRom.gb 256 kB TurbinaRom.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-8f3cb6c0b10d3cfc",
-  "url": "https://ninja-hippo.itch.io/plunder-run",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-50a80e853b5bc7c9",
-  "url": "https://quest-point-games.itch.io/kheos",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: kheos-0.2-(demo).gbc 512 kB kheos-0.2-(demo).gbc 512 kB kheos-0.2-(demo).gbc kheos-0.2-(demo).pocket 512 kB kheos-0",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-1c7f28456661495c",
-  "url": "https://leafthief.itch.io/autumn",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Aseprite , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-0d4ec9f8344f993a",
-  "url": "https://counterfeitfaker.itch.io/ocean-dad-origins",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download game.gb 256 kB game.gb 256 kB game.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-59974c9ca971bbeb",
-  "url": "https://thegreatgurklord.itch.io/sad-fish",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-38abc4d71ba1714b",
-  "url": "https://cunningpeaches.itch.io/one-will-die-tonight",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download one_will_die_tonight.gb 512 kB one_will_die_tonight.gb 512 kB one_will_die_tonight.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-9109353cda5322dd",
-  "url": "https://rha.itch.io/birdspotter",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d8a2d25a05744fb8",
-  "url": "https://stuart-software.itch.io/operation-firestorm-1",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Operation:FIRESTORM.gb 256 kB Operation:FIRESTORM.gb 256 kB Operation:FIRESTORM.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-31f722daf1c82b52",
-  "url": "https://latenighthotdogclub.itch.io/correct-change-only",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d696c226a8618892",
-  "url": "https://deadpxls.itch.io/odyssey-de-luxe",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: odyssey_de_luxe.gb 128 kB odyssey_de_luxe.gb 128 kB odyssey_de_luxe.gb odyssey de luxe supporter bundle.zip 3.5 M",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-4734a8a28f60a4f3",
-  "url": "https://robert-doman.itch.io/space-crawler",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Tiled , GIMP , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-ea69711912a3210d",
-  "url": "https://small.itch.io/deep-forest",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: DeepForest_GOLDv1_1.gb 1 MB DeepForest_GOLDv1_1.gb 1 MB DeepForest_GOLDv1_1.gb",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-726cda7864c3cb00",
-  "url": "https://horatiunyc.itch.io/bitterroot",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-12e5c66e14bfc5fd",
-  "url": "https://roroto-sic.itch.io/day-of-the-breach",
-  "expected": true,
-  "category": "native-rom",
-  "reference_reason": "Download listing: Download day_of_the_breach.gb 256 kB day_of_the_breach.gb 256 kB day_of_the_breach.gb Download day_of_the_breach_JAM_ARCHIVE",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-3d3dbad81b009113",
-  "url": "https://mksf-birdup.itch.io/karpe-diem",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Made with: Tiled , Adobe Photoshop , GB Studio",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-cce992bb7bbf23ad",
-  "url": "https://vnomis.itch.io/abadia-gba",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Creator description: nomiS, 2026. Description (English) The Abbey of Crime comes to Game Boy Advance. As Friar William, you and your novice Adso have seven days to investigate the deaths at the a",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-1cd41c85c907bbbc",
-  "url": "https://ry0g4.itch.io/poke-raycasting-engine",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Creator description: RT button to get additional information about this homebrew for GBA. - Once inside a dungeon use the direction pad to move around the map.",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d0bd1b64f0eb8493",
-  "url": "https://kpdwyer.itch.io/sbm-smb-mbs-msb-bms-bsm",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-67c7a1ab0816b5de",
-  "url": "https://axxxxe.itch.io/hex-advance",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download Hex_Advance_0.3_jam.gba 658 kB Hex_Advance_0.3_jam.gba 658 kB Hex_Advance_0.3_jam.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-1fd2a05adacc59a6",
-  "url": "https://dylan-bee.itch.io/bandit-bomber",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Godot",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-e3ed7120becc6741",
-  "url": "https://enarkz.itch.io/dance-with-chiikawa",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: DanceWithChiikawa.gba 530 kB DanceWithChiikawa.gba 530 kB DanceWithChiikawa.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-eb10111d024d5f01",
-  "url": "https://ijzm.itch.io/angler",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-afba15b9dff8e961",
-  "url": "https://baddog.itch.io/starspell-jam",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: StarSpellv1.gba 91 kB StarSpellv1.gba 91 kB StarSpellv1.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-73f609a9d7e09170",
-  "url": "https://pachagames.itch.io/beatslam",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-e7cd9d0b0e960044",
-  "url": "https://pocket-pulp.itch.io/aunt-floras-mansion-gba-port",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download AuntFlorasMansion.gba 2 MB AuntFlorasMansion.gba 2 MB AuntFlorasMansion.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-4d1983403f92ebbf",
-  "url": "https://artistgamergal.itch.io/sallys-house",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d9e740bc6ff18f7d",
-  "url": "https://drludos.itch.io/meteorain-gba-jam-2021",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: MeteoRain.gba 1.6 MB MeteoRain.gba 1.6 MB MeteoRain.gba Source Code External Source Code External Source Cod",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-42302afabd612474",
-  "url": "https://auroriax.itch.io/jumpnull",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: GameMaker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-25c80b4c191cb0b4",
-  "url": "https://enarkz.itch.io/peggle-gba",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: peggle.gba 131 kB peggle.gba 131 kB peggle.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-9da06da7b51880e7",
-  "url": "https://antoine-nisoli.itch.io/elder-survivor",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d71e83911f7b27ba",
-  "url": "https://foopod.itch.io/feline",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: feline.gba 1.4 MB feline.gba 1.4 MB feline.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-a7cb4a2865e60a1a",
-  "url": "https://gooseninja.itch.io/wild-goose-chase",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: GameMaker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-efa2269a51cc5a0a",
-  "url": "https://pyro-pyro.itch.io/blood-drive",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Blood Drive_Jam.gba 1.4 MB Blood Drive_Jam.gba 1.4 MB Blood Drive_Jam.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-2e5d0f445b0eaf7e",
-  "url": "https://azur-pendargen.itch.io/pokemon-abyssal-blue",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: RPG Maker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-48af08025396da04",
-  "url": "https://cojam.itch.io/graveblood",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Graveblood 0.0.1.1.5.2 demo.gba 10 MB Graveblood 0.0.1.1.5.2 demo.gba 10 MB Graveblood 0.0.1.1.5.2 demo.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-99da4001a913eed9",
-  "url": "https://maxwell-umeshinon.itch.io/tetris",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Construct",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-583ac3f707bdd93b",
-  "url": "https://pyro-pyro.itch.io/sekhmets-playground",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: SekhmetsPlayground_jam.gba 5.7 MB SekhmetsPlayground_jam.gba 5.7 MB SekhmetsPlayground_jam.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-ade42a7767a677fc",
-  "url": "https://asdonaur.itch.io/flora-learns-to-run",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity , Bosca Ceoil , Bfxr , Inkscape , Audacity , Paint.net , Piskel",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-2245e8cb55fe620b",
-  "url": "https://mikekti.itch.io/halloweenville-gba-rom",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: halloweenville.gba 127 kB halloweenville.gba 127 kB halloweenville.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-f2c735f2dbfa46dc",
-  "url": "https://gypopothomas.itch.io/overgrowth",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Construct",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-36e6b46ed32f7b74",
-  "url": "https://bonoko.itch.io/pq-gba",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: pq-gba.gba 297 kB pq-gba.gba 297 kB pq-gba.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-6271154a96e9f856",
-  "url": "https://mikeyren.itch.io/nightflyer",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-143a360a8a4d0c0e",
-  "url": "https://basil-termini.itch.io/2048-advance",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: ad Cover art 260 kB Cover art 260 kB Cover art Download 2048.gba v1.3.1 256 kB 2048.gba v1.3.1 256 kB 2048.gba v1.3.1 Download 2048.gba v1.0 241 kB 2048.gba v1",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-df27f8e2f35c85b5",
-  "url": "https://frump.itch.io/darkstar",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: GameMaker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-10251945dafb9ffd",
-  "url": "https://gordonshamway23.itch.io/it-matters",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download it_matters_jam.gba 358 kB it_matters_jam.gba 358 kB it_matters_jam.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-31844d51d835b434",
-  "url": "https://doctorm64.itch.io/never",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-2510a3e24e20d89f",
-  "url": "https://nostabyte.itch.io/xo89",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download xo89_jam.gba 1.6 MB xo89_jam.gba 1.6 MB xo89_jam.gba Download xo89.gba v1.1 1.6 MB xo89.gba v1.1 1.6 MB xo8",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-27ccbbbf6a727d60",
-  "url": "https://sean-noonan.itch.io/global-defense-corps",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-8b666582394cd451",
-  "url": "https://manu2097.itch.io/vulkano",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download Vulcano_The_Last_Space_Knight.gba 2.1 MB Vulcano_The_Last_Space_Knight.gba 2.1 MB Vulcano_The_Last_Space_Knight.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-f9dc11e85d13a376",
-  "url": "https://dadako.itch.io/pirate-pop",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-627caf37805cec77",
-  "url": "https://darayner.itch.io/crash-bandicoot-twisted",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download crash_bandicoot.gba 13 MB Version 0.3 97 days ago crash_bandicoot.gba 13 MB crash_bandicoot.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-0f96e421033f89d3",
-  "url": "https://michirin.itch.io/akumanor-escape",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Construct",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-3d76cbfcf5cf9a61",
-  "url": "https://deft-spade.itch.io/solar-guard",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download Solar_Guard_GBA_JAM_2021.gba 4 MB Solar_Guard_GBA_JAM_2021.gba 4 MB Solar_Guard_GBA_JAM_2021.gba Download Solar_Guard_GBA_J",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-030cf29d35c2d6ae",
-  "url": "https://nastyoldwizard.itch.io/monster-manor",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: GameMaker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d18e0615f43aff25",
-  "url": "https://joyrider3774.itch.io/sokoban-embedded",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Sokoban.dol 578 kB GameCube_Sokoban.dol Download GBA_Sokoban.gba 351 kB GBA_Sokoban.gba 351 kB GBA_Sokoban.gba Download KodeDot_Sokoban.bin 1.7 MB KodeDot_Soko",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-a2b408434bdc394f",
-  "url": "https://stungun-games.itch.io/rakuga-fantasy",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: GameMaker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-2271aeb19be77c3e",
-  "url": "https://gordonshamway23.itch.io/zenf",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download ZenF_NEW.gba 328 kB ZenF_NEW.gba 328 kB ZenF_NEW.gba Download ZenF.gba 386 kB ZenF.gba 386 kB ZenF.gba Down",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-5f72c3cdb107be82",
-  "url": "https://gero.itch.io/roru",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: GameMaker , Aseprite , MilkyTracker",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-1a20ec63dd863117",
-  "url": "https://rhodygames.itch.io/castleevil",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: CastleEvil_v0.9.gba 6.1 MB CastleEvil_v0.9.gba 6.1 MB CastleEvil_v0.9.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-f337571cd6eb3a49",
-  "url": "https://jamemakegame.itch.io/replayable",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-e5c910436b4e7eb6",
-  "url": "https://noahnelson.itch.io/usamc-co-simulator",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: usamc_co_simulator.gba 2.2 MB usamc_co_simulator.gba 2.2 MB usamc_co_simulator.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-d9cf029b6bd538ac",
-  "url": "https://pxlsquad.itch.io/tomato-hunter",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Unity",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-ed04c790f3d25591",
-  "url": "https://notimplementedlife.itch.io/farmsimadvance",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download FarmSimAdvance.gba 3.4 MB FarmSimAdvance.gba 3.4 MB FarmSimAdvance.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-ca99a0f71b942723",
-  "url": "https://plazatin.itch.io/toe-20-toe",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Made with: Construct , Aseprite",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-979a88ee81b640d9",
-  "url": "https://bomberdev.itch.io/pocket-meat",
-  "expected": false,
-  "category": "gba-only",
-  "reference_reason": "Download listing: Download meatpocket.gba 841 kB meatpocket.gba 841 kB meatpocket.gba",
-  "label_status": "provisional-source-evidence",
-  "split": "development"
- },
- {
-  "id": "expanded-cbc1721277bc5d7f",
-  "url": "https://izma.itch.io/deadeus",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "GB Studio native ROM; original Game Boy flash cartridge supported.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-c7b4cc7a22f51c34",
-  "url": "https://orionsoft.itch.io/escape2042",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Purchase explicitly includes GameBoy ZIP alongside PC, GBA and other ports.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-b95bb8fed594b5da",
-  "url": "https://gauauu.itch.io/anguna",
-  "expected": false,
-  "category": "explicit-hardware",
-  "reference_reason": "Description misspells Gameboy Advance as Advanc; metadata explicitly tags Game Boy Advance; no GB/GBC build listed.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-72dda75b10029d30",
-  "url": "https://polyducks.itch.io/jabberwocky-gameboy",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Browser and native Game Boy ROM versions.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-b54eeb97b645263c",
-  "url": "https://pekuja.itch.io/future-pizza",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Game Boy Color ZGB project; installation specifies .gbc in emulator or flashcart.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-d921a24ebc077c3f",
-  "url": "https://nolvik.itch.io/rootboy",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Creator identifies native Game Boy Color target.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-0f6d635553945be6",
-  "url": "https://metdaldev2025.itch.io/deltaboy",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Game Boy port with native console flashcart and emulator instructions.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-b57b5554c29e9da9",
-  "url": "https://classically-trained-games.itch.io/dragons-hoard-gameboy-gameboy-color-browser-editions",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Native dual-mode GB/GBC cartridge and browser edition.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-43931d9f14e7fec0",
-  "url": "https://msriacayde.itch.io/chips-gb-c",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Creator identifies playable GBC version in development.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-21a06c231515a34d",
-  "url": "https://hoshikuzumeno.itch.io/snowfall",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "User confirms native Game Boy game; description explicitly mentions GBDK-2020.",
-  "label_status": "user-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-23e755e43f1a36f0",
-  "url": "https://ack9.itch.io/pyrax-demo-stage",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Playable GB Studio Game Boy demo.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-cbba584a93550861",
-  "url": "https://robpruitt.itch.io/space-cart",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "User confirms native GBC release compatible with Chromatic.",
-  "label_status": "user-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-ba8d87800f1a5f5c",
-  "url": "https://retrobitbandit.itch.io/time-to-die",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Game Boy download and Analogue Pocket version; GB/GBC emulator instructions.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-45fab540b951ba66",
-  "url": "https://mrmotarius.itch.io/gbcproject1",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "GB Studio demo, tested on GBC hardware.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-a38c0d25b512a6d9",
-  "url": "https://pigmhall.itch.io/am",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Explicitly targets Game Boy; downloadable/browser action game.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-f758dee4ba9faf7f",
-  "url": "https://pixwlk.itch.io/monkey-warp",
-  "expected": false,
-  "category": "explicit-hardware",
-  "reference_reason": "GBJam game using Pixelbox JavaScript framework, browser/controller play rather than GB hardware.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-ed45c158f774e916",
-  "url": "https://ak-sekine.itch.io/pocket-sweeper",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "User confirms playable original Game Boy game.",
-  "label_status": "user-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-a1058df66d615c47",
-  "url": "https://tangramgames.itch.io/tobutobugirl",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Original Game Boy ROM download and physical cartridge.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-2900217d609948f0",
-  "url": "https://thalamusdigital.itch.io/nitro-game-boy-colour",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "GBC and Pocket formats; GBC hardware/emulator game.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-887d1776a7c7f299",
-  "url": "https://snorpung.itch.io/sam-mallard-gb",
-  "expected": true,
-  "category": "hardware-emulator",
-  "reference_reason": "Native GB adventure; hardware and BGB support.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-8ec25feebfd1b382",
-  "url": "https://dog-biscuit-studios.itch.io/pocket-penguin-game-boy-version",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "Native cartridge edition with DMG/GBC palettes.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-8cd62e5314729fd0",
-  "url": "https://fishagon.itch.io/oxo",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "Native OXO.gbc compiled with GBSharp plus desktop players.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-506415d5c1694239",
-  "url": "https://totcomics.itch.io/fridgequest",
-  "expected": true,
-  "category": "browser-or-native-tool",
-  "reference_reason": "GB Studio title explicitly supports GB, GBC and GBA.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-cde4f22dd35d20e5",
-  "url": "https://donotrunwithpixels.itch.io/alone-among-the-stars",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "GB ROM downloads with flashcart/emulator instructions.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-5835410fb0ae7ba6",
-  "url": "https://seanss.itch.io/persona-4-gb-demo",
-  "expected": true,
-  "category": "explicit-hardware",
-  "reference_reason": "GB Studio hardware demo; ZIP instructions name game.gb.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-545510786bf7edcb",
-  "url": "https://tursilion.itch.io/super-space-acer-gba",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA ROM and GBA hardware support only.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-25a3f130c30a9b21",
-  "url": "https://jonathanfrakesjunior.itch.io/belzebub-advance",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA-only Advance edition.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-7f5e222882230f52",
-  "url": "https://visitorsfromdreams.itch.io/shootycatfish-episode1",
-  "expected": false,
-  "category": "style-desktop",
-  "reference_reason": "Windows release with GBC-inspired aesthetic.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-2d9ff3cf312acc75",
-  "url": "https://dreamnoid.itch.io/starfall-advance",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA RPG developed for GBA Jam.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-fc35e811a2e44c8e",
-  "url": "https://jeremyelkayam.itch.io/trogba",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA port of Flash game.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-de3b9dd87e9768e6",
-  "url": "https://pmprog.itch.io/luma-gba",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Explicit GBA port of C64 game.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-b002851339ce758c",
-  "url": "https://old-pirate.itch.io/dragon-ball-advanced-adventure-smd",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "User confirms exclusively a Sega Mega Drive port; not eligible.",
-  "label_status": "user-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-87a640a25b323821",
-  "url": "https://afska.itch.io/piugba",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA rhythm simulator; Windows ROM-building tool.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-0d0a4a35c437682c",
-  "url": "https://creatalsoft.itch.io/bygone-snow",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA ROM visual novel; Windows distribution not GB/GBC.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-17b76bd9b9350860",
-  "url": "https://studiominiboss.itch.io/my-name-is-legion",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "LÖVE Windows executable; GBJam entry.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-89ffd773ec7266a4",
-  "url": "https://weeppiko.itch.io/bloodstabbed",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "LÖVE HTML5/Windows game, GBJam aesthetic.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-5b02989f7a77825b",
-  "url": "https://turboknapp.itch.io/coastburner",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "User confirms exclusively a GBA game; not eligible.",
-  "label_status": "user-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-b3c35f9e1df2d5b4",
-  "url": "https://zegalur.itch.io/noonlight-paradox",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA metroidvania for GBA Jam.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-de5ac2165f50b695",
-  "url": "https://giromancy.itch.io/silent-hill-play-novel-pc-port",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Windows TyranoBuilder adaptation of GBA game.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-ce41fa3def6ee10a",
-  "url": "https://ahogames.itch.io/csfd6gotbf",
-  "expected": false,
-  "category": "style-desktop",
-  "reference_reason": "Windows Game Boy-style game.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-0aed1c5669cec6ab",
-  "url": "https://tardigrade-nx.itch.io/discrete-orange",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Native GBA homebrew.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-34d4d3c404108ae7",
-  "url": "https://vortexstudios.itch.io/spacelander",
-  "expected": false,
-  "category": "style-desktop",
-  "reference_reason": "Windows simulator inspired by Game Boy jam limitations.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-565aaee43c23bd03",
-  "url": "https://copyrat90.itch.io/sym-merged",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Butano GBA game; real GBA support.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-bd67bcc26c9c99e0",
-  "url": "https://asemanu.itch.io/voltorbs-escape",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA game, tested on GBA hardware/emulators.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-ce423cd3cf62a6a0",
-  "url": "https://bricks-vgs.itch.io/chibi-sherlock-prologue",
-  "expected": true,
-  "category": "style-engine-description",
-  "reference_reason": "Native GBC ROM and Pocket build included; Godot is only the Windows wrapper.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-a60eee808b576fc2",
-  "url": "https://arachonteur.itch.io/witch-machine",
-  "expected": false,
-  "category": "style-engine",
-  "reference_reason": "Fictional cartridge backstory; actual releases Windows/LÖVE.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-b0db923483d85cb9",
-  "url": "https://evanbowman.itch.io/blindjump",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "Explicit GBA platform, including GBA shoulder-button controls.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-e24d126edbc32e38",
-  "url": "https://drkylstein.itch.io/syscrusher",
-  "expected": false,
-  "category": "gba-explicit",
-  "reference_reason": "GBA Jam project targeting Game Boy Advance.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-ae45c42beb11c7d0",
-  "url": "https://rubin-rm.itch.io/astromid",
-  "expected": false,
-  "category": "style-desktop",
-  "reference_reason": "Windows RPG Maker game in GB Classic style.",
-  "label_status": "source-reviewed-2026-12-15",
-  "split": "holdout"
- },
- {
-  "id": "expanded-dc65667b589b73d1",
-  "url": "https://blklauncher.itch.io/resonance-retro",
-  "expected": false,
-  "category": "style-desktop",
-  "reference_reason": "User confirms Game Boy-inspired PC game; not eligible.",
-  "label_status": "user-reviewed-2026-12-15",
-  "split": "holdout"
- }
+  {
+    "id": "gb-01",
+    "url": "https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition",
+    "expected": true,
+    "category": "zip-multilingual",
+    "reference_reason": "Spanish description identifies DMG/GBC cartridge builds and hardware controls; downloads are ZIP.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-01",
+    "url": "https://norimox.itch.io/cs2gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Built specifically for GBA.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-02",
+    "url": "https://pkostic.itch.io/almost-human",
+    "expected": true,
+    "category": "browser-only",
+    "reference_reason": "HTML5 prototype made with GB Studio; explicitly supports real hardware and emulators.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-02",
+    "url": "https://moliekillo.itch.io/peter-knetter-on-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "GBA video ROM and .gba download.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-03",
+    "url": "https://oshf.itch.io/tomato-do",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Game Boy timer built with CrossZGB/GBDK.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-03",
+    "url": "https://addsoul-play.itch.io/ourobit-gba",
+    "expected": false,
+    "category": "misleading-rom-tags",
+    "reference_reason": "Title and creator description identify Advance edition; ZIP download name specifies Advance, despite generic Game Boy ROM tag.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "gb-04",
+    "url": "https://pinobatch.itch.io/mindys-hike",
+    "expected": true,
+    "category": "hardware",
+    "reference_reason": "Install instructions require GB flash cartridge or emulator; recommends SameBoy.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-04",
+    "url": "https://rockingbeetle.itch.io/smashadvance",
+    "expected": false,
+    "category": "misleading-rom-tags",
+    "reference_reason": "Advance .gba download despite Game Boy tags.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-05",
+    "url": "https://npckc.itch.io/marrons-day",
+    "expected": true,
+    "category": "zip-desktop-bundle",
+    "reference_reason": "SameBoy-based desktop distribution includes the GB game.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-05",
+    "url": "https://rockingbeetle.itch.io/driftboss-gba",
+    "expected": false,
+    "category": "misleading-rom-tags",
+    "reference_reason": "GBA release with generic GB tags.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-06",
+    "url": "https://howdyriceball.itch.io/lets-bee-friends",
+    "expected": true,
+    "category": "backward-compatibility",
+    "reference_reason": "Supports Game Boy, GBC, GBA and SGB via flashcart or SameBoy.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-06",
+    "url": "https://metalcubebit-studio-gb.itch.io/silueta-advance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Separate .gba release from GB version.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-07",
+    "url": "https://toys-in-the-attic.itch.io/froglike-gbc",
+    "expected": true,
+    "category": "gbc-rom",
+    "reference_reason": "Native GBC ROM.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-07",
+    "url": "https://nugknows.itch.io/pokbonk-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "GBA .gba with flashcart and emulator support.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-08",
+    "url": "https://makrill.itch.io/quartet",
+    "expected": true,
+    "category": "emulator",
+    "reference_reason": "Game Boy version; recommends SameBoy.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-08",
+    "url": "https://nugknows.itch.io/stage-hero-benson-boone-edition",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Rhythm game for GBA; .gba file.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-09",
+    "url": "https://gott666.itch.io/shooter-gb",
+    "expected": true,
+    "category": "backward-compatibility",
+    "reference_reason": "Specifies DMG/GBC and compatible hardware including GBA.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-09",
+    "url": "https://liftedpixelgames.itch.io/pxgba",
+    "expected": false,
+    "category": "gba-tool",
+    "reference_reason": "Development studio specifically compiles Advance games.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-10",
+    "url": "https://andreimagic.itch.io/lettercade-gb",
+    "expected": true,
+    "category": "gb-rom",
+    "reference_reason": "Native lettercade.gb with hardware/emulator instructions.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-10",
+    "url": "https://solmare.itch.io/ralasutura-advance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "GBA homebrew, Advance edition.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-11",
+    "url": "https://noeabc.itch.io/membranedemo",
+    "expected": true,
+    "category": "gbc-rom",
+    "reference_reason": "GBC and Analogue Pocket ROM demo; SameBoy recommended.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-11",
+    "url": "https://holocatt.itch.io/shimmerengine",
+    "expected": false,
+    "category": "gba-browser-tool",
+    "reference_reason": "GBA creation tool with browser export; not GB Studio.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-12",
+    "url": "https://metalcubebit-studio-gb.itch.io/silueta-gb",
+    "expected": true,
+    "category": "gb-rom",
+    "reference_reason": "Native silueta_gb.gb, distinct from Advance edition.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-12",
+    "url": "https://fuzhouch.itch.io/zamgba",
+    "expected": false,
+    "category": "gba-tool",
+    "reference_reason": "GBA SDK and pong.gba example.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-13",
+    "url": "https://cpcf.itch.io/metronome",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Game Boy metronome ROM with flashcart/emulator support.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-13",
+    "url": "https://nanalite.itch.io/fossil-finder",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "GBJam-inspired adventure made in Godot.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-14",
+    "url": "https://carlossss111.itch.io/timebeat",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Original GB/GBC ROM and emulator instructions.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-14",
+    "url": "https://moizlyc.itch.io/generic-bird-game",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "Game Boy-style game made with Godot.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-15",
+    "url": "https://shenmansell.itch.io/bomb-jack-dx",
+    "expected": true,
+    "category": "rom-hack",
+    "reference_reason": "IPS colorization patch for Game Boy Bomb Jack.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-15",
+    "url": "https://shin.itch.io/galactic-valet",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "GBJam game made in Godot 4.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-16",
+    "url": "https://shenmansell.itch.io/revenge-of-the-gator-gold",
+    "expected": true,
+    "category": "rom-hack",
+    "reference_reason": "IPS colorization patch for original GB game; description names GB emulator BGB.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-16",
+    "url": "https://jopowelldesign.itch.io/star-protocol",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "Game Boy-inspired platformer made with Godot.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-17",
+    "url": "https://ry0g4.itch.io/operation-c-contra-sgb-enhanced-super-game-boy",
+    "expected": true,
+    "category": "rom-hack",
+    "reference_reason": "Hack of Game Boy Operation C, distributed as IPS patch and supports Super Game Boy.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-17",
+    "url": "https://wiredeppfgj.itch.io/loko-loko",
+    "expected": false,
+    "category": "godot",
+    "reference_reason": "GB-inspired pixel art; Godot engine.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-18",
+    "url": "https://moistamerica.itch.io/consume",
+    "expected": true,
+    "category": "controls-table",
+    "reference_reason": "Game Boy controls alongside keyboard inputs; native GB ROM tags.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-18",
+    "url": "https://cornyriver.itch.io/carriers-of-light",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GBJam title made with Unity.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-19",
+    "url": "https://bottleboygbc.itch.io/bottle-boy-demo",
+    "expected": true,
+    "category": "gb-rom",
+    "reference_reason": "GB Studio GBC game with .gb and .pocket downloads.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-19",
+    "url": "https://nightkenny.itch.io/bouncewav",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GBJam title made with Unity.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-20",
+    "url": "https://unpainted-productions.itch.io/ascii-alphabet",
+    "expected": true,
+    "category": "tool",
+    "reference_reason": "Educational Game Boy application, native GB download.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-20",
+    "url": "https://gamepad-studios.itch.io/the-midas-gauntlet",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GBJam demo made with Unity.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-21",
+    "url": "https://natashaluna.itch.io/per-aspera-unofficial-fan-demake",
+    "expected": true,
+    "category": "browser",
+    "reference_reason": "Game Boy port also playable in browser.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-21",
+    "url": "https://nerdvision.itch.io/gunbro",
+    "expected": false,
+    "category": "unity",
+    "reference_reason": "GB-style shooter made with Unity.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-22",
+    "url": "https://rgamesofficial.itch.io/littlebigplanet-gb",
+    "expected": true,
+    "category": "zip-backward-compatibility",
+    "reference_reason": "Install instructions require GBC or backward-compatible GBA, and recommend SameBoy/BGB.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-22",
+    "url": "https://zdra.itch.io/drift",
+    "expected": false,
+    "category": "construct",
+    "reference_reason": "Game Boy-style four-color game made with Construct.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-23",
+    "url": "https://austinginder.itch.io/fang-the-fox-gbc",
+    "expected": true,
+    "category": "browser-gbc",
+    "reference_reason": "Native color-only ROM and binjgb web player.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-23",
+    "url": "https://stsmuniz.itch.io/snakegb",
+    "expected": false,
+    "category": "standalone-desktop",
+    "reference_reason": "LÖVE desktop game with Game Boy-inspired visuals.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-24",
+    "url": "https://fred-burdekin-games.itch.io/the-legend-of-zelda-gb",
+    "expected": true,
+    "category": "controls-table",
+    "reference_reason": "Keyboard and Game Boy controls; GB Studio tags.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-24",
+    "url": "https://klardonics.itch.io/overbowed",
+    "expected": false,
+    "category": "standalone-desktop",
+    "reference_reason": "Game Boy-inspired Windows game.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "gb-25",
+    "url": "https://pikarno.itch.io/detective-boy-roe-art-heist",
+    "expected": true,
+    "category": "inspired-but-real",
+    "reference_reason": "Game Boy-inspired wording but native ROM is listed.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "non-gb-25",
+    "url": "https://permafriedgames.itch.io/the-backrooms-game-boy-edition",
+    "expected": false,
+    "category": "style-only",
+    "reference_reason": "Game Boy-inspired visuals; HTML5 and Windows release, not native GB.",
+    "label_status": "original-reference",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e94b5d78502769e5",
+    "url": "https://zee-scoot.itch.io/pizzatoweronthegba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Title and download specify GBA; description refers readers to a different GBC project.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2d24392226687db1",
+    "url": "https://augustin-delgorgue.itch.io/w",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Standalone Windows game; description references WarioWare rather than native GB compatibility.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ba3bd568ad1cfcd3",
+    "url": "https://edward-la-barbera.itch.io/frasier-fantasy-halloween-special",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Creator description: with the \"Run Game\" button, or on a real Gameboy Color and Analogue Pocket with the \"Download\" button! A 5-minute Frasier minigame for Halloween! Enjoy! -Edward Special; and on your phone with the \"Run Game\" button, or on a real Gameboy Color and Analogue Pocket with the \"Download\" button! A 5-minute Frasier minigame for Halloween! Enj",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-8dee2b3407ffb8bc",
+    "url": "https://jwg-the-artist.itch.io/slender-the-8-gb-pages-browser",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Creator description: \"SLENDER THE EIGHT PAGES\" Demake for the Gameboy Color, playable in your browser. Want a copy to play on your game boy color? Download the the rom! h",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-28a8f94327fe8f34",
+    "url": "https://booyaka101.itch.io/gnomon",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Creator description: original 32 KB ( ROM ONLY , MBC0) Nintendo Game Boy puzzle cartridge written in pure Sharp SM83 assembly and running live in-browser via binjgb WebAssembly. Shadow; GNOMON is an original 32 KB ( ROM ONLY , MBC0) Nintendo Game Boy puzzle cartridge written in pure Sharp SM83 assembly and running live in-browser via binjgb We",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-890b4af4afd22a42",
+    "url": "https://bbbbbr.itch.io/canyon-racer",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Creator description: tails ) Canyon Racer A playable vertical parallax tech demo for the GameBoy (and MegaDuck). This project started by experimenting with a vertical parallax effect on the o; isk : hUGETracker / hUGEDriver Ferrante Crafts 31k ROM + 1k Flash cart support - toxa Assets: Some canyon tiles are variations on this tileset: sondanielson . CCA Li",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-4b9ae2dbaaa539e4",
+    "url": "https://bbbbbr.itch.io/game-boy-qr-paint",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Drawing app on Game Boy, GBDK-2020 source, Game Boy ZIP builds.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-5c42517e34b90e9c",
+    "url": "https://carmelo-electronics.itch.io/pine-creek",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Creator description: ompatible with any Game Boy emulator and can be playable on original hardware via flashcart. Controls: Select button: Open Diary Start button: Save game A: Interact CONTROL; games in the arcade! The game is fully compatible with any Game Boy emulator and can be playable on original hardware via flashcart. Controls: Select button: Open",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-414e3ca55c28673c",
+    "url": "https://zwian.itch.io/fbhatbf-coversone",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download fbhatb covers no1 sgb.gb 512 kB fbhatb covers no1 sgb.gb 512 kB fbhatb covers no1 sgb.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-3439d183cdb34efd",
+    "url": "https://simonxpto.itch.io/y2kash",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Adobe Photoshop , Pyxel Edit , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e7d6ce980adf9e9e",
+    "url": "https://pikliz.itch.io/yasukes-vacation",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download Yasukes Vacation.gb 256 kB Yasukes Vacation.gb 256 kB Yasukes Vacation.gb Download YasukesVacation_JAM.gb 256 kB Y",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-1183f5a167ce749e",
+    "url": "https://megatheprotogen.itch.io/battleexe",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-faedf437031a13c7",
+    "url": "https://maxoakland.itch.io/ruby-rusty-save-the-crows",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Ruby & Rusty - Fv26 - Digital Full.gbc 1 MB Ruby & Rusty - Fv26 - Digital Full.gbc 1 MB Ruby & Rusty - Fv26 - Digital Full.gbc Ruby &",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-cf5f8ee917813e02",
+    "url": "https://gamesbydavoid.itch.io/pop-crash-gloom",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Aseprite , GIMP , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-61b8486e43fbf49a",
+    "url": "https://haroldo-ok.itch.io/jazz-jackrabbit-gbc",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Creator description: Epic MegaGames' 1994 DOS action-platformer Jazz Jackrabbit to the Game Boy Color using GBDK 4.5.0 . Built around a shared, platform-neutral C gameplay engine ( src/game_core.c",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ba58c42139fbb5d4",
+    "url": "https://sammy20xx.itch.io/mmc5-project-studio",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: B MMC5.zip 202 kB MMC5.zip Download Game Boy Camera Jam 2026.gb 512 kB Game Boy Camera Jam 2026.gb 512 kB Game Boy Camera Jam 2026.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a8033dce30c5e2c7",
+    "url": "https://scratchingpost.itch.io/gbcg2022",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Aseprite , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-bf9d65e9251a2a35",
+    "url": "https://haroldo-ok.itch.io/sonic-md-gbc",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Creator description: riginal 1991 Sega Genesis Sonic the Hedgehog built natively for Game Boy Color hardware. To fit the action onto the handheld screen without cropping what you can see ahead,",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-019edb9b09a1a3cf",
+    "url": "https://chunkysteveo.itch.io/scuba-dave-stuck-cave-jam",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: ScubaDave-SiaC.gb 256 kB ScubaDave-SiaC.gb 256 kB ScubaDave-SiaC.gb ScubaDave-SiaC.pocket 256 kB ScubaDave-SiaC.",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-76dc9574cb267556",
+    "url": "https://onlineover.itch.io/a-correct-way",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d99ac78a5615fc6b",
+    "url": "https://t-mage.itch.io/unpan",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download unpan.gb 256 kB unpan.gb 256 kB unpan.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-c3b04b2a93a4273c",
+    "url": "https://cd-rev.itch.io/trigwa-ending",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d004bfd0992d769a",
+    "url": "https://unpainted-productions.itch.io/career-day-the-video-game",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download Career Day (GameBoy Version) [.gb].zip 211 kB Career Day (GameBoy Version) [.gb].zip 211 kB Career Day (GameBoy Version) [.gb].z",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-c4643e4d834175c9",
+    "url": "https://camjackson92.itch.io/gameboy98",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a90d9db9eb779612",
+    "url": "https://ferus-lem.itch.io/mystery-in-the-dungeon",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download mysteryinthedungeon.gbc 128 kB mysteryinthedungeon.gbc 128 kB mysteryinthedungeon.gbc",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e04e45d6c8f5b6e4",
+    "url": "https://retrodadz.itch.io/islandfever",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-c2c8394dafcef90a",
+    "url": "https://keberle-studios.itch.io/defenetlynoatapacmanclone-squishy-munch",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: squishy-munch.gb 128 kB squishy-munch.gb 128 kB squishy-munch.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b13acd7d57bb7bc6",
+    "url": "https://excmojack.itch.io/coses-estranyes",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Aseprite , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-8cbd92c3df237621",
+    "url": "https://timboettiger.itch.io/cosmic-lockout",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: cosmic-lockout.gbc 256 kB Version 1.2.3 cosmic-lockout.gbc 256 kB cosmic-lockout.gbc reward-mission-codes.txt 784",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e4c9765c4313425e",
+    "url": "https://redskald.itch.io/a-dark-winter-wander",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-3a997caa67c28f4d",
+    "url": "https://smokingjacket.itch.io/menagerie",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Menagerie DEMO v1.1.gbc 512 kB Menagerie DEMO v1.1.gbc 512 kB Menagerie DEMO v1.1.gbc",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-5e94123ccdc0b810",
+    "url": "https://great-alex.itch.io/hollow-knight-game-boy-color-demake",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b9a3c3d1af139e66",
+    "url": "https://gortyncode.itch.io/chantey-prologue",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: chantey_demo.gb 512 kB chantey_demo.gb 512 kB chantey_demo.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ad94dc26e0e647a1",
+    "url": "https://musisolete.itch.io/bugs",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-5a0dab50782a0b72",
+    "url": "https://hollow-art.itch.io/turbina",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download TurbinaRom.gb 256 kB TurbinaRom.gb 256 kB TurbinaRom.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-8f3cb6c0b10d3cfc",
+    "url": "https://ninja-hippo.itch.io/plunder-run",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-50a80e853b5bc7c9",
+    "url": "https://quest-point-games.itch.io/kheos",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: kheos-0.2-(demo).gbc 512 kB kheos-0.2-(demo).gbc 512 kB kheos-0.2-(demo).gbc kheos-0.2-(demo).pocket 512 kB kheos-0",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-1c7f28456661495c",
+    "url": "https://leafthief.itch.io/autumn",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Aseprite , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-0d4ec9f8344f993a",
+    "url": "https://counterfeitfaker.itch.io/ocean-dad-origins",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download game.gb 256 kB game.gb 256 kB game.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-59974c9ca971bbeb",
+    "url": "https://thegreatgurklord.itch.io/sad-fish",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-38abc4d71ba1714b",
+    "url": "https://cunningpeaches.itch.io/one-will-die-tonight",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download one_will_die_tonight.gb 512 kB one_will_die_tonight.gb 512 kB one_will_die_tonight.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-9109353cda5322dd",
+    "url": "https://rha.itch.io/birdspotter",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d8a2d25a05744fb8",
+    "url": "https://stuart-software.itch.io/operation-firestorm-1",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Operation:FIRESTORM.gb 256 kB Operation:FIRESTORM.gb 256 kB Operation:FIRESTORM.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-31f722daf1c82b52",
+    "url": "https://latenighthotdogclub.itch.io/correct-change-only",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d696c226a8618892",
+    "url": "https://deadpxls.itch.io/odyssey-de-luxe",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: odyssey_de_luxe.gb 128 kB odyssey_de_luxe.gb 128 kB odyssey_de_luxe.gb odyssey de luxe supporter bundle.zip 3.5 M",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-4734a8a28f60a4f3",
+    "url": "https://robert-doman.itch.io/space-crawler",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Tiled , GIMP , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ea69711912a3210d",
+    "url": "https://small.itch.io/deep-forest",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: DeepForest_GOLDv1_1.gb 1 MB DeepForest_GOLDv1_1.gb 1 MB DeepForest_GOLDv1_1.gb",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-726cda7864c3cb00",
+    "url": "https://horatiunyc.itch.io/bitterroot",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-12e5c66e14bfc5fd",
+    "url": "https://roroto-sic.itch.io/day-of-the-breach",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download listing: Download day_of_the_breach.gb 256 kB day_of_the_breach.gb 256 kB day_of_the_breach.gb Download day_of_the_breach_JAM_ARCHIVE",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-3d3dbad81b009113",
+    "url": "https://mksf-birdup.itch.io/karpe-diem",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Made with: Tiled , Adobe Photoshop , GB Studio",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-cce992bb7bbf23ad",
+    "url": "https://vnomis.itch.io/abadia-gba",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Creator description: nomiS, 2026. Description (English) The Abbey of Crime comes to Game Boy Advance. As Friar William, you and your novice Adso have seven days to investigate the deaths at the a",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-1cd41c85c907bbbc",
+    "url": "https://ry0g4.itch.io/poke-raycasting-engine",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Creator description: RT button to get additional information about this homebrew for GBA. - Once inside a dungeon use the direction pad to move around the map.",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d0bd1b64f0eb8493",
+    "url": "https://kpdwyer.itch.io/sbm-smb-mbs-msb-bms-bsm",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-67c7a1ab0816b5de",
+    "url": "https://axxxxe.itch.io/hex-advance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download Hex_Advance_0.3_jam.gba 658 kB Hex_Advance_0.3_jam.gba 658 kB Hex_Advance_0.3_jam.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-1fd2a05adacc59a6",
+    "url": "https://dylan-bee.itch.io/bandit-bomber",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Godot",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e3ed7120becc6741",
+    "url": "https://enarkz.itch.io/dance-with-chiikawa",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: DanceWithChiikawa.gba 530 kB DanceWithChiikawa.gba 530 kB DanceWithChiikawa.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-eb10111d024d5f01",
+    "url": "https://ijzm.itch.io/angler",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-afba15b9dff8e961",
+    "url": "https://baddog.itch.io/starspell-jam",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: StarSpellv1.gba 91 kB StarSpellv1.gba 91 kB StarSpellv1.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-73f609a9d7e09170",
+    "url": "https://pachagames.itch.io/beatslam",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e7cd9d0b0e960044",
+    "url": "https://pocket-pulp.itch.io/aunt-floras-mansion-gba-port",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download AuntFlorasMansion.gba 2 MB AuntFlorasMansion.gba 2 MB AuntFlorasMansion.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-4d1983403f92ebbf",
+    "url": "https://artistgamergal.itch.io/sallys-house",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d9e740bc6ff18f7d",
+    "url": "https://drludos.itch.io/meteorain-gba-jam-2021",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: MeteoRain.gba 1.6 MB MeteoRain.gba 1.6 MB MeteoRain.gba Source Code External Source Code External Source Cod",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-42302afabd612474",
+    "url": "https://auroriax.itch.io/jumpnull",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: GameMaker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-25c80b4c191cb0b4",
+    "url": "https://enarkz.itch.io/peggle-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: peggle.gba 131 kB peggle.gba 131 kB peggle.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-9da06da7b51880e7",
+    "url": "https://antoine-nisoli.itch.io/elder-survivor",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d71e83911f7b27ba",
+    "url": "https://foopod.itch.io/feline",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: feline.gba 1.4 MB feline.gba 1.4 MB feline.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a7cb4a2865e60a1a",
+    "url": "https://gooseninja.itch.io/wild-goose-chase",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: GameMaker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-efa2269a51cc5a0a",
+    "url": "https://pyro-pyro.itch.io/blood-drive",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Blood Drive_Jam.gba 1.4 MB Blood Drive_Jam.gba 1.4 MB Blood Drive_Jam.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2e5d0f445b0eaf7e",
+    "url": "https://azur-pendargen.itch.io/pokemon-abyssal-blue",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: RPG Maker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-48af08025396da04",
+    "url": "https://cojam.itch.io/graveblood",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Graveblood 0.0.1.1.5.2 demo.gba 10 MB Graveblood 0.0.1.1.5.2 demo.gba 10 MB Graveblood 0.0.1.1.5.2 demo.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-99da4001a913eed9",
+    "url": "https://maxwell-umeshinon.itch.io/tetris",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Construct",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-583ac3f707bdd93b",
+    "url": "https://pyro-pyro.itch.io/sekhmets-playground",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: SekhmetsPlayground_jam.gba 5.7 MB SekhmetsPlayground_jam.gba 5.7 MB SekhmetsPlayground_jam.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ade42a7767a677fc",
+    "url": "https://asdonaur.itch.io/flora-learns-to-run",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity , Bosca Ceoil , Bfxr , Inkscape , Audacity , Paint.net , Piskel",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2245e8cb55fe620b",
+    "url": "https://mikekti.itch.io/halloweenville-gba-rom",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: halloweenville.gba 127 kB halloweenville.gba 127 kB halloweenville.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-f2c735f2dbfa46dc",
+    "url": "https://gypopothomas.itch.io/overgrowth",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Construct",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-36e6b46ed32f7b74",
+    "url": "https://bonoko.itch.io/pq-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: pq-gba.gba 297 kB pq-gba.gba 297 kB pq-gba.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-6271154a96e9f856",
+    "url": "https://mikeyren.itch.io/nightflyer",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-143a360a8a4d0c0e",
+    "url": "https://basil-termini.itch.io/2048-advance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: ad Cover art 260 kB Cover art 260 kB Cover art Download 2048.gba v1.3.1 256 kB 2048.gba v1.3.1 256 kB 2048.gba v1.3.1 Download 2048.gba v1.0 241 kB 2048.gba v1",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-df27f8e2f35c85b5",
+    "url": "https://frump.itch.io/darkstar",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: GameMaker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-10251945dafb9ffd",
+    "url": "https://gordonshamway23.itch.io/it-matters",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download it_matters_jam.gba 358 kB it_matters_jam.gba 358 kB it_matters_jam.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-31844d51d835b434",
+    "url": "https://doctorm64.itch.io/never",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2510a3e24e20d89f",
+    "url": "https://nostabyte.itch.io/xo89",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download xo89_jam.gba 1.6 MB xo89_jam.gba 1.6 MB xo89_jam.gba Download xo89.gba v1.1 1.6 MB xo89.gba v1.1 1.6 MB xo8",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-27ccbbbf6a727d60",
+    "url": "https://sean-noonan.itch.io/global-defense-corps",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-8b666582394cd451",
+    "url": "https://manu2097.itch.io/vulkano",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download Vulcano_The_Last_Space_Knight.gba 2.1 MB Vulcano_The_Last_Space_Knight.gba 2.1 MB Vulcano_The_Last_Space_Knight.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-f9dc11e85d13a376",
+    "url": "https://dadako.itch.io/pirate-pop",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-627caf37805cec77",
+    "url": "https://darayner.itch.io/crash-bandicoot-twisted",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download crash_bandicoot.gba 13 MB Version 0.3 97 days ago crash_bandicoot.gba 13 MB crash_bandicoot.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-0f96e421033f89d3",
+    "url": "https://michirin.itch.io/akumanor-escape",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Construct",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-3d76cbfcf5cf9a61",
+    "url": "https://deft-spade.itch.io/solar-guard",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download Solar_Guard_GBA_JAM_2021.gba 4 MB Solar_Guard_GBA_JAM_2021.gba 4 MB Solar_Guard_GBA_JAM_2021.gba Download Solar_Guard_GBA_J",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-030cf29d35c2d6ae",
+    "url": "https://nastyoldwizard.itch.io/monster-manor",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: GameMaker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d18e0615f43aff25",
+    "url": "https://joyrider3774.itch.io/sokoban-embedded",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Sokoban.dol 578 kB GameCube_Sokoban.dol Download GBA_Sokoban.gba 351 kB GBA_Sokoban.gba 351 kB GBA_Sokoban.gba Download KodeDot_Sokoban.bin 1.7 MB KodeDot_Soko",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a2b408434bdc394f",
+    "url": "https://stungun-games.itch.io/rakuga-fantasy",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: GameMaker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2271aeb19be77c3e",
+    "url": "https://gordonshamway23.itch.io/zenf",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download ZenF_NEW.gba 328 kB ZenF_NEW.gba 328 kB ZenF_NEW.gba Download ZenF.gba 386 kB ZenF.gba 386 kB ZenF.gba Down",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-5f72c3cdb107be82",
+    "url": "https://gero.itch.io/roru",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: GameMaker , Aseprite , MilkyTracker",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-1a20ec63dd863117",
+    "url": "https://rhodygames.itch.io/castleevil",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: CastleEvil_v0.9.gba 6.1 MB CastleEvil_v0.9.gba 6.1 MB CastleEvil_v0.9.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-f337571cd6eb3a49",
+    "url": "https://jamemakegame.itch.io/replayable",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e5c910436b4e7eb6",
+    "url": "https://noahnelson.itch.io/usamc-co-simulator",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: usamc_co_simulator.gba 2.2 MB usamc_co_simulator.gba 2.2 MB usamc_co_simulator.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d9cf029b6bd538ac",
+    "url": "https://pxlsquad.itch.io/tomato-hunter",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Unity",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ed04c790f3d25591",
+    "url": "https://notimplementedlife.itch.io/farmsimadvance",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download FarmSimAdvance.gba 3.4 MB FarmSimAdvance.gba 3.4 MB FarmSimAdvance.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ca99a0f71b942723",
+    "url": "https://plazatin.itch.io/toe-20-toe",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Made with: Construct , Aseprite",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-979a88ee81b640d9",
+    "url": "https://bomberdev.itch.io/pocket-meat",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Download listing: Download meatpocket.gba 841 kB meatpocket.gba 841 kB meatpocket.gba",
+    "label_status": "provisional-source-evidence",
+    "split": "development"
+  },
+  {
+    "id": "expanded-cbc1721277bc5d7f",
+    "url": "https://izma.itch.io/deadeus",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "GB Studio native ROM; original Game Boy flash cartridge supported.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-c7b4cc7a22f51c34",
+    "url": "https://orionsoft.itch.io/escape2042",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Purchase explicitly includes GameBoy ZIP alongside PC, GBA and other ports.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b95bb8fed594b5da",
+    "url": "https://gauauu.itch.io/anguna",
+    "expected": false,
+    "category": "explicit-hardware",
+    "reference_reason": "Description misspells Gameboy Advance as Advanc; metadata explicitly tags Game Boy Advance; no GB/GBC build listed.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-72dda75b10029d30",
+    "url": "https://polyducks.itch.io/jabberwocky-gameboy",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Browser and native Game Boy ROM versions.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b54eeb97b645263c",
+    "url": "https://pekuja.itch.io/future-pizza",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Game Boy Color ZGB project; installation specifies .gbc in emulator or flashcart.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-d921a24ebc077c3f",
+    "url": "https://nolvik.itch.io/rootboy",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Creator identifies native Game Boy Color target.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-0f6d635553945be6",
+    "url": "https://metdaldev2025.itch.io/deltaboy",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Game Boy port with native console flashcart and emulator instructions.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b57b5554c29e9da9",
+    "url": "https://classically-trained-games.itch.io/dragons-hoard-gameboy-gameboy-color-browser-editions",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Native dual-mode GB/GBC cartridge and browser edition.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-43931d9f14e7fec0",
+    "url": "https://msriacayde.itch.io/chips-gb-c",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Creator identifies playable GBC version in development.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-21a06c231515a34d",
+    "url": "https://hoshikuzumeno.itch.io/snowfall",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "User confirms native Game Boy game; description explicitly mentions GBDK-2020.",
+    "label_status": "user-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-23e755e43f1a36f0",
+    "url": "https://ack9.itch.io/pyrax-demo-stage",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Playable GB Studio Game Boy demo.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-cbba584a93550861",
+    "url": "https://robpruitt.itch.io/space-cart",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "User confirms native GBC release compatible with Chromatic.",
+    "label_status": "user-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ba8d87800f1a5f5c",
+    "url": "https://retrobitbandit.itch.io/time-to-die",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Game Boy download and Analogue Pocket version; GB/GBC emulator instructions.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-45fab540b951ba66",
+    "url": "https://mrmotarius.itch.io/gbcproject1",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "GB Studio demo, tested on GBC hardware.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a38c0d25b512a6d9",
+    "url": "https://pigmhall.itch.io/am",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Explicitly targets Game Boy; downloadable/browser action game.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-f758dee4ba9faf7f",
+    "url": "https://pixwlk.itch.io/monkey-warp",
+    "expected": false,
+    "category": "explicit-hardware",
+    "reference_reason": "GBJam game using Pixelbox JavaScript framework, browser/controller play rather than GB hardware.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ed45c158f774e916",
+    "url": "https://ak-sekine.itch.io/pocket-sweeper",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "User confirms playable original Game Boy game.",
+    "label_status": "user-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a1058df66d615c47",
+    "url": "https://tangramgames.itch.io/tobutobugirl",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Original Game Boy ROM download and physical cartridge.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2900217d609948f0",
+    "url": "https://thalamusdigital.itch.io/nitro-game-boy-colour",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "GBC and Pocket formats; GBC hardware/emulator game.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-887d1776a7c7f299",
+    "url": "https://snorpung.itch.io/sam-mallard-gb",
+    "expected": true,
+    "category": "hardware-emulator",
+    "reference_reason": "Native GB adventure; hardware and BGB support.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-8ec25feebfd1b382",
+    "url": "https://dog-biscuit-studios.itch.io/pocket-penguin-game-boy-version",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "Native cartridge edition with DMG/GBC palettes.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-8cd62e5314729fd0",
+    "url": "https://fishagon.itch.io/oxo",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Native OXO.gbc compiled with GBSharp plus desktop players.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-506415d5c1694239",
+    "url": "https://totcomics.itch.io/fridgequest",
+    "expected": true,
+    "category": "browser-or-native-tool",
+    "reference_reason": "GB Studio title explicitly supports GB, GBC and GBA.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-cde4f22dd35d20e5",
+    "url": "https://donotrunwithpixels.itch.io/alone-among-the-stars",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "GB ROM downloads with flashcart/emulator instructions.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-5835410fb0ae7ba6",
+    "url": "https://seanss.itch.io/persona-4-gb-demo",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "GB Studio hardware demo; ZIP instructions name game.gb.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-545510786bf7edcb",
+    "url": "https://tursilion.itch.io/super-space-acer-gba",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA ROM and GBA hardware support only.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-25a3f130c30a9b21",
+    "url": "https://jonathanfrakesjunior.itch.io/belzebub-advance",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA-only Advance edition.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-7f5e222882230f52",
+    "url": "https://visitorsfromdreams.itch.io/shootycatfish-episode1",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Windows release with GBC-inspired aesthetic.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-2d9ff3cf312acc75",
+    "url": "https://dreamnoid.itch.io/starfall-advance",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA RPG developed for GBA Jam.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-fc35e811a2e44c8e",
+    "url": "https://jeremyelkayam.itch.io/trogba",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA port of Flash game.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-de3b9dd87e9768e6",
+    "url": "https://pmprog.itch.io/luma-gba",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Explicit GBA port of C64 game.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b002851339ce758c",
+    "url": "https://old-pirate.itch.io/dragon-ball-advanced-adventure-smd",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "User confirms exclusively a Sega Mega Drive port; not eligible.",
+    "label_status": "user-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-87a640a25b323821",
+    "url": "https://afska.itch.io/piugba",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA rhythm simulator; Windows ROM-building tool.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-0d0a4a35c437682c",
+    "url": "https://creatalsoft.itch.io/bygone-snow",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA ROM visual novel; Windows distribution not GB/GBC.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-17b76bd9b9350860",
+    "url": "https://studiominiboss.itch.io/my-name-is-legion",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "LÖVE Windows executable; GBJam entry.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-89ffd773ec7266a4",
+    "url": "https://weeppiko.itch.io/bloodstabbed",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "LÖVE HTML5/Windows game, GBJam aesthetic.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-5b02989f7a77825b",
+    "url": "https://turboknapp.itch.io/coastburner",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "User confirms exclusively a GBA game; not eligible.",
+    "label_status": "user-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b3c35f9e1df2d5b4",
+    "url": "https://zegalur.itch.io/noonlight-paradox",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA metroidvania for GBA Jam.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-de5ac2165f50b695",
+    "url": "https://giromancy.itch.io/silent-hill-play-novel-pc-port",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Windows TyranoBuilder adaptation of GBA game.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ce41fa3def6ee10a",
+    "url": "https://ahogames.itch.io/csfd6gotbf",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Windows Game Boy-style game.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-0aed1c5669cec6ab",
+    "url": "https://tardigrade-nx.itch.io/discrete-orange",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Native GBA homebrew.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-34d4d3c404108ae7",
+    "url": "https://vortexstudios.itch.io/spacelander",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Windows simulator inspired by Game Boy jam limitations.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-565aaee43c23bd03",
+    "url": "https://copyrat90.itch.io/sym-merged",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Butano GBA game; real GBA support.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-bd67bcc26c9c99e0",
+    "url": "https://asemanu.itch.io/voltorbs-escape",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA game, tested on GBA hardware/emulators.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ce423cd3cf62a6a0",
+    "url": "https://bricks-vgs.itch.io/chibi-sherlock-prologue",
+    "expected": true,
+    "category": "style-engine-description",
+    "reference_reason": "Native GBC ROM and Pocket build included; Godot is only the Windows wrapper.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-a60eee808b576fc2",
+    "url": "https://arachonteur.itch.io/witch-machine",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Fictional cartridge backstory; actual releases Windows/LÖVE.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-b0db923483d85cb9",
+    "url": "https://evanbowman.itch.io/blindjump",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "Explicit GBA platform, including GBA shoulder-button controls.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-e24d126edbc32e38",
+    "url": "https://drkylstein.itch.io/syscrusher",
+    "expected": false,
+    "category": "gba-explicit",
+    "reference_reason": "GBA Jam project targeting Game Boy Advance.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-ae45c42beb11c7d0",
+    "url": "https://rubin-rm.itch.io/astromid",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Windows RPG Maker game in GB Classic style.",
+    "label_status": "source-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "expanded-dc65667b589b73d1",
+    "url": "https://blklauncher.itch.io/resonance-retro",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "User confirms Game Boy-inspired PC game; not eligible.",
+    "label_status": "user-reviewed-2026-12-15",
+    "split": "development"
+  },
+  {
+    "id": "live-0eaf0c19e2cd82fd",
+    "url": "https://4rknova.itch.io/gameboy-neural-network",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships gbnn_48_v1.2.0.gb and describes 32 KB ROMs for the original Game Boy written in Game Boy assembly.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-3cbd7c7f8d964613",
+    "url": "https://4x3l-c0vs.itch.io/dragons-trouble-pre-alpha",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download is 'Dragon´s trouble 0.3.0.gbc' (512 kB).",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-67bb4866f052b723",
+    "url": "https://abinash-kalita.itch.io/tight-spot",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "No downloads or description; only a 'Game Boy' tag on an HTML5 game tagged 3D and Cars, which a GB ROM would not be. The browser build is a three.js 3D game, not a GB emulator.",
+    "label_status": "build-verified-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-744e48af1546bfaa",
+    "url": "https://aisaiev.itch.io/digger-gbc",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships digger.gbc and calls itself a Gameboy Color version of Digger.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-4509da402ffeb1b0",
+    "url": "https://anthonycaruso247.itch.io/judgement",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships Judgement.gbc, tagged gbstudio, with A/B/Start/Select key mapping.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-6fa8fd5f87c38125",
+    "url": "https://anthonycaruso247.itch.io/rob-e",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download is 'ROBE OFFICIAL DEMO0519.gb' (256 kB).",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-9fb074fe537e1c45",
+    "url": "https://ap89gp.itch.io/cartes",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships cartes 1.01.gb, developed in C with GBDK, with link-cable play on Game Boy and Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-66ac055ba2cec3a4",
+    "url": "https://apiac-games.itch.io/oh-sweet-reaper",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'Oh, Sweet Reaper.gbc', described as a platformer for Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-f944f6d8957cb881",
+    "url": "https://aubrey663.itch.io/club-penguin-ds",
+    "expected": false,
+    "category": "other-platform",
+    "reference_reason": "Only download is a .nds file; it is a Nintendo DS fan game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-3cdd126262a792b6",
+    "url": "https://aztturiaz.itch.io/deja-vu",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The browser build runs the binjgb Game Boy emulator; the page itself shows only Game Boy tags.",
+    "label_status": "build-verified-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-2fb91756f8733d8b",
+    "url": "https://beekeypro.itch.io/amazing-platformer",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "ZIP contains 'Amazing Platformer.gb' per install text, tagged gbstudio, 'my first GB game'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-35b96fb1af9c1d88",
+    "url": "https://blaqberry.itch.io/scarlet-abyss",
+    "expected": true,
+    "category": "unlabeled-download",
+    "reference_reason": "Single download 'v5' of exactly 256 kB (a GB ROM size) with Game Boy/gb/Demake tags, but the text never says GB ROM, GB Studio or hardware. The browser build runs binjgb.",
+    "label_status": "build-verified-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-ab8c42988d63e3f6",
+    "url": "https://blue-dog-games.itch.io/bouncy-bouncy",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio and ships 'Bouncy Bouncy.gb' plus a .pocket build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-196feec82a912b9a",
+    "url": "https://breftech.itch.io/tiny-tactics-wars",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships tiny-tactics-wars.gb, made with RGBDS, runs in SameBoy/BGB or on a flash cart.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-08c0d52f9117e25f",
+    "url": "https://bricks-vgs.itch.io/wrestling-thunder-city-demo",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships WTC_FinalDemo.gbc and says it is available for Game Boy Color, built with GB Studio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-d0dd7648e9f1d9cb",
+    "url": "https://bricks-vgs.itch.io/young-sherlock-holmes",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships YSH.gbc prototype; the move to Unity is for future work, this release is the GBC build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-4c3b51bcafe5ac6b",
+    "url": "https://brostier.itch.io/suction-cup-man",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Downloads are .gba Game Boy Advance video files.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e478f548ac19a900",
+    "url": "https://chopshoprpg.itch.io/frogbopper",
+    "expected": true,
+    "category": "gb-studio-rom",
+    "reference_reason": "'FROGBOPPER GBC 0.1.zip' and text says it was created in GBstudio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-dc73ba527353d289",
+    "url": "https://chunkysteveo.itch.io/mixing-bowl",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'Mixing Bowl.gb', built in GB Studio 4.0.0 for the GB Studio jam.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-a7b5af53b66c1f0c",
+    "url": "https://clsroshan369gmailcom.itch.io/balloon-in-sky",
+    "expected": false,
+    "category": "mobile",
+    "reference_reason": "Only download is balloon_in_sky.apk, an Android game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-7585aa4575dc0fe7",
+    "url": "https://colortv.itch.io/sticktech-v1",
+    "expected": true,
+    "category": "tag-only",
+    "reference_reason": "No downloads; tags list Game Boy, Game Boy Advance and Game Boy ROM and it says '2 player via link cable works', but whether it is GB or GBA is not stated. The browser build runs binjgb.",
+    "label_status": "build-verified-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-300e7870b7b38c3d",
+    "url": "https://comomonos.itch.io/gritmoon",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "gritmoon-rom.zip; described as an RTS for the monochrome Game Boy.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-b958a2cae58f290a",
+    "url": "https://cptbacon.itch.io/pictocode",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'PictoCode Demo [v1.0.5].gbc' that runs on Game Boy and Game Boy Color with link cable and printer support.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-c6d75b7d84a69c91",
+    "url": "https://cuteautumnbear.itch.io/the-cookie-kitchen",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'TheCookieKitchen(GBJAM14).gb' with a GB button control table.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-158fbec1b936ab54",
+    "url": "https://daiias.itch.io/delmonico",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships game.gb, 'A GBStudio 1Bit game' playable on real hardware or GBC emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-013649bcbf9cf6c8",
+    "url": "https://daniellavoie.itch.io/packafish",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships PackAFish.gb and mentions the web and gb version.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-91e456d2e9069bdf",
+    "url": "https://davidhthe1st.itch.io/return-to-merlo-dx",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Made with Unity; text says it is only 'gameboy-like' visually, not faithful to GB limits.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-a2bf6ba29d6ef51f",
+    "url": "https://dominatoryprograms.itch.io/coin-collector",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships Coin-Collector.gb, made with GBDK2020.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-c0499ba60dd03cbc",
+    "url": "https://drgd-retro.itch.io/entomophobia-dx",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships Ento1.1.gb with a Game Boy/keyboard control table.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-e7d70f46507dc4d4",
+    "url": "https://dt78.itch.io/sikkim-game-dice",
+    "expected": false,
+    "category": "mobile",
+    "reference_reason": "Android dice game; only download is an .apk.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-d79070e673e1ee7b",
+    "url": "https://dustronic.itch.io/antangled",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships Antangled-v1.0.2.gbc.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-bb9bb11c54d071ad",
+    "url": "https://ehabalagarma.itch.io/sahar",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Browser game for computer or phone with Space/Esc/M controls and '4-color pixel art'; no GB ROM or GB tooling.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-49d2652f718687fb",
+    "url": "https://f-starts.itch.io/screenshot-detective-hidden-clues",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Made with Godot; no GB build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-6509ffbc88acd55e",
+    "url": "https://feverishtoast.itch.io/olly",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships olly_0.95.gb, an arcade game for Gameboy Color created with GB Studio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-80d4bfecad91bb8d",
+    "url": "https://fifthplanet.itch.io/nightfall-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Only download is Nightfall_V1.gba and the goal is a GBA cartridge.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-bb1d746e352c34b1",
+    "url": "https://foxman1020.itch.io/geromes-adventure-color",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Text says it is the Gameboy color version of Gerome's adventure GB; 256 kB download.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-44944d50db65a763",
+    "url": "https://foxman1020.itch.io/geromes-adventure-gb-edition",
+    "expected": true,
+    "category": "unlabeled-download",
+    "reference_reason": "Empty description; only the 'GB edition' title and a 256 kB download named 'Gerome's adventure GB' with no extension suggest a ROM.",
+    "label_status": "user-reviewed-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-0381e8928cf75142",
+    "url": "https://freespongegames.itch.io/free-garrys-mod",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "3D Garry's Mod style PC game for Windows in a 31 MB zip.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-20a9a91fea3ac18c",
+    "url": "https://game-buoy-games.itch.io/concordgb",
+    "expected": true,
+    "category": "explicit-rom",
+    "reference_reason": "Install text says 'Download The Game Boy Rom Or Analogue Pocket File', but the description is a joke ('heaps totes defs real') and the 441 kB ROM is not a standard ROM size.",
+    "label_status": "user-reviewed-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-0ebbf6dc0d47aaed",
+    "url": "https://goolgol.itch.io/filecuserspcdownloadslast20lighthtml",
+    "expected": false,
+    "category": "tag-only",
+    "reference_reason": "No downloads and no description; only a 'Game Boy' tag, so nothing on the page settles the platform. The browser build is a custom web game, not a GB emulator.",
+    "label_status": "build-verified-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-90762775d76bb733",
+    "url": "https://greyroomgames.itch.io/kebab-tower",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Browser game with sound made 'live in your browser', portrait phone play and SOUND/MUSIC pills; no ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-e51499957ebd3626",
+    "url": "https://greyroomgames.itch.io/solent-hop",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Browser game with chiptune 'made live in your browser' and swipe controls; 'nothing to download'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-a333a19201b8ff86",
+    "url": "https://gwen-guirette.itch.io/parosmos",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships Parosmos EN/FR/JP .gb files, an RPG 'made for the original Game Boy'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-a419fdb119aabcac",
+    "url": "https://halleluelijah.itch.io/soliloquy",
+    "expected": true,
+    "category": "tag-only",
+    "reference_reason": "No downloads; tagged gameboycolor and controls are given as GB buttons ('start', 'a'), hinting at a GB Studio web build, but no tool or ROM is named. The browser build runs binjgb.",
+    "label_status": "build-verified-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-9a0161f8909a70fc",
+    "url": "https://hlash-k.itch.io/ninja-gaiden-mz",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio and ships 'New York Dealer.gb'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-3d41bf8a07fe3bb7",
+    "url": "https://jamwitch.itch.io/hildas-familiars",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Made with Godot for GBJam; no GB build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-69067d649922f28c",
+    "url": "https://johan-wceruon836.itch.io/subopolis",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships game.gbc made in gb-studio and recommends the bgb emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-b4c0e1c8db13d9cb",
+    "url": "https://johndo-studio.itch.io/maquette",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "'The Game Boy Color Maquette game created with GB Studio', also sold as a Game Boy cartridge.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-2bce2a2c2358add3",
+    "url": "https://johndo-studio.itch.io/piky-pixel-magik-story-2024",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "Made with GB Studio ('réalisé grâce aux logiciels Gb Studio'), playable in browser.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-da6ed8efc5831c62",
+    "url": "https://johnjuegos.itch.io/dora-say-it-two-ways-gba-port",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Only download is DoraSayItTwoWays.gba, a GBA port.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-51ae4a347c88ad18",
+    "url": "https://julss.itch.io/monster-fighter",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "'Turn-based monster wrestling for Game Boy Color (also runs on the original Game Boy)', made in C with GBDK.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e10c561ce52cb3b1",
+    "url": "https://klonoz.itch.io/unlinked-mask-gb-demo",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships UnlinkedMask_KickstarterDemo_v1.1.gb.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-512349da2c40872c",
+    "url": "https://lawlesspixel.itch.io/labyrinth-movie-fan-game",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'Labyrinth v0.01.gb', tagged gbstudio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-8ce28ca662adc299",
+    "url": "https://lecorreia.itch.io/head-juggling-strike",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships head_juggling-strike.gb, 'soccer game made for game boy'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-9e0eec03a30302f6",
+    "url": "https://llamakazi.itch.io/tiny-metroidvania",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "'A Game Boy Color game made in GB Studio' with a downloadable .gb ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-1e4485c216070057",
+    "url": "https://lofiperplexity.itch.io/gba-groove-lofi-lullibie",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "A GBA video ROM ('our exclusive GBA video', 31 MB 'GBA ROM').",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-18ac7c65d78c808c",
+    "url": "https://lucky-g4m3s.itch.io/banntasma",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "Describes a 'brandneuen Game Boy Color Rollenspiel' with A/B/Start/Select key mapping in the browser demo.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-afb8610240e12e9d",
+    "url": "https://m3talchip.itch.io/hare-brained",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio; ships harebrained.gb.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-b2752b10294ef5f7",
+    "url": "https://mikekti.itch.io/big",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Only download is bbadvance.gba, a GBA ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-99883d8aaa6e323a",
+    "url": "https://mikekti.itch.io/little-lives-a-sims-demake-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Only download is Little-Lives.gba, a GBA game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-e881cb8d09b7910f",
+    "url": "https://mister-demake.itch.io/fez-gb",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "'This is a demake prototype made in GB Studio', playable in browser.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-55d65271fc67b109",
+    "url": "https://mister-demake.itch.io/micromages",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "'This is a demake prototype made in GB Studio', playable in browser.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-c4032b74287f254a",
+    "url": "https://mojontwins.itch.io/sgt-helmet-training-day-gameboy",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships SGT-Helmet-Training-Day--The-Mojon-Twins.gb.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-17453615760c78d5",
+    "url": "https://monicapo.itch.io/dungeons-the-minigame",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "'Pequeño juego para Game Boy y Game Boy Color', tagged gbstudio, browser build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-7c332b5cfde65040",
+    "url": "https://mosiemaster.itch.io/alpha-i-bleed-the-fifth",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships ibtf.gb.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-16d04a59261151da",
+    "url": "https://naramakesgames.itch.io/sanctuary-dx",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships SanctuaryDX-v3.gbc, 'rebuilt for Game Boy Color' and playable on original hardware.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-97975d6f041c035d",
+    "url": "https://niplob.itch.io/game-boy-color-game-rhythm-dasher",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships RhythmDasher.gbc and .pocket; needs a GBC emulator, Analogue Pocket or GBC.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-cab2a0748316cdeb",
+    "url": "https://noircostello.itch.io/code-solitude",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "Browser demo whose text says 'Made in GBstudio'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-5a3089c0c1c054d0",
+    "url": "https://nolimitbreak.itch.io/one-wall-handball",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "'Made to look and play like an old handheld' and 'Plays on PC with keyboard or controller'; no GB ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-74d5ed66bcc8ae56",
+    "url": "https://officialchavis97.itch.io/buster-engine-world",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Download is a Scratch .sb3 project, a fork of Buster Engine.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-42b16944d618fcb5",
+    "url": "https://officialchavis97.itch.io/quintessential",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Bossfight built on Buster Engine (the Scratch Mega Man engine) with keyboard C/E controls; no GB build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-1fe2ea01e01379bf",
+    "url": "https://oscarbraindead.itch.io/paku-paku-gb-gameboy",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships pakupakugb.gb coded with GBDK 2020.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-a907b8d3989ec3a5",
+    "url": "https://oscarcelestini.itch.io/robocop-vs-predator",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Free PC game for Windows built with Clickteam Fusion, with green CRT filters.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-42dd41ab181ec3e5",
+    "url": "https://pacdude.itch.io/supermarket-spree-dx",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio; ships 'Supermarket Spree DX 1.4.gb'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-6040140e225a5740",
+    "url": "https://pcnonogames.itch.io/sergio-kidd-for-gameboycolor",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships a .gbc ROM (SGB enhanced) plus bundled BGB and Gambatte GBC emulators.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-8ce6efd1c3083be0",
+    "url": "https://pdisp.itch.io/solo-driving",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Browser driving sim with 'Game Boy Pocket-style graphics'; no GB ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-c8205fb71d851974",
+    "url": "https://pitiful-assistance-1.itch.io/miss-murder",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships miss-murder.gbc for GBC emulators or real hardware via flash cart.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-5315814458ba6b51",
+    "url": "https://plants-software.itch.io/farm-simulatorsunshine-horizon-pc-remake",
+    "expected": false,
+    "category": "link-only",
+    "reference_reason": "A Windows PC remake; it only links to the separate GBC version.",
+    "label_status": "user-reviewed-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-dca381d3f108825b",
+    "url": "https://playinstinct.itch.io/capybara-village",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio; ships Capybara-Village-Update1.gb for Game Boy Color hardware.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-de97b10112b1767f",
+    "url": "https://playinstinct.itch.io/ghost-of-the-arcade",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio; ships GHOSTOFTHEARCADE .gb ROMs, Game Boy Color only.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-383e630ae86f43ef",
+    "url": "https://plungerboy-games.itch.io/plungerboyescapethebasement",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The only download is a .gba file and the description calls it a Game Boy Advance game, despite GB Studio in Made with.",
+    "label_status": "user-reviewed-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-408876d7ea766188",
+    "url": "https://priyanshgame.itch.io/arrow-puzzle-escape",
+    "expected": false,
+    "category": "mobile",
+    "reference_reason": "Only download is an .apk arrow puzzle game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-7da981008c7beeae",
+    "url": "https://protopixel.itch.io/batcry-kamenbatto",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships batcry---kamenbatto-DEMO.gbc.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-70e6b0a17cb274fd",
+    "url": "https://retrogamelab.itch.io/ferrys-day",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships watashi.gb that runs on a real Game Boy and in emulators.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-21e99e261d7c8ab0",
+    "url": "https://retrogamelab.itch.io/shrine-roll-trail",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships korogari.gb that runs on a real Game Boy and in emulators.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-39fea05ec6927978",
+    "url": "https://retrogamelab.itch.io/the-lamp-and-the-letter",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships yorube.gb, 'a short mystery adventure for the Game Boy'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-83f822fdbd09f8ff",
+    "url": "https://retrogamelab.itch.io/the-layered-cave",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships kasane.gb that runs on a real Game Boy and in emulators.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-0a731d912e358449",
+    "url": "https://rhinochoc.itch.io/sylvons",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships Sylvons.gbc, 'an early Game Boy Color prototype' for GBC emulator or flash cart.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-da39c0d4d3656728",
+    "url": "https://rikoclon.itch.io/demon-fish-dead-ahead",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'Demon Fish Dead Ahead_1.3.gbc' made with GB Studio alongside Windows builds.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-c3dbffafa1738ac5",
+    "url": "https://sebotron.itch.io/santa-rush",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships santa_rush_b1.0.gbc, a GBC platformer made in GB Studio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-b289d21fdf28eb4b",
+    "url": "https://seni-kyu.itch.io/the-only-way-out",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Made with Godot, 3D, with Windows/Linux zips; GB-styled only.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-6217c4580bb42d5c",
+    "url": "https://sgtbug.itch.io/packet-pushers",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships 'Packet Pushers v0.1.11 - Game Boy / Game Boy Color ROM (.gb)'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-e8d62f44f6c30c79",
+    "url": "https://simgraveline.itch.io/shotbits-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Only download is SHOTBITS_demo.gba with L/R buttons; a GBA ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-49676c8c3d9fb454",
+    "url": "https://sonicpphire.itch.io/mario-framework-for-gbc",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships mario-framework.gbc made with GB Studio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-5bc4ba17fbf9c5a6",
+    "url": "https://steelsoldier.itch.io/deathcimator",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships deathcimator.gbc with a Gameboy/keyboard control table.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-6240d0718a20b180",
+    "url": "https://sundaydrivegames.itch.io/over-the-garden-wall-unofficial-fan-game",
+    "expected": true,
+    "category": "gb-studio-rom",
+    "reference_reason": "'A free, fan-made Game Boy Color game made with GB Studio' with a downloadable ROM zip.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-3d3008475f9c18dc",
+    "url": "https://tabbylabs.itch.io/lunatic-tower",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Download is rom.zip ('the manual is in the rom zip file'), tagged Game Boy ROM, gb and gbc.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-9cd2f7c8138c59e1",
+    "url": "https://takeshi-hatano.itch.io/one-more-level",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships one-more-level.gb, a Game Boy cooking game for real hardware or emulators.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-958f5b2491a5b598",
+    "url": "https://tcstudio.itch.io/cocktail-match",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships CocktailMatch_DEMO.gbc, made with GB Studio, playable on GBC via flash cart.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-37e8bdccf31e67d7",
+    "url": "https://thapar2001hotmailcom.itch.io/httpsocean-python-warfarereplitapp",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "Downloads are Godot-sized APK/Windows/HTML5 builds and a replit link; despite a GB Studio metadata entry there is no GB ROM or GB text.",
+    "label_status": "user-reviewed-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-da13f806256da2e5",
+    "url": "https://toys-in-the-attic.itch.io/bramblebound-gbc-gb",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships bramblebound.gbc and bramblebound.gb, a roguelite for Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-ad7190c439d1faff",
+    "url": "https://toysfromvenus.itch.io/2-strings-sample",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio; ships guitar-game.gb.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-38490926e59724c7",
+    "url": "https://unnerve.itch.io/gorp-touches-grass",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships gorp-touches-grass.gbc, an exploration platformer for the Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-9b05657df1175e13",
+    "url": "https://uriel-studio-br.itch.io/son-hit",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "2.5D NES-inspired browser platformer with USB/Bluetooth and touch support; no GB ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-095107366d5161bd",
+    "url": "https://uriel-studio-br.itch.io/son-hit-2-dark-weck",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "2.5D 'autêntico estilo NES' browser platformer with parallax and PlayStation/Xbox controls; no GB ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-9530a419ada796c0",
+    "url": "https://venxer.itch.io/cr7-2048venxer-play",
+    "expected": false,
+    "category": "mobile",
+    "reference_reason": "Ronaldo 2048 game; only download is an .apk.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-b71d4cea9d92ad6f",
+    "url": "https://viernesdejuegos.itch.io/retrolcd-el-viaje-del-hroe-2027",
+    "expected": false,
+    "category": "style-desktop",
+    "reference_reason": "Game & Watch LCD-style browser game; no GB ROM or GB tooling mentioned.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-4dc67f55286d326c",
+    "url": "https://wls-hu.itch.io/beebull",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Made with GB Studio; ships 'Beebul GBC (WLS).gbc'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-759b86f910819576",
+    "url": "https://xeif.itch.io/skull-knightmare",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships SkullNightmare.gb, playable on real GBC hardware with Everdrive.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  },
+  {
+    "id": "live-8c8564246dd92db0",
+    "url": "https://zdchronicle.itch.io/cracked-up-2026-build",
+    "expected": true,
+    "category": "gb-studio-rom",
+    "reference_reason": "Calls itself 'my GBC game', tagged gbstudio, with a 256 kB build download.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-78b06c4b2bec5f86",
+    "url": "https://zurashu.itch.io/especial-jobs",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "Ships ESPecialJobs.Demo.gbc, 'a comedy puzzle-adventure game for the Game Boy and PC'.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "development"
+  }
 ]

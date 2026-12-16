@@ -76,6 +76,8 @@ def safe_redirect(original, target):
         return dst.path.startswith("/games/") and dst.path.endswith(".xml")
     if src.hostname=="img.itch.zone":
         return True
+    if src.hostname==WEB_BUILD_HOST:
+        return dst.path.startswith("/html/")
     try:
         storage.canonical(target)
         return True
@@ -180,6 +182,22 @@ def scan(db):
             if isinstance(e,RateLimited): break
     return failures
 
+WEB_BUILD_HOST="html-classic.itch.zone"
+WEB_BUILD=re.compile(r"https://html-classic\.itch\.zone/html/\d+/[\w./-]*")
+
+def web_build(raw):
+    # Only the build's entry page is read, as text: enough to see which emulator it loads.
+    page=raw.decode("utf-8","replace").replace("&quot;",'"').replace("\\/","/")
+    m=WEB_BUILD.search(page)
+    if not m: return None
+    try:
+        _,_,body=get(m.group(0),1_000_000)
+    except RateLimited:
+        raise
+    except Exception:
+        return None
+    return classifier.web_emulator(body.decode("utf-8","replace"))
+
 def page_data(url):
     _,_,body=get(storage.canonical(url),5_000_000)
     soup=BeautifulSoup(body,"html.parser")
@@ -207,7 +225,7 @@ def page_data(url):
     # Only explicit itch metadata disclosure, not a mention in a game description.
     ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
     # The classifier adds the title, install notes, exact file flags and numbered evidence.
-    return classifier.extract(body,dict(meta=meta,image=image,ai=ai,files=files))
+    return classifier.extract(body,dict(meta=meta,image=image,ai=ai,files=files,web_emulator=web_build(body)))
 
 
 def fit(text,n,bytes_limit=3000):

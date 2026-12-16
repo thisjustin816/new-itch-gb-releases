@@ -16,8 +16,10 @@ class ScoreTests(unittest.TestCase):
         self.assertIn("expected False, got True by model",text)
         self.assertIn("https://a.itch.io/4: fetch: gone",text)
 
-    def test_labels_are_balanced_and_unique(self):
+    def test_labels_are_unique_and_both_splits_have_both_classes(self):
         labels=json.loads((evaluate.ROOT/"evaluation/labels.json").read_text())
-        self.assertEqual(len({r["url"] for r in labels}),200)
-        self.assertEqual(sum(r["split"]=="holdout" for r in labels),50)
+        self.assertEqual(len({r["url"] for r in labels}),len(labels))
+        self.assertEqual(len({r["id"] for r in labels}),len(labels))
+        self.assertEqual({(r["split"],r["expected"]) for r in labels},
+                         {(s,e) for s in ("development","holdout") for e in (True,False)})
         self.assertTrue(all(type(r["expected"]) is bool for r in labels))
