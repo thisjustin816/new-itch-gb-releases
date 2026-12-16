@@ -26,7 +26,7 @@ Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY
 
 | Setting | Purpose |
 | --- | --- |
-| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). |
+| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). The list covers the Game Boy platform tags, the GBDK, GBDev, ZGB and RGBDS development tags, and the Game Boy jam tags. A game that appears in several feeds is stored and classified once. Leave out tags for other systems, such as Game Boy Advance. Keep the list ordered by items in the last 90 days, largest first, because a 429 response stops the scan and the feeds at the end are the ones skipped. |
 | `config/overrides.json` | A JSON object mapping release URLs to `true` or `false`. An override replaces the classifier's verdict. Posted releases are never reposted. |
 | `config/prompt.md` | Instructions for the local model. |
 | `CLASSIFIER_MODE` | `local` (default) sends unclear pages to the local model. `rules` decides only definitive pages and leaves the rest queued. |
