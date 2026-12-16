@@ -4,3 +4,4 @@ __pycache__/
 state/*.sqlite3-journal
 state/*.sqlite3-wal
 state/*.sqlite3-shm
+evaluation-output/
