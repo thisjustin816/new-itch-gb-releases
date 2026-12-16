@@ -68,7 +68,7 @@ The database uses SQLite's rollback journal, so there are no sidecar files to co
 
 - Each release has a record key derived from its URL. Before posting, the bot checks whether that record already exists, so a post that succeeded just before a crash is recorded rather than repeated. If the check itself fails, the post waits for a later run.
 - Conditional requests keep unchanged feeds cheap, and a `304 Not Modified` response is not an error. URLs are normalized, and items stay queued after they leave every feed.
-- A failed item waits before its next attempt, starting at 5 minutes and doubling up to 24 hours. An HTTP 429 from itch or Bluesky ends the current loop.
+- A failed item waits before its next attempt, starting at 5 minutes and doubling up to 24 hours. An HTTP 429 from itch.io gets one retry after the wait in its `Retry-After` header, or 30 seconds without one; a second 429, or a requested wait over 60 seconds, ends the current loop and logs the requested wait. An HTTP 429 from Bluesky ends the loop at once.
 - After 10 failed publish attempts (rate limits excluded), a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
 
