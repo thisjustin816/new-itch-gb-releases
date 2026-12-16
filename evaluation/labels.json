@@ -1806,7 +1806,7 @@
     "category": "native-rom",
     "reference_reason": "Ships gbnn_48_v1.2.0.gb and describes 32 KB ROMs for the original Game Boy written in Game Boy assembly.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-3cbd7c7f8d964613",
@@ -1851,7 +1851,7 @@
     "category": "native-rom",
     "reference_reason": "Download is 'ROBE OFFICIAL DEMO0519.gb' (256 kB).",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-9fb074fe537e1c45",
@@ -1878,7 +1878,7 @@
     "category": "other-platform",
     "reference_reason": "Only download is a .nds file; it is a Nintendo DS fan game.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-3cdd126262a792b6",
@@ -1887,7 +1887,7 @@
     "category": "gb-studio-browser",
     "reference_reason": "The browser build runs the binjgb Game Boy emulator; the page itself shows only Game Boy tags.",
     "label_status": "build-verified-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-2fb91756f8733d8b",
@@ -1905,7 +1905,7 @@
     "category": "unlabeled-download",
     "reference_reason": "Single download 'v5' of exactly 256 kB (a GB ROM size) with Game Boy/gb/Demake tags, but the text never says GB ROM, GB Studio or hardware. The browser build runs binjgb.",
     "label_status": "build-verified-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-ab8c42988d63e3f6",
@@ -1923,7 +1923,7 @@
     "category": "native-rom",
     "reference_reason": "Ships tiny-tactics-wars.gb, made with RGBDS, runs in SameBoy/BGB or on a flash cart.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-08c0d52f9117e25f",
@@ -1950,7 +1950,7 @@
     "category": "gba-only",
     "reference_reason": "Downloads are .gba Game Boy Advance video files.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-e478f548ac19a900",
@@ -1959,7 +1959,7 @@
     "category": "gb-studio-rom",
     "reference_reason": "'FROGBOPPER GBC 0.1.zip' and text says it was created in GBstudio.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-dc73ba527353d289",
@@ -1986,7 +1986,7 @@
     "category": "tag-only",
     "reference_reason": "No downloads; tags list Game Boy, Game Boy Advance and Game Boy ROM and it says '2 player via link cable works', but whether it is GB or GBA is not stated. The browser build runs binjgb.",
     "label_status": "build-verified-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-300e7870b7b38c3d",
@@ -2004,7 +2004,7 @@
     "category": "native-rom",
     "reference_reason": "Ships 'PictoCode Demo [v1.0.5].gbc' that runs on Game Boy and Game Boy Color with link cable and printer support.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-c6d75b7d84a69c91",
@@ -2031,7 +2031,7 @@
     "category": "native-rom",
     "reference_reason": "Ships PackAFish.gb and mentions the web and gb version.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-91e456d2e9069bdf",
@@ -2040,7 +2040,7 @@
     "category": "general-engine",
     "reference_reason": "Made with Unity; text says it is only 'gameboy-like' visually, not faithful to GB limits.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-a2bf6ba29d6ef51f",
@@ -2049,7 +2049,7 @@
     "category": "native-rom",
     "reference_reason": "Ships Coin-Collector.gb, made with GBDK2020.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-c0499ba60dd03cbc",
@@ -2067,7 +2067,7 @@
     "category": "mobile",
     "reference_reason": "Android dice game; only download is an .apk.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-d79070e673e1ee7b",
@@ -2076,7 +2076,7 @@
     "category": "native-rom",
     "reference_reason": "Ships Antangled-v1.0.2.gbc.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-bb9bb11c54d071ad",
@@ -2094,7 +2094,7 @@
     "category": "general-engine",
     "reference_reason": "Made with Godot; no GB build.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-6509ffbc88acd55e",
@@ -2103,7 +2103,7 @@
     "category": "native-rom",
     "reference_reason": "Ships olly_0.95.gb, an arcade game for Gameboy Color created with GB Studio.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-80d4bfecad91bb8d",
@@ -2130,7 +2130,7 @@
     "category": "unlabeled-download",
     "reference_reason": "Empty description; only the 'GB edition' title and a 256 kB download named 'Gerome's adventure GB' with no extension suggest a ROM.",
     "label_status": "user-reviewed-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-0381e8928cf75142",
@@ -2139,7 +2139,7 @@
     "category": "style-desktop",
     "reference_reason": "3D Garry's Mod style PC game for Windows in a 31 MB zip.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-20a9a91fea3ac18c",
@@ -2175,7 +2175,7 @@
     "category": "style-desktop",
     "reference_reason": "Browser game with chiptune 'made live in your browser' and swipe controls; 'nothing to download'.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-a333a19201b8ff86",
@@ -2256,7 +2256,7 @@
     "category": "explicit-hardware",
     "reference_reason": "'Turn-based monster wrestling for Game Boy Color (also runs on the original Game Boy)', made in C with GBDK.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-e10c561ce52cb3b1",
@@ -2265,7 +2265,7 @@
     "category": "native-rom",
     "reference_reason": "Ships UnlinkedMask_KickstarterDemo_v1.1.gb.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-512349da2c40872c",
@@ -2274,7 +2274,7 @@
     "category": "native-rom",
     "reference_reason": "Ships 'Labyrinth v0.01.gb', tagged gbstudio.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-8ce28ca662adc299",
@@ -2301,7 +2301,7 @@
     "category": "gba-only",
     "reference_reason": "A GBA video ROM ('our exclusive GBA video', 31 MB 'GBA ROM').",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-18ac7c65d78c808c",
@@ -2346,7 +2346,7 @@
     "category": "gb-studio-browser",
     "reference_reason": "'This is a demake prototype made in GB Studio', playable in browser.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-55d65271fc67b109",
@@ -2382,7 +2382,7 @@
     "category": "native-rom",
     "reference_reason": "Ships ibtf.gb.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-16d04a59261151da",
@@ -2391,7 +2391,7 @@
     "category": "native-rom",
     "reference_reason": "Ships SanctuaryDX-v3.gbc, 'rebuilt for Game Boy Color' and playable on original hardware.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-97975d6f041c035d",
@@ -2418,7 +2418,7 @@
     "category": "style-desktop",
     "reference_reason": "'Made to look and play like an old handheld' and 'Plays on PC with keyboard or controller'; no GB ROM.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-74d5ed66bcc8ae56",
@@ -2454,7 +2454,7 @@
     "category": "style-desktop",
     "reference_reason": "Free PC game for Windows built with Clickteam Fusion, with green CRT filters.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-42dd41ab181ec3e5",
@@ -2463,7 +2463,7 @@
     "category": "native-rom",
     "reference_reason": "Made with GB Studio; ships 'Supermarket Spree DX 1.4.gb'.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-6040140e225a5740",
@@ -2472,7 +2472,7 @@
     "category": "native-rom",
     "reference_reason": "Ships a .gbc ROM (SGB enhanced) plus bundled BGB and Gambatte GBC emulators.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-8ce6efd1c3083be0",
@@ -2490,7 +2490,7 @@
     "category": "native-rom",
     "reference_reason": "Ships miss-murder.gbc for GBC emulators or real hardware via flash cart.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-5315814458ba6b51",
@@ -2517,7 +2517,7 @@
     "category": "native-rom",
     "reference_reason": "Made with GB Studio; ships GHOSTOFTHEARCADE .gb ROMs, Game Boy Color only.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-383e630ae86f43ef",
@@ -2526,7 +2526,7 @@
     "category": "gba-only",
     "reference_reason": "The only download is a .gba file and the description calls it a Game Boy Advance game, despite GB Studio in Made with.",
     "label_status": "user-reviewed-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-408876d7ea766188",
@@ -2544,7 +2544,7 @@
     "category": "native-rom",
     "reference_reason": "Ships batcry---kamenbatto-DEMO.gbc.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-70e6b0a17cb274fd",
@@ -2553,7 +2553,7 @@
     "category": "native-rom",
     "reference_reason": "Ships watashi.gb that runs on a real Game Boy and in emulators.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-21e99e261d7c8ab0",
@@ -2562,7 +2562,7 @@
     "category": "native-rom",
     "reference_reason": "Ships korogari.gb that runs on a real Game Boy and in emulators.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-39fea05ec6927978",
@@ -2598,7 +2598,7 @@
     "category": "native-rom",
     "reference_reason": "Ships 'Demon Fish Dead Ahead_1.3.gbc' made with GB Studio alongside Windows builds.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-c3dbffafa1738ac5",
@@ -2607,7 +2607,7 @@
     "category": "native-rom",
     "reference_reason": "Ships santa_rush_b1.0.gbc, a GBC platformer made in GB Studio.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-b289d21fdf28eb4b",
@@ -2643,7 +2643,7 @@
     "category": "native-rom",
     "reference_reason": "Ships mario-framework.gbc made with GB Studio.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-5bc4ba17fbf9c5a6",
@@ -2652,7 +2652,7 @@
     "category": "native-rom",
     "reference_reason": "Ships deathcimator.gbc with a Gameboy/keyboard control table.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-6240d0718a20b180",
@@ -2661,7 +2661,7 @@
     "category": "gb-studio-rom",
     "reference_reason": "'A free, fan-made Game Boy Color game made with GB Studio' with a downloadable ROM zip.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-3d3008475f9c18dc",
@@ -2679,7 +2679,7 @@
     "category": "native-rom",
     "reference_reason": "Ships one-more-level.gb, a Game Boy cooking game for real hardware or emulators.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-958f5b2491a5b598",
@@ -2706,7 +2706,7 @@
     "category": "native-rom",
     "reference_reason": "Ships bramblebound.gbc and bramblebound.gb, a roguelite for Game Boy Color.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-ad7190c439d1faff",
@@ -2715,7 +2715,7 @@
     "category": "native-rom",
     "reference_reason": "Made with GB Studio; ships guitar-game.gb.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-38490926e59724c7",
@@ -2724,7 +2724,7 @@
     "category": "native-rom",
     "reference_reason": "Ships gorp-touches-grass.gbc, an exploration platformer for the Game Boy Color.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-9b05657df1175e13",
@@ -2733,7 +2733,7 @@
     "category": "style-desktop",
     "reference_reason": "2.5D NES-inspired browser platformer with USB/Bluetooth and touch support; no GB ROM.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-095107366d5161bd",
@@ -2751,7 +2751,7 @@
     "category": "mobile",
     "reference_reason": "Ronaldo 2048 game; only download is an .apk.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-b71d4cea9d92ad6f",
@@ -2760,7 +2760,7 @@
     "category": "style-desktop",
     "reference_reason": "Game & Watch LCD-style browser game; no GB ROM or GB tooling mentioned.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-4dc67f55286d326c",
@@ -2787,7 +2787,7 @@
     "category": "gb-studio-rom",
     "reference_reason": "Calls itself 'my GBC game', tagged gbstudio, with a 256 kB build download.",
     "label_status": "blind-labeled-2026-12-16",
-    "split": "holdout"
+    "split": "development"
   },
   {
     "id": "live-78b06c4b2bec5f86",
@@ -2797,5 +2797,545 @@
     "reference_reason": "Ships ESPecialJobs.Demo.gbc, 'a comedy puzzle-adventure game for the Game Boy and PC'.",
     "label_status": "blind-labeled-2026-12-16",
     "split": "development"
+  },
+  {
+    "id": "live-212c96f41b5d2d72",
+    "url": "https://bbbbbr.itch.io/petris",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads include a Game Boy Color .gbc ROM alongside Game Gear and Analogue Pocket builds, and the page says the web version runs the GBC ROM in an emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-176841931c6ce8bc",
+    "url": "https://starumbreon.itch.io/freddy-friends-on-tour-for-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "Every download is a .gba file packaged as GBA video for the Game Boy Advance.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-997123a19313309f",
+    "url": "https://nugknows.itch.io/infinity-gblade",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The page describes a Game Boy Advance game built with Butano and played as a .gba file in a GBA emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-3f6589ebd03722dc",
+    "url": "https://grandcosmicmoon.itch.io/blood-oath-the-last-wolf-lord",
+    "expected": false,
+    "category": "tag-only",
+    "reference_reason": "The page has only a Game Boy tag and a 6.6 MB zip with no description or platform saying what the zip contains.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-fd3cb0d1ab85fc47",
+    "url": "https://michal01.itch.io/escape",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is a .gb file made with GB Studio and the page says it is played on a Game Boy emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-d9d41963273f8ba4",
+    "url": "https://opheliaenigma.itch.io/dollynho-the-great-adventure",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is dollynho.gb and the install note says it must be played on a Game Boy emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-fa437bb5a4cc93f5",
+    "url": "https://sr-poyo.itch.io/cowboy-farm",
+    "expected": false,
+    "category": "tag-only",
+    "reference_reason": "The page describes a browser pixel art farming game for HTML and the Game Boy tag is its only connection.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-be75aa5db7afa709",
+    "url": "https://sungrandstudios.itch.io/silver-fallsgbc",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The only download is a Silver Falls .gbc ROM.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-3f69d01304cf0e46",
+    "url": "https://littlelum.itch.io/yet-another-mario-land",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The page offers YAML.gbc and calls it a game for the Game Boy Color made with GB Studio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-afb58ee08ce67f25",
+    "url": "https://gridino.itch.io/rr-gbc",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is RRGBC.gb made with GB Studio and the page calls it Rec Room for Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-7759455e4ca3d8fb",
+    "url": "https://pixel-perfection.itch.io/ninjas-way",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is a demo .gb ROM made with GB Studio and the page calls it a Game Boy Color demo.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-139fd596c8bacff7",
+    "url": "https://drumfiles.itch.io/koopa-troopa",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The page offers KoopaTroopa.gbc and tells players to load it in a Game Boy Color emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-306e98c35c1df63b",
+    "url": "https://apiac-games.itch.io/starship-zero",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads are StarshipZero.gbc and a .pocket file, and the page says it was made in GB Studio 4.2.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-0461ad06c3e57a8d",
+    "url": "https://game-buoy-games.itch.io/thefloppygame",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The install note says to download the ROM zip and play it as a Game Boy ROM, and the description calls it a GB Studio Game Boy game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e1adf2877b3c76c1",
+    "url": "https://jamie146.itch.io/hazy-maze",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is Hazy Maze 0.2.gb and the title calls it a Game Boy Color game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-9de9a7bdb2f4c2fe",
+    "url": "https://scapegoater.itch.io/pressure-drop",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The page offers Pressure Drop.gbc and tells players to download the ROM for a Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-9ddb9f4b29840feb",
+    "url": "https://cd-rev.itch.io/trigwa",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is Trigwa 1.0.gb, made in GB Studio, which the page says runs in an emulator or on a CGB flash cart.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-f1c781b77f0429c9",
+    "url": "https://armanalilia12.itch.io/fallacious-lace",
+    "expected": false,
+    "category": "mobile",
+    "reference_reason": "The only download is an Android .apk made with GDevelop and nothing on the page targets Game Boy hardware.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-4cb14083d359f11f",
+    "url": "https://muchadardo.itch.io/gameboy-paint-deluxe",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is gbpaintdx.gb and the install note says to run it in any Game Boy Color emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-67c24a625bea53d2",
+    "url": "https://starumbreon.itch.io/5-am-at-freddys-the-prequal-for-gba-video",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The only download is a .gba file tagged as GBA video.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-434bdd0c3ad6bd1d",
+    "url": "https://snorpung.itch.io/dangan-gb2",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The page says Dangan GB2 was released for the Game Boy Color and runs on real hardware, distributed as a zip.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-322289ce08dbf8f3",
+    "url": "https://morrowkite.itch.io/last-train",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The page lists GB Studio as the engine for an HTML5 build, and GB Studio web builds run a Game Boy ROM in an emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-bf9433d5a4e39f66",
+    "url": "https://circuitfoxes.itch.io/datakin-server-delver",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The description says it is a Game Boy Advance game that plays on GBA hardware and GBA emulators.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-cffe4c8f67d2810f",
+    "url": "https://tvs-official-64.itch.io/the-klassic-adventures-of-kaptain-klassic",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is Kaptain Klassic (Early Demo).gb and the game is tagged gameboy-color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-4f3d84181fabc83a",
+    "url": "https://ferrethallstudios.itch.io/pageturner-alpha",
+    "expected": true,
+    "category": "gb-browser",
+    "reference_reason": "The page describes PageTurner as an RPG for the Game Boy Color, tags it Game Boy ROM, and offers it as an HTML5 build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-cf2ffea88f2a12a3",
+    "url": "https://1100gamesgb.itch.io/midnight-frequency-demo",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The description calls it a Game Boy Color homebrew, but the only download is an 83 kB 7z listed for Windows with no stated contents.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-2a6a9aadc347501e",
+    "url": "https://two-headedboy.itch.io/academic-quest-1",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The page offers a ROM and an Analogue Pocket file made with GB Studio and tells players to open the .gb file in an emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-183d7f33e41c1c3b",
+    "url": "https://xlogicx.itch.io/deslot",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The download is deslot.gba and the page calls it a slot car racer for the Game Boy Advance.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-68e3ec50d3c70d7e",
+    "url": "https://game-buoy-games.itch.io/slopescastthegameyearone",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is a ROM tagged gbstudio and the install note says to play it in an emulator or on a flash cart.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-4110ab1c5c70090c",
+    "url": "https://tabbylabs.itch.io/ange-lache",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is game.gbc and the page is tagged Game Boy ROM and gameboy-color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-c5b5b294b6525092",
+    "url": "https://muchadardo.itch.io/kendama",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is kendama.gb built with GBDK and the install note says to load it in a Game Boy or Game Boy Color emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-76633a5e45bef840",
+    "url": "https://sbaitso.itch.io/steel-core",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is steel_core.gbc and the page calls it a Game Boy Color arena battler.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-afaf43021a81ad64",
+    "url": "https://starumbreon.itch.io/battle-zero-lab-with-lyrics-violet-version-for-gba",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The only download is a .gba GBA video file meant to be watched on a GBA.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e0fe098e96c9425c",
+    "url": "https://mothtown.itch.io/american-standard",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The description says it was made during GBJAM7 with GBStudio and it is offered as an HTML5 build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-3e450e012eebb7b0",
+    "url": "https://gamedoggame.itch.io/swamptender",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads are a Swamptender demo .gbc and .pocket made with GB Studio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-775db40728ebbaa1",
+    "url": "https://beedogstudio.itch.io/remedy-visual-novel",
+    "expected": false,
+    "category": "style-browser",
+    "reference_reason": "The page describes a browser visual novel with a Game Boy inspired palette made on mobile with Downpour and Resprite.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-fe6629f0b65f43c7",
+    "url": "https://mozarella-international.itch.io/scavengerhunt",
+    "expected": false,
+    "category": "tag-only",
+    "reference_reason": "The page lists dozens of engines including GB Studio as made-with tools, has no Game Boy tag or download, and gives no evidence of a Game Boy build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-d7799fb837572665",
+    "url": "https://astrocrate.itch.io/kindbot-7000",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is kindbot7000.gb and the page says it runs on the original Game Boy.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e5d5c9fb121a413b",
+    "url": "https://nazdev32.itch.io/alien-the",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is a .gb file and the install note calls it a Game Boy Color ROM for an emulator or console.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-70cb1b761018d6f1",
+    "url": "https://eiibox.itch.io/arrowvine",
+    "expected": false,
+    "category": "mobile",
+    "reference_reason": "The only download is an Android .apk for a touch puzzle game and the Game Boy tag is the only connection.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-5e8a6396b2341178",
+    "url": "https://mammoth-interactive.itch.io/galaxy-hunter-2-clone-wars-gameboycolor",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The install note says the zip holds a Game Boy Color ROM to run in an emulator or on a real Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e403bdfac1de12a7",
+    "url": "https://t-mage.itch.io/firebone",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is FIREBONE.gb and the page says it was made with GBStudio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-63f2df32abbdf36a",
+    "url": "https://kazerlelutin.itch.io/darkshine",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The page is an HTML5 build tagged gameboy-color and says it uses the default GB Studio controls.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-dc42f6308382f612",
+    "url": "https://saifat-ma.itch.io/poker-black-jack",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads are .gb files and the page calls it a Blackjack card game for Game Boy.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-04844cb28699c8ad",
+    "url": "https://hot-cereal-games.itch.io/super-brexit",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "The page lists Unity as the engine for an HTML5 game with keyboard controls and no Game Boy build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-7cfee10dd3c22f81",
+    "url": "https://gapucho.itch.io/gask",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is Gask.gbc and the page calls it a Game Boy Color homebrew made with GBStudio.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-6756b422140644e1",
+    "url": "https://muchadardo.itch.io/sundown-mayhem",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is SundownMayhem.gbc and the install note says to run it in any Game Boy Color emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-8a1a8277e69e7ce7",
+    "url": "https://kickbackboys.itch.io/kickback-world-demo",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The HTML5 page is tagged gbc and maps keys to A and B buttons in the GB Studio style, but it never states the engine or the target.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-4651e89bbc491fea",
+    "url": "https://basake.itch.io/mythgate",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "The page lists Unity as the engine for a mouse-driven browser auto battler that only uses Game Boy pixel art.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-e434e4d3da35f330",
+    "url": "https://3up-moon.itch.io/pocket-freq",
+    "expected": false,
+    "category": "style-browser",
+    "reference_reason": "The page describes a desktop browser music puzzle game with a handheld retro look and no Game Boy build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-976bca1c4e328840",
+    "url": "https://sielaq.itch.io/fruity-frank-sms",
+    "expected": false,
+    "category": "other-platform",
+    "reference_reason": "The only download is fruity.sms and the page calls it a port for the Sega Master System.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-03d3365930e11783",
+    "url": "https://kyleandligames.itch.io/nokoribi-episode-1-gb",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads include .gb ROMs and a .pocket file and the page calls it a GB homebrew game.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-ad3cb1c1976918b4",
+    "url": "https://nukeotron.itch.io/rainbow-gameboy",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The page says the game was made in GB Studio and it is offered as an HTML5 build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-cd650eb8c7d7ef25",
+    "url": "https://ssd0815.itch.io/onesuteboy",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The page offers a Game Boy ROMs download and says the .gb ROMs play in Game Boy emulators or on cartridges.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-ad8a4ec80ac5c3fd",
+    "url": "https://dasbroetschen.itch.io/lobez",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The description says the game was built with GB-Studio 1.2.1 and maps keyboard keys to GameBoy buttons in the HTML5 build.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-b6a998fbd868f918",
+    "url": "https://lu9.itch.io/latqfn2",
+    "expected": false,
+    "category": "general-engine",
+    "reference_reason": "The downloads are Windows, Linux, Android and Switch builds made with GameMaker that only celebrate GBC games.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-20051a6997774a22",
+    "url": "https://joaomakesgames.itch.io/escape-obliterizer-dx",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads are .gb files built with GBDK and the install note says to use a Game Boy Color emulator or real hardware.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-dba2a9aa2e6c3d59",
+    "url": "https://keeg64.itch.io/chorbi",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads are a Chorbi demo .gbc and .pocket and the page says it is compatible with Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-568d54df0925ce7a",
+    "url": "https://zartan917.itch.io/art-in-heaven-for-gameboy-color",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The downloads include ArtInHeaven.gbc and the page says it was made with gbstudio for the Game Boy Color.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
+  },
+  {
+    "id": "live-636eceb7f5abf13a",
+    "url": "https://radicalgerminade.itch.io/quare",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is QuareGB.gb made with GB Studio and the install note says to open it in an emulator.",
+    "label_status": "blind-labeled-2026-12-16",
+    "split": "holdout"
   }
 ]

@@ -77,6 +77,7 @@ jobs:
         id: discover
         env:
           BOT_PHASE: discover
+          TIME_BUDGET_SECONDS: '600'
           CHECKPOINT_GIT: 'true'
           CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
           BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
@@ -94,6 +95,7 @@ jobs:
         id: inference
         env:
           BOT_PHASE: classify
+          TIME_BUDGET_SECONDS: '1200'
           CHECKPOINT_GIT: 'true'
           CLASSIFIER_MODE: local
           OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
@@ -110,6 +112,7 @@ jobs:
       - name: Preview or publish accepted releases
         env:
           BOT_PHASE: publish
+          TIME_BUDGET_SECONDS: '300'
           CHECKPOINT_GIT: 'true'
           PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true') }}
           ARCHIVE_READY: ${{ vars.ARCHIVE_READY }}

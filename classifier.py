@@ -103,10 +103,19 @@ def rule(page):
     gba_title=bool(match(GBA,title) and not match(GB,title))
     if gba_title and not page["gb"] and not match(GB,install):
         return False,"Title explicitly identifies Game Boy Advance edition"
+    names=words(" ".join(page["files"]))
+    gb_prose=match(GB," ".join([title,page["subtitle"],install,*description]))
+    gb_text=gb_prose or match(GB,names)
+    # A general engine listed with a GB tool (a wrapper around a GB ROM, say) is
+    # rejected only when nothing else on the page names the Game Boy.
+    mixed_engine=bool(match(ENGINE,engine) and match(GB_DEV,engine))
     if page["gb"] and match(ENGINE,engine):
         return None
-    if match(ENGINE,engine):return False,"Made with: "+engine
+    if match(ENGINE,engine) and not (mixed_engine and gb_text):return False,"Made with: "+engine
     if page["gba"] and not page["gb"]:return False,"GBA-only download listing"
+    # Downloads named for the GBA, none named for the Game Boy, on a page whose text names only the GBA.
+    if not page["gb"] and match(GBA,names) and not gb_text:
+        return False,"Downloads are named for the GBA only"
     if page["gb"]:return True,"GB/GBC file in download listing"
     if page.get("web_emulator") and not gba_title:
         return True,"Browser build runs a GB/GBC emulator"
@@ -115,7 +124,7 @@ def rule(page):
         return True,"Installation instructions name a GB/GBC emulator"
     if match(GB,install) and match(r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b",install):
         if not gba_title:return True,"Installation instructions specify GB/GBC hardware or emulator"
-    if match(GB_DEV,engine) and not gba_title:
+    if match(GB_DEV,engine) and not mixed_engine and not gba_title:
         return True,"Made with: "+engine
     # One description paragraph naming GB/GBC together with hardware, a flash cart or a GB emulator.
     if not gba_title and any(match(GB,b) and match(HARDWARE,b) and not match(GBA,b) for b in description):
@@ -124,9 +133,7 @@ def rule(page):
         return True,"Description names a GB/GBC emulator"
     # A small download labeled as a ROM or for Game Boy, on a page that names the Game Boy,
     # when no download is for the GBA or another system.
-    names=words(" ".join(page["files"]))
-    if (not gba_title and not match(GBA,names) and not match(OTHER_SYSTEM,names)
-            and match(GB," ".join([title,page["subtitle"],install,names,*description]))
+    if (not gba_title and not match(GBA,names) and not match(OTHER_SYSTEM,names) and gb_text
             and any(size<=ROM_UPLOAD_MB and (match(r"\brom\b",n) or match(GB,n)) for n,size in ((words(n),size) for n,size in page["uploads"]))):
         return True,"Small ROM or Game Boy download"
     # Desktop builds this large are not a ROM, and nothing on the page offers one.
