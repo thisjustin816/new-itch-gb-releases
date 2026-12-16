@@ -2831,7 +2831,7 @@
     "expected": false,
     "category": "tag-only",
     "reference_reason": "The page has only a Game Boy tag and a 6.6 MB zip with no description or platform saying what the zip contains.",
-    "label_status": "blind-labeled-2026-12-16",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "holdout"
   },
   {
@@ -3029,7 +3029,7 @@
     "expected": true,
     "category": "native-rom",
     "reference_reason": "The description calls it a Game Boy Color homebrew, but the only download is an 83 kB 7z listed for Windows with no stated contents.",
-    "label_status": "blind-labeled-2026-12-16",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "holdout"
   },
   {
@@ -3128,7 +3128,7 @@
     "expected": false,
     "category": "tag-only",
     "reference_reason": "The page lists dozens of engines including GB Studio as made-with tools, has no Game Boy tag or download, and gives no evidence of a Game Boy build.",
-    "label_status": "blind-labeled-2026-12-16",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "holdout"
   },
   {
@@ -3227,7 +3227,7 @@
     "expected": true,
     "category": "gb-studio-browser",
     "reference_reason": "The HTML5 page is tagged gbc and maps keys to A and B buttons in the GB Studio style, but it never states the engine or the target.",
-    "label_status": "blind-labeled-2026-12-16",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "holdout"
   },
   {
