@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - 'state/**'
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '22,52 * * * *'
   workflow_dispatch:
     inputs:
       mode:
