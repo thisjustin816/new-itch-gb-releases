@@ -59,6 +59,40 @@ class SignalRuleTests(unittest.TestCase):
         self.assertIsNone(c.rule(self.page("A Game Boy puzzle game.",platforms="HTML5",uploads=[("rom.zip","194 kB"),("game_GBA.zip","4 MB")])))
         self.assertIsNone(c.rule(self.page("A Game Boy puzzle game.",platforms="HTML5",uploads=("rom.zip","12 MB"))))
 
+class WebBuildTests(unittest.TestCase):
+    GAME='<h1 class="game_title">X</h1><div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/123/index.html&quot;&gt;"></div><div class="formatted_description"><p>Fun.</p></div><table class="game_info_panel_widget"><tr><td>Platforms</td><td>HTML5</td></tr></table>'
+    def page(self,build=None,error=None):
+        def fake(url,limit,headers=None):
+            if "html-classic" not in url:return 200,{},self.GAME.encode()
+            self.assertEqual(url,"https://html-classic.itch.zone/html/123/index.html")
+            self.assertLessEqual(limit,1_000_000)
+            if error:raise error
+            return 200,{},build.encode()
+        with patch.object(bot,"get",side_effect=fake):
+            return bot.page_data("https://x.itch.io/game")
+    def test_emulator_markers(self):
+        for entry in ['<script src="binjgb.js">','<script src="js/gameboycore.js">',"EJS_core = 'gb';",'loadRom("rom/game.gbc")']:
+            self.assertTrue(c.web_emulator(entry),entry)
+        for entry in ['<script src="three.min.js">','<script src="godot.js">',"EJS_core = 'gba';"]:
+            self.assertFalse(c.web_emulator(entry),entry)
+    def test_gb_emulator_build_is_positive(self):
+        page=self.page('<script src="binjgb.js"></script>')
+        self.assertEqual(c.rule(page),(True,"Browser build runs a GB/GBC emulator"))
+    def test_browser_only_build_without_emulator_is_negative(self):
+        self.assertEqual(c.rule(self.page('<script src="three.min.js"></script>')),(False,"Browser-only build without a GB/GBC emulator"))
+    def test_failed_build_fetch_is_unknown(self):
+        page=self.page(error=RuntimeError("HTTP 404"))
+        self.assertIsNone(page["web_emulator"])
+        self.assertIsNone(c.rule(page))
+    def test_rate_limit_on_build_stops_the_run(self):
+        with self.assertRaises(bot.RateLimited):
+            self.page(error=bot.RateLimited("HTTP 429 from html-classic.itch.zone"))
+    def test_build_redirects_stay_under_html(self):
+        src="https://html-classic.itch.zone/html/123/index.html"
+        self.assertTrue(bot.safe_redirect(src,"https://html-classic.itch.zone/html/123/web/index.html"))
+        self.assertFalse(bot.safe_redirect(src,"https://html-classic.itch.zone/other"))
+        self.assertFalse(bot.safe_redirect(src,"https://evil.example/html/123/index.html"))
+
 class ModelOutputTests(unittest.TestCase):
     def classify(self,response):
         model=object.__new__(c.Classifier)

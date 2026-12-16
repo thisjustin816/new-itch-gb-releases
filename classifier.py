@@ -16,6 +16,8 @@ DESKTOP={"windows","macos","linux","android"}
 LARGE_UPLOAD_MB=16
 SIZE=r"(\d+(?:\.\d+)?)\s*(kB|MB|GB)\b"
 ROM_UPLOAD_MB=8
+# Emulators and ROM references that a GB/GBC browser build loads from its entry page.
+WEB_GB_EMU=r"binjgb|wasmboy|gameboy\.js|gbc\.js|gameboycore|gambatte|sameboy|EJS_core\s*=\s*[\"'](?:gb|gbc|gambatte|sameboy)[\"']|[\w/-]+\.gbc?\b"
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 def match(p,s):return re.search(p,s,re.I)
 # File names join words with "_", "-" or ".", which regex word boundaries treat as part of a word.
@@ -27,6 +29,9 @@ def text(n):
 
 def unique(items):
     return list(dict.fromkeys(x for x in items if x))
+
+def web_emulator(entry_page):
+    return bool(match(WEB_GB_EMU,entry_page))
 
 def extract(raw,base):
     soup=BeautifulSoup(raw,"html.parser")
@@ -103,6 +108,8 @@ def rule(page):
     if match(ENGINE,engine):return False,"Made with: "+engine
     if page["gba"] and not page["gb"]:return False,"GBA-only download listing"
     if page["gb"]:return True,"GB/GBC file in download listing"
+    if page.get("web_emulator") and not gba_title:
+        return True,"Browser build runs a GB/GBC emulator"
     # Strong installation evidence is scoped to the actual release.
     if match(GB_EMU,install) and not gba_title:
         return True,"Installation instructions name a GB/GBC emulator"
@@ -127,6 +134,9 @@ def rule(page):
             and not match(GB," ".join([title,page["subtitle"],install]))
             and not any(match(ROM_TERMS,b) or match(GB_DEV,b) for b in description)):
         return False,"Desktop-only downloads, all over "+str(LARGE_UPLOAD_MB)+" MB, with no ROM"
+    # A browser-only release whose build loads no GB/GBC emulator. A failed build fetch is None, not False.
+    if page.get("web_emulator") is False and platforms=={"html5"} and not page["files"]:
+        return False,"Browser-only build without a GB/GBC emulator"
     # Deliberately leave patch, archive, and title-only GB cases for model review.
     return None
 
