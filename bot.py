@@ -436,7 +436,7 @@ def main():
             else:
                 result=bsky.publish(row)
                 storage.posted(db,row["url"],result["uri"],result.get("cid"))
-                summary.append(row["title"]+" — "+result["uri"])
+                summary.append(row["title"]+": "+result["uri"])
         except Exception as e:
             if not preview:
                 retries=storage.fail(db,row["url"],"publish",str(e))

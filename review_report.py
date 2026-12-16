@@ -61,7 +61,7 @@ def main():
                    "| Game | Automated | Explanation | Extracted evidence | Human |","|---|---|---|---|---|"]
         for row in group[:60]:
             label=labels.get(row["release_url"])
-            answer="Unreviewed" if label is None else verdict(label)+(" — agrees" if label==bool(row["verdict"]) else " — differs")
+            answer="Unreviewed" if label is None else verdict(label)+(" (agrees)" if label==bool(row["verdict"]) else " (differs)")
             report.append(f'| [{md(row["title"])}]({row["release_url"]}) | {verdict(row["verdict"])} | {md(row["reason"])} | {md(evidence_text(row["evidence"]))[:500]} | {answer} |')
         if len(group)>60: report.append("\nRemaining rows and full decision history are in the CSV artifact.")
         report.append("")
