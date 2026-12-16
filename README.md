@@ -92,6 +92,8 @@ Before the bot went live, a one-time import recorded every game the account had 
 
 The **Review classifications** workflow summary, also included in each scan summary, lists rule and model decisions separately, with reasons and the page metadata and download evidence they relied on. The attached CSV has the full decision history. Decisions recorded before metadata was captured show none.
 
+The summary opens with **Needs a look**, the unlabeled model decisions whose evidence is weak or contradictory, posted releases first. A model yes is flagged when the page has no `.gb` or `.gbc` download and no Game Boy ROM tag, so it rests on page text alone. A model no is flagged when the release carries the Game Boy ROM tag or lists a ROM file. Rule decisions and manual overrides are never flagged. The CSV repeats the reasons in its `audit_flags` column. A flag marks a decision worth reading, not a wrong one.
+
 To label a decision, add its URL to `config/overrides.json` with `true` or `false`. Labels apply to future eligibility, and the original decision stays in the database. Agreement, precision and recall are computed from labeled examples only. Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
 
 ## Classifier accuracy
