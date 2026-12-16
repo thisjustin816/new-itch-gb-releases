@@ -1,0 +1,16 @@
+name: Schedule probe
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+    - cron: '45 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Fired by ${{ github.event_name }} at $(date -u +%FT%TZ)"
