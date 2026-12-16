@@ -73,9 +73,18 @@ class BotTests(unittest.TestCase):
         self.assertFalse(bot.safe_redirect(src,"https://example.org/games/feed.xml"))
         self.assertFalse(bot.safe_redirect(src,"http://itch.io/games/feed.xml"))
         self.assertFalse(bot.safe_redirect(src,"https://itch.io/login"))
+        self.assertFalse(bot.safe_redirect(src,"https://creator.itch.io/games/newest/tag-gameboy.xml"))
+
+    def test_renamed_creator_redirect(self):
+        src="https://oldname.itch.io/game"
+        self.assertTrue(bot.safe_redirect(src,"https://newname.itch.io/game"))
+        self.assertFalse(bot.safe_redirect(src,"https://newname.itch.io/other-game"))
+        self.assertFalse(bot.safe_redirect(src,"https://itch.io/game"))
+        self.assertFalse(bot.safe_redirect(src,"https://newname.itch.io.example.org/game"))
+        self.assertFalse(bot.safe_redirect(src,"http://newname.itch.io/game"))
 
     def test_rules(self):
-        base=dict(meta={},title="Game",install=[],files=[],gb=False,gba=False)
+        base=dict(meta={},title="Game",subtitle="",install=[],files=[],sizes=[],evidence=[],gb=False,gba=False)
         self.assertIsNone(classifier.rule(base))
         self.assertFalse(classifier.rule(dict(base,gba=True))[0])
         self.assertTrue(classifier.rule(dict(base,gb=True))[0])

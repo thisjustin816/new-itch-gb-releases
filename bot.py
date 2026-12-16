@@ -62,9 +62,16 @@ def cdn(url):
 
 def safe_redirect(original, target):
     src,dst=urlsplit(original),urlsplit(target)
-    if (dst.scheme!="https" or dst.username or dst.password or dst.port not in (None,443)
-            or dst.hostname!=src.hostname or dst.fragment):
+    if dst.scheme!="https" or dst.username or dst.password or dst.port not in (None,443) or dst.fragment:
         return False
+    if dst.hostname!=src.hostname:
+        # A renamed itch.io account redirects the same game path to its new subdomain.
+        try:
+            storage.canonical(original)
+            storage.canonical(target)
+        except ValueError:
+            return False
+        return dst.path.rstrip("/")==src.path.rstrip("/")
     if src.hostname=="itch.io":
         return dst.path.startswith("/games/") and dst.path.endswith(".xml")
     if src.hostname=="img.itch.zone":
