@@ -37,7 +37,7 @@ Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY
 
 The settings in capitals are repository variables. A value above its maximum or not a whole number stops the run before any work. A manual run can override `MAX_CLASSIFICATIONS` and `MAX_POSTS` from the run form.
 
-Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (default 1200, maximum 2400), so checkpoints land before the job timeout. The scan workflow does not pass this variable to the bot, so the default applies in Actions.
+Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (default 1200, maximum 2400), so checkpoints land before the job timeout. The scan workflow sets it per step, 600 for discovery, 1200 for classification and 300 for publishing, so the three steps together stay inside the 45-minute job timeout.
 
 ## Posts
 
