@@ -72,6 +72,11 @@ class SignalRuleTests(unittest.TestCase):
         page["meta"]["made with"]="GB Studio"
         self.assertTrue(c.rule(page)[0])
 
+    def test_downloads_named_for_gba_only_are_negative(self):
+        page=self.page("A visual novel.",uploads=[("Windows / PC","38 MB"),("Game Boy Advance ROM","15 MB")])
+        self.assertEqual(c.rule(page),(False,"Downloads are named for the GBA only"))
+        self.assertIsNone(c.rule(self.page("A visual novel.",platforms="HTML5",uploads=[("Game Boy edition.zip","2 MB"),("Game_GBA.zip","3 MB")])))
+
 class WebBuildTests(unittest.TestCase):
     GAME='<h1 class="game_title">X</h1><div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/123/index.html&quot;&gt;"></div><div class="formatted_description"><p>Fun.</p></div><table class="game_info_panel_widget"><tr><td>Platforms</td><td>HTML5</td></tr></table>'
     def page(self,build=None,error=None):

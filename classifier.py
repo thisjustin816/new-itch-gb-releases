@@ -104,7 +104,8 @@ def rule(page):
     if gba_title and not page["gb"] and not match(GB,install):
         return False,"Title explicitly identifies Game Boy Advance edition"
     names=words(" ".join(page["files"]))
-    gb_text=match(GB," ".join([title,page["subtitle"],install,names,*description]))
+    gb_prose=match(GB," ".join([title,page["subtitle"],install,*description]))
+    gb_text=gb_prose or match(GB,names)
     # A general engine listed with a GB tool (a wrapper around a GB ROM, say) is
     # rejected only when nothing else on the page names the Game Boy.
     mixed_engine=bool(match(ENGINE,engine) and match(GB_DEV,engine))
@@ -112,6 +113,9 @@ def rule(page):
         return None
     if match(ENGINE,engine) and not (mixed_engine and gb_text):return False,"Made with: "+engine
     if page["gba"] and not page["gb"]:return False,"GBA-only download listing"
+    # Downloads named for the GBA, none named for the Game Boy, on a page whose text names only the GBA.
+    if not page["gb"] and match(GBA,names) and not gb_text:
+        return False,"Downloads are named for the GBA only"
     if page["gb"]:return True,"GB/GBC file in download listing"
     if page.get("web_emulator") and not gba_title:
         return True,"Browser build runs a GB/GBC emulator"
