@@ -1822,8 +1822,8 @@
     "url": "https://abinash-kalita.itch.io/tight-spot",
     "expected": false,
     "category": "style-desktop",
-    "reference_reason": "No downloads or description; only a 'Game Boy' tag on an HTML5 game tagged 3D and Cars, which a GB ROM would not be.",
-    "label_status": "blind-labeled-2026-12-16",
+    "reference_reason": "No downloads or description; only a 'Game Boy' tag on an HTML5 game tagged 3D and Cars, which a GB ROM would not be. The browser build is a three.js 3D game, not a GB emulator.",
+    "label_status": "build-verified-2026-12-16",
     "split": "development"
   },
   {
@@ -1883,10 +1883,10 @@
   {
     "id": "live-3cdd126262a792b6",
     "url": "https://aztturiaz.itch.io/deja-vu",
-    "expected": false,
-    "category": "tag-only",
-    "reference_reason": "HTML5 game with no downloads and a two-line description; only the 'Game Boy'/'gb' tags hint at GB, so the platform is genuinely unknown.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "expected": true,
+    "category": "gb-studio-browser",
+    "reference_reason": "The browser build runs the binjgb Game Boy emulator; the page itself shows only Game Boy tags.",
+    "label_status": "build-verified-2026-12-16",
     "split": "holdout"
   },
   {
@@ -1903,8 +1903,8 @@
     "url": "https://blaqberry.itch.io/scarlet-abyss",
     "expected": true,
     "category": "unlabeled-download",
-    "reference_reason": "Single download 'v5' of exactly 256 kB (a GB ROM size) with Game Boy/gb/Demake tags, but the text never says GB ROM, GB Studio or hardware.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "reference_reason": "Single download 'v5' of exactly 256 kB (a GB ROM size) with Game Boy/gb/Demake tags, but the text never says GB ROM, GB Studio or hardware. The browser build runs binjgb.",
+    "label_status": "build-verified-2026-12-16",
     "split": "holdout"
   },
   {
@@ -1984,8 +1984,8 @@
     "url": "https://colortv.itch.io/sticktech-v1",
     "expected": true,
     "category": "tag-only",
-    "reference_reason": "No downloads; tags list Game Boy, Game Boy Advance and Game Boy ROM and it says '2 player via link cable works', but whether it is GB or GBA is not stated.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "reference_reason": "No downloads; tags list Game Boy, Game Boy Advance and Game Boy ROM and it says '2 player via link cable works', but whether it is GB or GBA is not stated. The browser build runs binjgb.",
+    "label_status": "build-verified-2026-12-16",
     "split": "holdout"
   },
   {
@@ -2129,7 +2129,7 @@
     "expected": true,
     "category": "unlabeled-download",
     "reference_reason": "Empty description; only the 'GB edition' title and a 256 kB download named 'Gerome's adventure GB' with no extension suggest a ROM.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "holdout"
   },
   {
@@ -2147,7 +2147,7 @@
     "expected": true,
     "category": "explicit-rom",
     "reference_reason": "Install text says 'Download The Game Boy Rom Or Analogue Pocket File', but the description is a joke ('heaps totes defs real') and the 441 kB ROM is not a standard ROM size.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "development"
   },
   {
@@ -2155,8 +2155,8 @@
     "url": "https://goolgol.itch.io/filecuserspcdownloadslast20lighthtml",
     "expected": false,
     "category": "tag-only",
-    "reference_reason": "No downloads and no description; only a 'Game Boy' tag, so nothing on the page settles the platform.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "reference_reason": "No downloads and no description; only a 'Game Boy' tag, so nothing on the page settles the platform. The browser build is a custom web game, not a GB emulator.",
+    "label_status": "build-verified-2026-12-16",
     "split": "development"
   },
   {
@@ -2191,8 +2191,8 @@
     "url": "https://halleluelijah.itch.io/soliloquy",
     "expected": true,
     "category": "tag-only",
-    "reference_reason": "No downloads; tagged gameboycolor and controls are given as GB buttons ('start', 'a'), hinting at a GB Studio web build, but no tool or ROM is named.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "reference_reason": "No downloads; tagged gameboycolor and controls are given as GB buttons ('start', 'a'), hinting at a GB Studio web build, but no tool or ROM is named. The browser build runs binjgb.",
+    "label_status": "build-verified-2026-12-16",
     "split": "development"
   },
   {
@@ -2498,7 +2498,7 @@
     "expected": false,
     "category": "link-only",
     "reference_reason": "A Windows PC remake; it only links to the separate GBC version.",
-    "label_status": "blind-labeled-2026-12-16",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "development"
   },
   {
@@ -2522,10 +2522,10 @@
   {
     "id": "live-383e630ae86f43ef",
     "url": "https://plungerboy-games.itch.io/plungerboyescapethebasement",
-    "expected": true,
-    "category": "gb-studio-mislabeled",
-    "reference_reason": "Metadata says made with GB Studio (which outputs GB/GBC ROMs) and the 256 kB file fits that, but the file is named .gba and the text calls it a Game Boy Advance game.",
-    "label_status": "blind-labeled-2026-12-16-low-confidence",
+    "expected": false,
+    "category": "gba-only",
+    "reference_reason": "The only download is a .gba file and the description calls it a Game Boy Advance game, despite GB Studio in Made with.",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "holdout"
   },
   {
@@ -2696,7 +2696,7 @@
     "expected": false,
     "category": "general-engine",
     "reference_reason": "Downloads are Godot-sized APK/Windows/HTML5 builds and a replit link; despite a GB Studio metadata entry there is no GB ROM or GB text.",
-    "label_status": "blind-labeled-2026-12-16",
+    "label_status": "user-reviewed-2026-12-16",
     "split": "development"
   },
   {
