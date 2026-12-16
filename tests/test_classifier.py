@@ -23,6 +23,29 @@ class CandidateTests(unittest.TestCase):
         page=self.page('<h1 class="game_title">Example</h1><div class="formatted_description"><p>Run in browser.</p></div>')
         self.assertIsNone(c.rule(page))
 
+class SignalRuleTests(unittest.TestCase):
+    def page(self,description,platforms="Windows",uploads=("Game.zip","213 MB"),title="Example"):
+        files="".join(f'<div class="upload_name"><strong class="name">{uploads[0]}</strong> <span class="file_size"><span>{uploads[1]}</span></span></div>' for _ in [0])
+        html=f'<h1 class="game_title">{title}</h1><div class="upload_list_widget">{files}</div><div class="formatted_description"><p>{description}</p></div>'
+        return c.extract(html,dict(meta={"platforms":platforms},files=[],image=None,ai=False))
+    def test_upload_sizes_in_megabytes(self):
+        self.assertEqual(self.page("x",uploads=("rom.zip","230 kB"))["sizes"],[230/1024])
+        self.assertEqual(self.page("x")["sizes"],[213.0])
+    def test_description_hardware_support_is_positive(self):
+        page=self.page("Fully compatible with any Game Boy emulator and playable on original hardware via flashcart.",platforms="HTML5",uploads=("",""))
+        self.assertTrue(c.rule(page)[0])
+    def test_hardware_sentence_needs_game_boy(self):
+        self.assertIsNone(c.rule(self.page("Playable on original hardware via flashcart.",platforms="HTML5",uploads=("",""))))
+    def test_gba_hardware_sentence_is_not_positive(self):
+        self.assertIsNone(c.rule(self.page("Runs on a Game Boy Advance flash cart.",platforms="HTML5",uploads=("",""))))
+    def test_large_desktop_only_build_is_negative(self):
+        self.assertFalse(c.rule(self.page("This Game Boy inspired game features a vast world."))[0])
+    def test_large_desktop_build_with_rom_is_left_to_model(self):
+        self.assertIsNone(c.rule(self.page("The bundle also includes the Game Boy ROM.")))
+    def test_small_or_browser_build_is_left_to_model(self):
+        self.assertIsNone(c.rule(self.page("Game Boy inspired.",uploads=("Game.zip","2 MB"))))
+        self.assertIsNone(c.rule(self.page("Game Boy inspired.",platforms="HTML5, Windows")))
+
 class ModelOutputTests(unittest.TestCase):
     def classify(self,response):
         model=object.__new__(c.Classifier)

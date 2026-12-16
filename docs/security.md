@@ -6,7 +6,7 @@ The bot reads untrusted itch.io feeds, pages and images, and holds two credentia
 
 | Risk | Control |
 | --- | --- |
-| SSRF and malicious redirects | Fetches are HTTPS only, to `*.itch.io` game pages, itch RSS feeds and `img.itch.zone`. Redirects are followed manually and must stay on the original host; feed redirects must stay under `/games/` and end in `.xml`. No credentials, ports or user info are accepted in URLs. |
+| SSRF and malicious redirects | Fetches are HTTPS only, to `*.itch.io` game pages, itch RSS feeds and `img.itch.zone`. Redirects are followed manually and must stay on the original host, except that a game page may move to the same path on another `*.itch.io` subdomain when a creator renames their account; feed redirects must stay under `/games/` and end in `.xml`. No credentials, ports or user info are accepted in URLs. |
 | Resource exhaustion | Feeds are capped at 8 MB, pages at 5 MB and images at 15 MB, with a 120-second total time per fetch. Images over 30 million pixels are rejected. Each processing loop has a time budget and per-run item caps. |
 | Image decoder vulnerabilities | Pillow 13 or later. Only PNG, JPEG, GIF and WebP are decoded. Images are re-encoded and metadata is removed before upload. |
 | Untrusted text in posts | Titles and excerpts are plain text. Only the release URL and the bot's own hashtags become facets. Bidirectional control characters are removed. |

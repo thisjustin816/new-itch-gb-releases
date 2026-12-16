@@ -9,6 +9,12 @@ GB_DEV=r"\b(?:GB Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
 GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
 GBA=r"\b(?:Game\s*Boy\s+Advance|GBA)\b"
 ENGINE=r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b"
+HARDWARE=r"\b(?:original|real|actual)\s+(?:Game\s*Boy\s+(?:Colou?r\s+)?)?hardware\b|\bflash\s*carts?\b|\bGame\s*Boy\s+(?:Colou?r\s+)?emulators?\b|\bGBC?\s+emulators?\b"
+ROM_TERMS=r"\brom\b|\.gbc?\b|flash\s*cart|cartridge|hardware|emulat"
+DESKTOP={"windows","macos","linux","android"}
+# A GB/GBC ROM is at most 8 MB, so a ROM download, even zipped with extras, stays well under this.
+LARGE_UPLOAD_MB=16
+SIZE=r"(\d+(?:\.\d+)?)\s*(kB|MB|GB)\b"
 def match(p,s):return re.search(p,s,re.I)
 
 def text(n):
@@ -72,6 +78,7 @@ def extract(raw,base):
     # Exact visible file extension only. ZIP names are not proof of contained files.
     data["gb"]=bool(match(r"\.gbc?(?![\w.])"," ".join(names)))
     data["gba"]=bool(match(r"\.gba(?![\w.])"," ".join(names)))
+    data["sizes"]=[float(m[1])*{"kb":1/1024,"mb":1,"gb":1024}[m[2].lower()] for n in names for m in [match(SIZE,n)] if m]
     data["content"]="\n".join(f'{e["section"]}: {e["text"]}' for e in evidence)
     return data
 
@@ -79,9 +86,12 @@ def rule(page):
     engine=page["meta"].get("made with","")
     title=page["title"]
     install=" ".join(page["install"])
+    description=[e["text"] for e in page["evidence"] if e["section"]=="Description"]
+    platforms={p.strip().lower() for p in page["meta"].get("platforms","").split(",") if p.strip()}
     # Explicit title identifies the target edition; tags and references to
     # another project do not establish compatibility for this release.
-    if match(GBA,title) and not match(GB,title) and not page["gb"] and not match(GB,install):
+    gba_title=bool(match(GBA,title) and not match(GB,title))
+    if gba_title and not page["gb"] and not match(GB,install):
         return False,"Title explicitly identifies Game Boy Advance edition"
     if page["gb"] and match(ENGINE,engine):
         return None
@@ -89,12 +99,20 @@ def rule(page):
     if page["gba"] and not page["gb"]:return False,"GBA-only download listing"
     if page["gb"]:return True,"GB/GBC file in download listing"
     # Strong installation evidence is scoped to the actual release.
-    if match(GB_EMU,install) and not (match(GBA,title) and not match(GB,title)):
+    if match(GB_EMU,install) and not gba_title:
         return True,"Installation instructions name a GB/GBC emulator"
     if match(GB,install) and match(r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b",install):
-        if not match(GBA,title) or match(GB,title):return True,"Installation instructions specify GB/GBC hardware or emulator"
-    if match(GB_DEV,engine) and not (match(GBA,title) and not match(GB,title)):
+        if not gba_title:return True,"Installation instructions specify GB/GBC hardware or emulator"
+    if match(GB_DEV,engine) and not gba_title:
         return True,"Made with: "+engine
+    # One description paragraph naming GB/GBC together with hardware, a flash cart or a GB emulator.
+    if not gba_title and any(match(GB,b) and match(HARDWARE,b) and not match(GBA,b) for b in description):
+        return True,"Description says it runs on GB/GBC hardware or emulators"
+    # Desktop builds this large are not a ROM, and nothing on the page offers one.
+    if (platforms and platforms<=DESKTOP and page["sizes"] and min(page["sizes"])>LARGE_UPLOAD_MB
+            and not match(GB," ".join([title,page["subtitle"],install]))
+            and not any(match(ROM_TERMS,b) or match(GB_DEV,b) for b in description)):
+        return False,"Desktop-only downloads, all over "+str(LARGE_UPLOAD_MB)+" MB, with no ROM"
     # Deliberately leave patch, archive, and title-only GB cases for model review.
     return None
 
