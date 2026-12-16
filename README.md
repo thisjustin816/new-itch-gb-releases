@@ -100,7 +100,7 @@ The classifier was chosen by a paired evaluation on the same fetched pages. On 5
 
 ## Measuring changes
 
-`evaluation/labels.json` holds 200 itch pages with reviewed yes/no labels: 150 for development and 50 held out. The **Evaluate classifier** workflow fetches them, runs the production rules and model, and reports accuracy, precision, recall and each miss in its summary, with the full results as an artifact. Score a change on the development pages while working on it, and run the holdout pages once when the change is finished; tuning against the holdout makes its numbers meaningless. Pages that no longer load, or that redirect anywhere but the same game on a renamed creator's itch.io subdomain, are listed as not scored. The workflow reads no secrets and never opens the production database.
+`evaluation/labels.json` holds 311 itch pages with yes/no labels: 261 for development and 50 held out. The holdout pages come from the live feeds and were labeled from the page alone, without the classifier's decision. Once a holdout has been run for a finished change, move it into development and label fresh feed pages to replace it. The **Evaluate classifier** workflow fetches them, runs the production rules and model, and reports accuracy, precision, recall and each miss in its summary, with the full results as an artifact. Score a change on the development pages while working on it, and run the holdout pages once when the change is finished; tuning against the holdout makes its numbers meaningless. Pages that no longer load, or that redirect anywhere but the same game on a renamed creator's itch.io subdomain, are listed as not scored. The workflow reads no secrets and never opens the production database.
 
 ## Local development
 
