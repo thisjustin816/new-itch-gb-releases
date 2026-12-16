@@ -59,6 +59,19 @@ class SignalRuleTests(unittest.TestCase):
         self.assertIsNone(c.rule(self.page("A Game Boy puzzle game.",platforms="HTML5",uploads=[("rom.zip","194 kB"),("game_GBA.zip","4 MB")])))
         self.assertIsNone(c.rule(self.page("A Game Boy puzzle game.",platforms="HTML5",uploads=("rom.zip","12 MB"))))
 
+    def test_engine_with_gb_tool_and_game_boy_text_is_left_to_model(self):
+        page=self.page("A Game Boy game wrapped for desktop.",platforms="Windows, HTML5",uploads=("Game.zip","2 MB"))
+        page["meta"]["made with"]="Godot , GB Studio"
+        self.assertIsNone(c.rule(page))
+    def test_engine_with_gb_tool_and_no_game_boy_text_is_negative(self):
+        page=self.page("An ocean war game.",platforms="Windows, HTML5",uploads=("Game.zip","2 MB"))
+        page["meta"]["made with"]="Godot , GB Studio"
+        self.assertEqual(c.rule(page),(False,"Made with: Godot , GB Studio"))
+    def test_gb_tool_alone_is_positive(self):
+        page=self.page("An ocean war game.",platforms="Windows, HTML5",uploads=("Game.zip","2 MB"))
+        page["meta"]["made with"]="GB Studio"
+        self.assertTrue(c.rule(page)[0])
+
 class WebBuildTests(unittest.TestCase):
     GAME='<h1 class="game_title">X</h1><div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/123/index.html&quot;&gt;"></div><div class="formatted_description"><p>Fun.</p></div><table class="game_info_panel_widget"><tr><td>Platforms</td><td>HTML5</td></tr></table>'
     def page(self,build=None,error=None):
