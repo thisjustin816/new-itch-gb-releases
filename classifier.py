@@ -15,7 +15,11 @@ DESKTOP={"windows","macos","linux","android"}
 # A GB/GBC ROM is at most 8 MB, so a ROM download, even zipped with extras, stays well under this.
 LARGE_UPLOAD_MB=16
 SIZE=r"(\d+(?:\.\d+)?)\s*(kB|MB|GB)\b"
+ROM_UPLOAD_MB=8
+OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 def match(p,s):return re.search(p,s,re.I)
+# File names join words with "_", "-" or ".", which regex word boundaries treat as part of a word.
+def words(name):return re.sub(r"[_\-.]+"," ",name)
 
 def text(n):
     if not n:return ""
@@ -78,7 +82,8 @@ def extract(raw,base):
     # Exact visible file extension only. ZIP names are not proof of contained files.
     data["gb"]=bool(match(r"\.gbc?(?![\w.])"," ".join(names)))
     data["gba"]=bool(match(r"\.gba(?![\w.])"," ".join(names)))
-    data["sizes"]=[float(m[1])*{"kb":1/1024,"mb":1,"gb":1024}[m[2].lower()] for n in names for m in [match(SIZE,n)] if m]
+    data["uploads"]=[(n,float(m[1])*{"kb":1/1024,"mb":1,"gb":1024}[m[2].lower()]) for n in names for m in [match(SIZE,n)] if m]
+    data["sizes"]=[size for _,size in data["uploads"]]
     data["content"]="\n".join(f'{e["section"]}: {e["text"]}' for e in evidence)
     return data
 
@@ -108,6 +113,15 @@ def rule(page):
     # One description paragraph naming GB/GBC together with hardware, a flash cart or a GB emulator.
     if not gba_title and any(match(GB,b) and match(HARDWARE,b) and not match(GBA,b) for b in description):
         return True,"Description says it runs on GB/GBC hardware or emulators"
+    if not gba_title and any(match(GB_EMU,b) for b in description):
+        return True,"Description names a GB/GBC emulator"
+    # A small download labeled as a ROM or for Game Boy, on a page that names the Game Boy,
+    # when no download is for the GBA or another system.
+    names=words(" ".join(page["files"]))
+    if (not gba_title and not match(GBA,names) and not match(OTHER_SYSTEM,names)
+            and match(GB," ".join([title,page["subtitle"],install,names,*description]))
+            and any(size<=ROM_UPLOAD_MB and (match(r"\brom\b",n) or match(GB,n)) for n,size in ((words(n),size) for n,size in page["uploads"]))):
+        return True,"Small ROM or Game Boy download"
     # Desktop builds this large are not a ROM, and nothing on the page offers one.
     if (platforms and platforms<=DESKTOP and page["sizes"] and min(page["sizes"])>LARGE_UPLOAD_MB
             and not match(GB," ".join([title,page["subtitle"],install]))
