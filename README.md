@@ -16,7 +16,7 @@ The bot commits the database to `main` after discovery and after each processed 
 ## Setup
 
 1. Add the repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD`. Create the app password in the Bluesky settings.
-2. Put previously posted itch URLs in `config/posted-archive.txt`, one per line, and run **Import historical Bluesky posts**. Check its summary, then set the repository variable `ARCHIVE_READY=true`.
+2. Set the repository variable `ARCHIVE_READY=true`. The bot checks that the database records a completed historical import (see below) before it posts.
 3. Run **Scan releases** in preview mode and read the job summary. A preview stores discovered games and classifications but never posts, and never receives the Bluesky credentials.
 4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to turn on the schedule.
 
@@ -29,7 +29,6 @@ Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY
 | `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). |
 | `config/overrides.json` | A JSON object mapping release URLs to `true` or `false`. An override replaces the classifier's verdict. Posted releases are never reposted. |
 | `config/prompt.md` | Instructions for the local model. |
-| `config/posted-archive.txt` | Previously posted URLs for the historical import. |
 | `CLASSIFIER_MODE` | `local` (default) sends unclear pages to the local model. `rules` decides only definitive pages and leaves the rest queued. |
 | `OLLAMA_MODEL` | The model to use. Defaults to `qwen2.5:7b-instruct-q4_K_M`. A different model also needs `OLLAMA_MODEL_DIGEST`. |
 | `BOOTSTRAP_DAYS` | Default 90. Applies only to the first read of each feed: older items are recorded as skipped and never posted. After that first read, every new URL is treated as new whatever its date, because itch dates a game from page creation and a page can stay private for months. |
@@ -87,7 +86,7 @@ References: [GitHub-hosted runners](https://docs.github.com/en/actions/reference
 
 ## Historical import
 
-The **Import historical Bluesky posts** workflow reads `config/posted-archive.txt` and every post record on the account's PDS: text URLs, link facets and external embeds, but not reposts or quote posts. It stores the combined set of URLs in the database so those games are never posted again. The import is read-only against Bluesky, needs no secrets, shares the scan's concurrency group, and can be rerun. A deleted post whose URL is missing from the archive file cannot be recovered.
+Before the bot went live, a one-time import recorded every game the account had already posted: the iOS Shortcut's URL archive plus the URLs found in the account's existing Bluesky posts. The database holds those 1,300 URLs as `archived` releases, which are never posted, and records the import in the `archive_backfill` table that publishing checks for. The import script and workflow are not kept in the repository; recover them from Git history to rebuild a database from scratch.
 
 ## Reviewing classifications
 

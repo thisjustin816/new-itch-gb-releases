@@ -42,10 +42,11 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(row["status"],"accepted")
         self.assertEqual(row["retries"],0)
         storage.posted(self.db,self.url,"at://did:plc:test/app.bsky.feed.post/key","cid")
-        storage.archive(self.db,[self.url])
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"posted")
     def test_archive_and_key(self):
-        storage.archive(self.db,[self.url+"?foo=1"])
+        with self.db:
+            self.db.execute("INSERT INTO releases(url,title,first_seen,last_seen,status) VALUES (?,?,0,0,'archived')",
+                            (storage.canonical(self.url+"?foo=1"),"Archived"))
         storage.discover(self.db,self.feed,[self.item],now=200)
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"archived")
         self.assertEqual(storage.record_key(self.url),storage.record_key(self.url+"/#fragment"))

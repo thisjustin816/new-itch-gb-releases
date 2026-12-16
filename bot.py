@@ -352,7 +352,6 @@ def main():
     if mode not in ("local","rules"): raise ValueError("Unknown classifier mode")
     errors=0
     if phase in ("all","discover"):
-        storage.archive(db,CONFIG.joinpath("posted-archive.txt").read_text().splitlines())
         errors+=scan(db)
         with db:
             for url,verdict in overrides.items():

@@ -170,17 +170,6 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
                    (etag,modified,now,feed))
     return count
 
-def archive(db, urls):
-    now = int(time.time())
-    with db:
-        for raw in urls:
-            if not raw.strip() or raw.lstrip().startswith("#"):
-                continue
-            url = canonical(raw)
-            db.execute("""INSERT INTO releases(url,title,first_seen,last_seen,status)
-                VALUES(?,?,?,?,'archived') ON CONFLICT(url) DO UPDATE SET status='archived'
-                WHERE releases.status NOT IN ('posted','archived')""",(url,url,now,now))
-
 def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=False,rom=False,evidence=None,prompt_hash=None):
     with db:
         if provider != "override":
