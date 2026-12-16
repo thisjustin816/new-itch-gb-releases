@@ -14,7 +14,7 @@ The bot reads untrusted itch.io feeds, pages and images, and holds two credentia
 | Duplicate posts | Each release has a deterministic record key. The bot checks for the record before creating it, and a failed check defers the post. Imported historical post URLs are never queued. |
 | Credential exposure | Bluesky secrets reach only the publishing step of a publishing run. The PDS endpoint from the session must be an `*.bsky.network` host. Errors are logged without request bodies or tokens. The test, review and credential-check jobs do not keep the checkout token (`persist-credentials: false`). |
 | Supply chain | Production workflows pin actions to full commit SHAs and install Python packages from the hash-pinned `requirements.txt`, generated from the ranges in `requirements.in`. The Ollama binary is checked against a SHA-256 digest and the model against a pinned digest prefix. |
-| Prompt injection | The local model gets page text only, with no tools or credentials. Its output must match a boolean-and-reason schema. See accepted risks. |
+| Prompt injection | The local model gets numbered page excerpts only, with no tools or credentials. Its output must be a boolean verdict plus up to four excerpt numbers from the input, and the recorded reason is built from those excerpts, so the model cannot add text of its own. See accepted risks. |
 
 ## Accepted risks
 

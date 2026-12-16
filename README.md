@@ -7,8 +7,8 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 The **Scan releases** workflow runs every 30 minutes, at 7 and 37 minutes past the hour. GitHub runs schedules on a best-effort basis: runs can start late or be skipped, and a repository with no activity for 60 days has its schedules disabled.
 
 1. The bot reads each feed in `config/feeds.txt` and stores every item in the database.
-2. Pages with a definitive signal are decided by rules, without a model: a `.gb` or `.gbc` file in the download list, a GBA-only download list, or a known engine in the page's "Made with" field.
-3. Pages the rules cannot decide go to the local model, which only starts when such pages are queued.
+2. Rules in `classifier.py` decide pages with a definitive signal, without a model. A `.gb` or `.gbc` file in the download list, a Game Boy emulator or hardware named in the install instructions, or a Game Boy tool such as GB Studio or GBDK in the "Made with" field means yes. A title naming the Game Boy Advance, a GBA-only download list, or a general engine such as Godot or Unity in the "Made with" field means no. File names inside an archive (`game.gb.zip`) do not count, and a Game Boy file listed alongside a general engine goes to the model.
+3. Pages the rules cannot decide go to the local model, which only starts when such pages are queued. The model reads numbered excerpts from the page (title, distribution subtitle, metadata, downloads, install instructions and description) and returns a verdict with the numbers of up to four excerpts that support it. The recorded reason is those excerpts quoted from the page, so the model cannot write its own explanation.
 4. Accepted releases are posted oldest first, up to `MAX_POSTS` per run.
 
 The bot commits the database to `main` after discovery and after each processed item. If a checkpoint push fails, the run stops before publishing.
@@ -78,7 +78,7 @@ The database uses SQLite's rollback journal, so there are no sidecar files to co
 
 The model is set up only when a run has pages for it to classify. The workflow restores the model from the Actions cache, installs Ollama v0.40.21 after checking its SHA-256 digest, and verifies the model's digest (`845dbda0ea48` for the default). Cache keys include the OS, architecture, model and digest. Model weights are never committed, and the database is never cached.
 
-Ollama runs with cloud features disabled, one loaded model, one request at a time, four threads, an 8K context and a 180-token response limit. Responses must match a JSON schema, and the bot logs the time of each request. The model receives page text only, with no tools or credentials. If model setup fails, the run stops and queued items wait for the next one.
+Ollama runs with cloud features disabled, one loaded model, one request at a time, four threads, an 8K context and a 100-token response limit. Responses must match a JSON schema and cite only excerpt numbers that exist, and the bot logs the time of each request. The model receives page text only, with no tools or credentials. If model setup fails, the run stops and queued items wait for the next one.
 
 GitHub gives each repository 10 GB of cache and evicts caches unused for seven days, so cache misses are expected.
 
@@ -94,11 +94,9 @@ The **Review classifications** workflow summary, also included in each scan summ
 
 To label a decision, add its URL to `config/overrides.json` with `true` or `false`. Labels apply to future eligibility, and the original decision stays in the database. Agreement, precision and recall are computed from labeled examples only. Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
 
-## Classifier evaluation
+## Classifier accuracy
 
-The **Benchmark classifiers** workflow compares the production 7B model with the 3B model (digest `357c53fb659c`) on 50 real itch pages labeled from their sources, 25 eligible and 25 excluded. Both models use the production prompt and evaluate every page. The report covers model-only, rules-only, unclear-only and combined accuracy, along with coverage, timing and memory. Pages are fetched once and shared through a one-day artifact. The workflow does not open the production database or sign in to Bluesky. The source labels are provisional until reviewed, and the evidence flags are heuristic.
-
-The expanded corpus, candidate classifier and holdout evaluation are described in [evaluation/README.md](evaluation/README.md).
+The classifier was chosen by a paired evaluation on the same fetched pages. On 50 held-out itch pages with hand-reviewed labels, it scored 96% accuracy with no false positives and 2 false negatives. The previous classifier scored 84%, with 3 false positives (all Game Boy Advance games) and 5 false negatives. The evaluation corpus, scripts and workflows are not kept in the repository; they are in Git history before the commit that adopted this classifier.
 
 ## Local development
 

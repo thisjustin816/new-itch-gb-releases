@@ -1,9 +1,0 @@
-# Expanded benchmark
-
-Target: 200 distinct real itch.io pages, 100 eligible and 100 excluded. Preserve original 50 as development cases, add 100 source-evidence development cases, reserve 50 author-disjoint holdout cases (25 each class).
-
-The corpus collector uses public itch browse pages (GBJam, GBA, mixed, Game Boy ROM, GBC, GB Studio), the imported URL archive as candidate seeds, and the real RSS feeds. Tags or previous posting alone do not assign a label. Explicit creator metadata/description/download evidence provides provisional labels. Conflicting and insufficient evidence is excluded from automatic labeling and saved for adjudication. Labels are not a substitute for independent human review. The same deterministic rules being evaluated are used only to prioritize ambiguous cases, not to define expected labels; some source-evidence criteria overlap the rules, so rules-only accuracy is not independent validation. The selection balances classes, prefers ambiguous examples, limits repeat authors, and keeps holdout authors disjoint from development. Actual category counts may differ from aspirational quotas. No missing cases are invented; insufficient candidates fail the corpus job.
-
-The expanded development run scores rules over all 150 and both models on the ambiguous subset, using identical page snapshots. This avoids spending CPU on pages already resolved by the production rules. The holdout is not used for inference or prompt tuning in this workflow. Before final selection, manually audit the labels and explanations, freeze the prompt and candidate model, then run an independent holdout evaluation. Raw snapshots are transient workflow artifacts; only manifest entries, brief evidence and hashes are committed.
-
-The workflow requires no paid services or Bluesky credentials and never accesses production SQLite. It is separate from the original 50-case workflow. 

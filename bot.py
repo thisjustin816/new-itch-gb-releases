@@ -5,7 +5,6 @@ import io
 import json
 import os
 import re
-import subprocess
 import time
 import warnings
 from datetime import datetime, timezone
@@ -18,6 +17,7 @@ import requests
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
 
+import classifier
 import storage
 from verify_credentials import EXPECTED_DID
 
@@ -166,7 +166,6 @@ def page_data(url):
             if len(cols)>=2:
                 meta[cols[0].get_text(" ",strip=True).rstrip(":").lower()]=cols[1].get_text(" ",strip=True)
     files=[n.get_text(" ",strip=True) for n in uploads]
-    desc=description.get_text("\n",strip=True) if description else ""
     panel_text=panel.get_text("\n",strip=True) if panel else ""
     image_candidates=[]
     for selector in ('meta[property="og:image"]','meta[name="twitter:image"]'):
@@ -177,27 +176,9 @@ def page_data(url):
     image=next((u for u in image_candidates if cdn(u)),None)
     # Only explicit itch metadata disclosure, not a mention in a game description.
     ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
-    gb=bool(re.search(r"\.gbc?\b"," ".join(files),re.I))
-    gba=bool(re.search(r"\.gba\b"," ".join(files),re.I))
-    content="More information:\n"+panel_text[:6000]+"\nDownloads:\n"+"\n".join(files)[:3000]+"\nDescription:\n"+desc[:12000]
-    return dict(meta=meta,gb=gb,gba=gba,content=content,image=image,ai=ai,files=files)
+    # The classifier adds the title, install notes, exact file flags and numbered evidence.
+    return classifier.extract(body,dict(meta=meta,image=image,ai=ai,files=files))
 
-def rules(page):
-    engine=page["meta"].get("made with","")
-    if re.search(r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b",engine,re.I):
-        return False,"Made with: "+engine
-    if page["gba"] and not page["gb"]:
-        return False,"GBA-only download listing"
-    if page["gb"]:
-        return True,"GB/GBC file in download listing"
-    if re.search(r"\b(?:GB Studio|GBDK|hUGEDriver)\b",engine,re.I):
-        # Explicit conflicting Advance target is left for the model.
-        if re.search(r"\b(?:GBA|Game Boy Advance)\b",page["content"],re.I):
-            return None
-        return True,"Made with: "+engine
-    return None
-
-from local_model import LocalModel
 
 def fit(text,n,bytes_limit=3000):
     result=[]
@@ -379,7 +360,7 @@ def main():
                 if url in overrides:
                     result,provider=(overrides[url],"Manual override"),"override"
                 else:
-                    result,provider=rules(page),"rules"
+                    result,provider=classifier.rule(page),"rules"
                 if result is None and model is not None:
                     result,provider=model.classify(page),model.identity
                 if result is None:
@@ -407,7 +388,7 @@ def main():
         output("needs_model",mode=="local" and model_needed())
         print("Discovery/rules errors",errors,flush=True)
     if phase in ("all","classify") and mode=="local" and model_needed():
-        model=LocalModel()
+        model=classifier.Classifier()
         try:
             model.ensure()
             output("model_ready",True)
