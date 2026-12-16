@@ -1,0 +1,17 @@
+# Temporary: checks whether this repository receives schedule events at all.
+# Delete once the scan schedule fires.
+name: Schedule probe
+
+on:
+  schedule:
+    - cron: '2-57/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "Schedule event received at $(date -u +%FT%TZ)"
