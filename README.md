@@ -4,7 +4,7 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 
 ## How a scan works
 
-The **Scan releases** workflow runs every 30 minutes, at 7 and 37 minutes past the hour. GitHub runs schedules on a best-effort basis: runs can start late or be skipped, and a repository with no activity for 60 days has its schedules disabled.
+The **Scan releases** workflow runs every 30 minutes, at 22 and 52 minutes past the hour. GitHub runs schedules on a best-effort basis: runs can start late or be skipped, and a repository with no activity for 60 days has its schedules disabled.
 
 1. The bot reads each feed in `config/feeds.txt` and stores every item in the database.
 2. Rules in `classifier.py` decide pages with a definitive signal, without a model. A `.gb` or `.gbc` file in the download list, a Game Boy emulator or hardware named in the install instructions, or a Game Boy tool such as GB Studio or GBDK in the "Made with" field means yes. A title naming the Game Boy Advance, a GBA-only download list, or a general engine such as Godot or Unity in the "Made with" field means no. File names inside an archive (`game.gb.zip`) do not count, and a Game Boy file listed alongside a general engine goes to the model.
