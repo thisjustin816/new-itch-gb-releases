@@ -4,7 +4,7 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 
 ## How a scan works
 
-The **Scan releases** workflow runs every hour, at 22 minutes past the hour. GitHub runs schedules on a best-effort basis: runs can start late or be skipped, and a repository with no activity for 60 days has its schedules disabled.
+The **Scan releases** workflow runs every hour. An external cron service (cron-job.org) starts each run by sending a `workflow_dispatch` request with `mode=publish` to the GitHub API, using a token limited to this repository's Actions permission. GitHub's own scheduler has not started a run for this repository, so the `schedule` trigger in `scan.yml` is kept only in case it starts working; the workflow's concurrency group queues overlapping runs.
 
 1. The bot reads each feed in `config/feeds.txt` and stores every item in the database.
 2. Rules in `classifier.py` decide pages with a definitive signal, without a model. A `.gb` or `.gbc` file in the download list, a browser build that loads a Game Boy emulator such as binjgb, a Game Boy emulator named in the install instructions or description, Game Boy hardware named in the install instructions, a download of 8 MB or less named as a ROM or for Game Boy (when no download is for the GBA or another console), a Game Boy tool such as GB Studio or GBDK in the "Made with" field, or a description paragraph that names the Game Boy together with original hardware, a flash cart or a Game Boy emulator means yes. A title naming the Game Boy Advance, a GBA-only download list, downloads named for the GBA on a page whose text never names the Game Boy itself, a general engine such as Godot or Unity in the "Made with" field, a browser-only release whose build loads no Game Boy emulator, or a release for Windows, macOS, Linux or Android only whose downloads are all over 16 MB and whose page never mentions a ROM, cartridge, emulator or hardware means no. File names inside an archive (`game.gb.zip`) do not count, and a Game Boy file listed alongside a general engine goes to the model. When "Made with" lists a general engine and a Game Boy tool together, the page is a no only if nothing else on it names the Game Boy; otherwise the remaining rules and then the model decide.
@@ -18,7 +18,7 @@ The bot commits the database to `main` after discovery and after each processed 
 1. Add the repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD`. Create the app password in the Bluesky settings.
 2. Set the repository variable `ARCHIVE_READY=true`. The bot checks that the database records a completed historical import (see below) before it posts.
 3. Run **Scan releases** in preview mode and read the job summary. A preview stores discovered games and classifications but never posts, and never receives the Bluesky credentials.
-4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to turn on the schedule.
+4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to let scheduled runs from GitHub's scheduler start the job. Runs started through the API do not need it.
 
 Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY=true`, a completed historical import recorded in the database, and credentials that sign in to the expected account. A manual run posts only when started in publish mode.
 
