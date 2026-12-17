@@ -5,7 +5,6 @@ import os
 import time
 from pathlib import Path
 
-import classifier
 import metrics
 import storage
 
@@ -78,8 +77,8 @@ def main():
                     "" if label is None else verdict(label),"" if label is None else "yes" if label==bool(row["verdict"]) else "no",
                     row["status"],row["prompt_hash"],row["content_hash"],row["decided_at"],"; ".join(audit_flags(row))]
             writer.writerow(["'"+v if isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")) else v for v in values])
-    report=["# Classification review","","True means eligible GB/GBC; False means excluded. Both require review. Open each source before labeling. The explanation is the model's claim, not independently verified evidence.",
-            "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false, **including agreements**. Use {\"verdict\": false, \"note\": \"why\"} to keep a reason. A false on a posted game deletes its Bluesky post on the next run; a true on a rejected or unknown game posts it. The original verdict remains in the audit history.",""]
+    report=["# Classification review","","True means eligible GB/GBC; False means excluded. Open the source before changing a decision. The explanation is the model's claim, not independently verified evidence.",
+            "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false. Only a wrong decision needs a change; a decision left alone stands. Use {\"verdict\": false, \"note\": \"why\"} to keep a reason. A false on a posted game deletes its Bluesky post on the next run; a true on a rejected or unknown game posts it. The original verdict remains in the audit history.",""]
     report+=[f"Skipped override entry: {md(p)}" for p in problems]
     flagged=[(r,audit_flags(r)) for r in latest.values() if r["release_url"] not in labels]
     flagged=sorted((x for x in flagged if x[1]),key=lambda x:(x[0]["status"]!="posted",-x[0]["id"]))
@@ -91,42 +90,25 @@ def main():
     report.append("")
     report+=corrections_section(db,labels,notes,latest)
     now=int(time.time())
-    feeds=metrics.feed_rates(db,labels,now)
+    feeds=metrics.feed_rows(db,labels,now)
     with (out/"feeds.csv").open("w",encoding="utf-8-sig",newline="") as f:
         writer=csv.writer(f)
-        writer.writerow(["feed","items_90d","decided","yes","hit_rate","labeled","pending"])
-        for r in feeds: writer.writerow([r["feed"],r["items"],r["decided"],r["yes"],"" if r["rate"] is None else f'{r["rate"]:.3f}',r["labeled"],r["pending"]])
-    report+=["## Feed hit rate, last 90 days","","Share of decided releases that are Game Boy games. Your labels count first, then deleted posts, then the classifier. Archived releases without a label and pending releases are left out. Lowest rate first.","",
-             "| Feed | Decided | Yes | Hit rate | Labeled | Pending |","|---|---|---|---|---|---|"]
-    report+=[f'| {md(r["feed"].rsplit("/",1)[-1])} | {r["decided"]} | {r["yes"]} | {"n/a" if r["rate"] is None else format(r["rate"],".0%")} | {r["labeled"]} | {r["pending"]} |' for r in feeds]
-    tags=metrics.tag_rates(db,labels,now)
-    report+=["","## Page tag hit rate, last 90 days","","Tags on at least 3 decided releases. A release counts toward every tag it carries.","","| Tag | Decided | Yes | Hit rate |","|---|---|---|---|"]
-    report+=[f'| {md(r["tag"])} | {r["decided"]} | {r["yes"]} | {r["rate"]:.0%} |' for r in tags[:25]]
-    prec=metrics.tag_precision(db,labels,classifier.STRICT_TAGS,classifier.TRUSTED_TAGS,now)
-    report+=["","## Tag trust, last 90 days","","Precision of classifier yeses you labeled, by page tag, with a 90% Wilson interval. A tag needs 10 labeled yeses before it is proposed. Proposals are advice: tiers change only by editing config/tag_trust.txt.","",
-             "| Tag | Tier | Labeled yeses | Correct | Interval | Proposal |","|---|---|---|---|---|---|"]
-    report+=[f'| {md(r["tag"])} | {r["tier"]} | {r["labeled"]} | {r["correct"]} | {r["low"]:.0%} to {r["high"]:.0%} | {r["proposal"]} |' for r in prec[:20]]
-    if not prec: report.append("| No labeled classifier yeses in the window | | | | | |")
-    report.append("")
+        writer.writerow(["feed","class","decided","yes","proof","corrections"])
+        for r in feeds: writer.writerow([r["feed"],r["cls"],r["decided"],r["yes"],r["proof"],r["corrections"]])
+    report+=["## Feeds, last 90 days","","Yes share is the share of decided releases that are Game Boy games after your changes, not accuracy: a decision you leave alone counts as correct. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware. Archived and pending releases are left out. Lowest yes share first.",""]
+    report+=metrics.feed_table(feeds)+[""]
     for name,group in (("Local model",[r for r in ordered if r["provider"]!="rules"]),("Deterministic rules",[r for r in ordered if r["provider"]=="rules"])):
-        reviewed=[r for r in group if r["release_url"] in labels]
-        tp=sum(bool(r["verdict"]) and labels[r["release_url"]] for r in reviewed)
-        tn=sum(not r["verdict"] and not labels[r["release_url"]] for r in reviewed)
-        fp=sum(bool(r["verdict"]) and not labels[r["release_url"]] for r in reviewed)
-        fn=sum(not r["verdict"] and labels[r["release_url"]] for r in reviewed)
-        accuracy=f"{(tp+tn)/len(reviewed):.1%}" if reviewed else "not measured"
-        precision=f"{tp/(tp+fp):.1%}" if tp+fp else "not measured"
-        recall=f"{tp/(tp+fn):.1%}" if tp+fn else "not measured"
-        report += ["## "+name,"",f"Latest observations: {len(group)}; reviewed: {len(reviewed)}; agreement: {accuracy}; precision: {precision}; recall: {recall}. False positives: {fp}; false negatives: {fn}.","",
+        changed=sum(r["release_url"] in labels and labels[r["release_url"]]!=bool(r["verdict"]) for r in group)
+        report += ["## "+name,"",f"Latest observations: {len(group)}; changed by hand: {changed}.","",
                    "| Game | Automated | Explanation | Extracted evidence | Human |","|---|---|---|---|---|"]
         for row in group[:60]:
             label=labels.get(row["release_url"])
-            answer="Unreviewed" if label is None else verdict(label)+(" (agrees)" if label==bool(row["verdict"]) else " (differs)")
+            answer="Unchanged" if label is None else verdict(label)+(" (same)" if label==bool(row["verdict"]) else " (changed)")
             report.append(f'| [{md(row["title"])}]({row["release_url"]}) | {verdict(row["verdict"])} | {md(row["reason"])} | {md(evidence_text(row["evidence"]))[:500]} | {answer} |')
         if len(group)>60: report.append("\nRemaining rows and full decision history are in the CSV artifact.")
         report.append("")
     pending=db.execute("SELECT count(*) FROM releases WHERE status='pending'").fetchone()[0]
-    report.append(f"Pending releases: {pending}. These are not included in accuracy calculations. Agreement figures apply only to human-labeled games, not the entire population.")
+    report.append(f"Pending releases: {pending}. They are not counted in any figure above.")
     text="\n".join(report)+"\n"
     (out/"review.md").write_text(text,encoding="utf-8")
     if os.getenv("GITHUB_STEP_SUMMARY"):

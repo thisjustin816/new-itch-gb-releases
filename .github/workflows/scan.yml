@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'state/**'
+      - 'README.md'
   schedule:
     - cron: '21 * * * *'
   workflow_dispatch:
@@ -133,6 +134,12 @@ jobs:
           BLUESKY_HANDLE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_HANDLE || '' }}
           BLUESKY_APP_PASSWORD: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
+      - name: Refresh README statistics
+        if: always() && steps.discover.outcome == 'success'
+        continue-on-error: true
+        env:
+          CHECKPOINT_GIT: 'true'
+        run: python stats.py
       - name: Generate classification review
         if: always() && steps.discover.outcome == 'success'
         run: python review_report.py
