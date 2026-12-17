@@ -8,7 +8,7 @@ import re
 import classifier
 from classifier import DESKTOP, ENGINE, GB, GBA, match
 
-VERSION = 1
+VERSION = 2
 SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Description): ")
 
 def tag_tier(tags):
@@ -34,7 +34,6 @@ def compute(page, source, cited=None):
         out = dict(
             version=VERSION, source=source,
             tag_tier=tag_tier(page["meta"].get("tags", "")),
-            subtitle_mentions_gb=bool(match(GB, page.get("subtitle", ""))),
             install_mentions_gb=bool(match(GB, " ".join(page.get("install", [])))),
             description_mentions_gb=any(match(GB, b) for b in description),
             description_mentions_gba=any(match(GBA, b) for b in description),
