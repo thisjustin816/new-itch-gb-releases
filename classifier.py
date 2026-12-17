@@ -8,6 +8,7 @@ GB_EMU=r"\b(?:SameBoy|Gambatte|binjgb|wasmboy|BGB)\b"
 GB_DEV=r"\b(?:GB Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
 GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
 GBA=r"\b(?:Game\s*Boy\s+Advance|GBA)\b"
+JAM_TAG=r"\bGBC?\s*-?\s*Jam\b|\bGame\s*Boy\s+(?:Colou?r\s+)?Jam\b"
 ENGINE=r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b"
 HARDWARE=r"\b(?:original|real|actual)\s+(?:Game\s*Boy\s+(?:Colou?r\s+)?)?hardware\b|\bflash\s*carts?\b|\bGame\s*Boy\s+(?:Colou?r\s+)?emulators?\b|\bGBC?\s+emulators?\b"
 ROM_TERMS=r"\brom\b|\.gbc?\b|flash\s*cart|cartridge|hardware|emulat"
@@ -144,6 +145,9 @@ def rule(page):
     # A browser-only release whose build loads no GB/GBC emulator. A failed build fetch is None, not False.
     if page.get("web_emulator") is False and platforms=={"html5"} and not page["files"]:
         return False,"Browser-only build without a GB/GBC emulator"
+    # Jam tags mark the Game Boy look as often as a Game Boy release, so the model alone cannot approve them.
+    if match(JAM_TAG,page["meta"].get("tags","")) and not gb_text:
+        return False,"Jam tag only, with no Game Boy evidence"
     # Deliberately leave patch, archive, and title-only GB cases for model review.
     return None
 
