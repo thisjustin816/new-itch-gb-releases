@@ -111,9 +111,14 @@ class TagTrustTests(unittest.TestCase):
         self.assertEqual(c.load_tag_trust("# note\nstrict GB Jam  # why\ntrusted gbdk\n"),({"gbjam"},{"gbdk"}))
         for bad in ("stict gbjam","strict","strict --"):
             with self.assertRaises(ValueError): c.load_tag_trust(bad)
-    def test_committed_list_starts_with_the_jam_tags_and_no_trusted_tags(self):
-        self.assertEqual(c.TRUSTED_TAGS,set())
+    def test_committed_list_has_the_four_jam_tags_strict_and_the_game_boy_tool_and_rom_tags_trusted(self):
         self.assertLessEqual({"gbjam","gbcjam","gameboyjam"},c.STRICT_TAGS)
+        self.assertLessEqual({"gameboyrom","gbstudio","gbdk","rgbds","zgb","gbc","gameboycolor"},c.TRUSTED_TAGS)
+        self.assertFalse(c.STRICT_TAGS&c.TRUSTED_TAGS)
+    def test_a_jam_page_with_a_trusted_tag_and_no_game_boy_text_goes_to_the_model(self):
+        self.assertTrue(c.strict_page("GBJam , Pixel Art"))
+        self.assertFalse(c.strict_page("GBJam , GBStudio"))
+        self.assertFalse(c.strict_page("GBJam , Game Boy ROM"))
 
 class WebBuildTests(unittest.TestCase):
     GAME='<h1 class="game_title">X</h1><div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/123/index.html&quot;&gt;"></div><div class="formatted_description"><p>Fun.</p></div><table class="game_info_panel_widget"><tr><td>Platforms</td><td>HTML5</td></tr></table>'
