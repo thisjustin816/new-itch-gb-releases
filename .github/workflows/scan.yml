@@ -135,6 +135,14 @@ jobs:
           BLUESKY_HANDLE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_HANDLE || '' }}
           BLUESKY_APP_PASSWORD: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
+      - name: Add decision markers to earlier observations
+        if: always() && steps.discover.outcome == 'success'
+        continue-on-error: true
+        env:
+          TIME_BUDGET_SECONDS: '600'
+          CHECKPOINT_GIT: 'true'
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
+        run: python backfill_markers.py
       - name: Refresh README statistics
         if: always() && steps.discover.outcome == 'success'
         continue-on-error: true

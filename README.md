@@ -153,7 +153,7 @@ Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (de
 
 ## Data and reliability
 
-The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 6. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
+The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 7. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
 
 - Each release has a record key derived from its URL. Before posting, the bot checks whether that record already exists, so a post that succeeded just before a crash is recorded rather than repeated. If the check itself fails, the post waits for a later run.
 - Conditional requests keep unchanged feeds cheap, and a `304 Not Modified` response is not an error. URLs are normalized, and items stay queued after they leave every feed.
@@ -162,6 +162,7 @@ The database uses SQLite's rollback journal, so there are no sidecar files to co
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
 - The statistics block in this file is the only part of the README the bot edits. A scan step rewrites it between the `stats:start` and `stats:end` markers at most once a day. The workflow ignores README changes, so that commit does not start another run.
 - `feed.xml` is rewritten after each scan when the list of valid games changes. The workflow ignores that file too.
+- Each classifier observation stores decision markers in its evidence: booleans and short labels such as `description_mentions_gba`, `apk_only`, `desktop_only`, `tag_tier` and, for model decisions, the page sections it cited. They hold no page text and never feed back into a decision. Observations from before markers existed are filled in by a scan step that reads each page again, up to `MAX_CLASSIFICATIONS` per run, so those markers describe the page as of that read (`source` is `refetch`). The step does nothing once every observation has markers.
 
 [docs/security.md](docs/security.md) covers the security controls, accepted risks and recommended repository settings. The repository is public, including the database, its classification reasons and its errors. Credentials, access tokens and full page HTML are never written to it.
 
