@@ -6,11 +6,11 @@ import storage
 
 NOW=1_800_000_000
 
-def add(db,name,status,verdict,published=None,title=None,ai=0,rom=0,listing="[Free]"):
+def add(db,name,status,verdict,published=None,title=None,ai=0,rom=0,listing="",excerpt="",image=None):
     url=f"https://a.itch.io/{name}"
     with db:
-        db.execute("INSERT INTO releases(url,title,first_seen,last_seen,published,ai_assisted,rom,listing,status) VALUES (?,?,?,?,?,?,?,?,?)",
-                   (url,title or name,NOW,NOW,published,ai,rom,listing,status))
+        db.execute("INSERT INTO releases(url,title,first_seen,last_seen,published,ai_assisted,rom,listing,status,excerpt,rss_image) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                   (url,title or name,NOW,NOW,published,ai,rom,listing,status,excerpt,image))
     if verdict is not None:
         storage.decision(db,url,verdict,"GB/GBC file in download listing" if verdict else "no","rules",ai=bool(ai),rom=bool(rom))
         with db: db.execute("UPDATE releases SET status=? WHERE url=?",(status,url))
@@ -56,11 +56,15 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(feed.build(rows),feed.build(list(rows)))
         root=ET.fromstring(feed.build(rows).encode())
         self.assertEqual(root.find("channel/lastBuildDate").text,root.find("channel/item/pubDate").text)
-    def test_notes_and_categories(self):
-        root=ET.fromstring(feed.build(self.rows(dict(ai=1,rom=1))).encode())
+    def test_item_mirrors_the_itch_entry_without_the_bot_s_labels(self):
+        root=ET.fromstring(feed.build(self.rows(dict(listing="[Free]",excerpt="A <b> game & more",image="https://img.itch.zone/a.png"))).encode())
         item=root.find("channel/item")
-        self.assertEqual(item.find("description").text,"[Free] | Game Boy ROM | AI-assisted")
-        self.assertEqual([c.text for c in item.findall("category")],["Game Boy ROM","AI-assisted"])
+        self.assertEqual(item.find("title").text,"g0 [Free]")
+        self.assertEqual(item.find("description").text,'<img src="https://img.itch.zone/a.png" />A &lt;b&gt; game &amp; more')
+        self.assertEqual(item.findall("category"),[])
+    def test_item_without_summary_or_image_has_no_description(self):
+        item=ET.fromstring(feed.build(self.rows(dict())).encode()).find("channel/item")
+        self.assertIsNone(item.find("description"))
     def test_empty_feed_is_valid(self):
         root=ET.fromstring(feed.build([]).encode())
         self.assertEqual(root.findall("channel/item"),[])

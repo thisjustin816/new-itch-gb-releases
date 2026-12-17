@@ -1,9 +1,13 @@
-"""Write feed.xml: every Game Boy game the bot judged valid, newest first, as an RSS 2.0 feed."""
+"""Write feed.xml: every Game Boy game the bot judged valid, newest first, as an RSS 2.0 feed.
+
+Each item carries what itch's own feed gave for the game (title with its price and genre tags, link, date,
+image and summary), not the bot's post text or classification."""
 import os
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import metrics
 import storage
@@ -20,9 +24,9 @@ def valid_games(db, verdicts, limit=LIMIT):
     for url, k in known.items():
         if not k["answer"]:
             continue
-        r = db.execute("SELECT title,listing,published,first_seen,rom FROM releases WHERE url=?", (url,)).fetchone()
-        rows.append(dict(url=url, title=r["title"], listing=r["listing"] or "",
-                         when=r["published"] or r["first_seen"], ai=k["ai"], rom=bool(r["rom"])))
+        r = db.execute("SELECT title,listing,published,first_seen,excerpt,rss_image FROM releases WHERE url=?", (url,)).fetchone()
+        rows.append(dict(url=url, title=" ".join(x for x in (r["title"], r["listing"]) if x),
+                         when=r["published"] or r["first_seen"], excerpt=r["excerpt"], image=r["rss_image"]))
     rows.sort(key=lambda x: (-x["when"], x["url"]))
     return rows[:limit]
 
@@ -44,12 +48,13 @@ def build(rows):
         ET.SubElement(item, "link").text = g["url"]
         ET.SubElement(item, "guid", isPermaLink="true").text = g["url"]
         ET.SubElement(item, "pubDate").text = date(g["when"])
-        notes = [g["listing"]] if g["listing"] else []
-        notes += (["Game Boy ROM"] if g["rom"] else []) + (["AI-assisted"] if g["ai"] else [])
-        ET.SubElement(item, "description").text = " | ".join(notes) or "Game Boy game"
-        for tag, on in (("Game Boy ROM", g["rom"]), ("AI-assisted", g["ai"])):
-            if on:
-                ET.SubElement(item, "category").text = tag
+        body = ""
+        if g["image"]:
+            body += '<img src="%s" />' % escape(g["image"], {'"': "&quot;"})
+        if g["excerpt"]:
+            body += escape(g["excerpt"])
+        if body:
+            ET.SubElement(item, "description").text = body
     ET.indent(rss)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(rss, encoding="unicode") + "\n"
 
