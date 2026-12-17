@@ -89,6 +89,13 @@ class SignalRuleTests(unittest.TestCase):
         for names in (["Crystal_CZ.bps"],["fix.ips","fix2.UPS"],["patch.xdelta"],["hack.ppf"]):
             page=self.page("Translation of a Game Boy game. Bring your own ROM.",platforms="HTML5",uploads=[(n,"530 kB") for n in names])
             self.assertEqual(c.rule(page),(False,"Patch only, needs the player's own ROM"),names)
+    def test_downloads_named_patch_are_patches(self):
+        for name in ("Patch_v4_fr_eng.zip","duck_duck_workboy_patch_1.0.0.zip","English Patch.7z","fixes-patches.zip"):
+            page=self.page("A Game Boy translation.",platforms="HTML5",uploads=[(name,"41 kB")])
+            self.assertEqual(c.rule(page),(False,"Patch only, needs the player's own ROM"),name)
+    def test_a_name_that_only_contains_patch_inside_a_word_is_not_a_patch(self):
+        page=self.page("A Game Boy game.",platforms="HTML5",uploads=[("Dispatcher.zip","5 MB")])
+        self.assertNotEqual(c.rule(page),(False,"Patch only, needs the player's own ROM"))
     def test_a_patch_beside_a_rom_or_other_download_is_not_patch_only(self):
         for uploads in ([("game.gb","64 kB"),("game.bps","10 kB")],[("game.bps","10 kB"),("Windows build.zip","5 MB")]):
             page=self.page("A Game Boy game.",platforms="HTML5",uploads=uploads)
