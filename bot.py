@@ -20,6 +20,7 @@ from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
 
 import classifier
+import markers
 import storage
 from verify_credentials import EXPECTED_DID
 
@@ -462,7 +463,8 @@ def main():
                     print("Queued for model",url,flush=True)
                 else:
                     verdict,reason=result
-                    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom},ensure_ascii=False)
+                    cited=[e["section"] for e in model.last_evidence] if provider not in ("rules","override") else None
+                    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom,"markers":markers.compute(page,"decision",cited)},ensure_ascii=False)
                     prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if provider not in ("rules","override") else None
                     digest=hashlib.sha256(page["content"].encode()).hexdigest()
                     if row["status"]=="archived":
