@@ -77,6 +77,25 @@ class SignalRuleTests(unittest.TestCase):
         self.assertEqual(c.rule(page),(False,"Downloads are named for the GBA only"))
         self.assertIsNone(c.rule(self.page("A visual novel.",platforms="HTML5",uploads=[("Game Boy edition.zip","2 MB"),("Game_GBA.zip","3 MB")])))
 
+class JamTagTests(unittest.TestCase):
+    def page(self,description,tags,uploads=("Game.zip","5 MB"),platforms="Windows"):
+        files=f'<div class="upload_name"><strong class="name">{uploads[0]}</strong> <span class="file_size"><span>{uploads[1]}</span></span></div>'
+        html=f'<h1 class="game_title">Example</h1><div class="upload_list_widget">{files}</div><div class="formatted_description"><p>{description}</p></div>'
+        return c.extract(html,dict(meta={"platforms":platforms,"tags":tags},files=[uploads[0]],gb=False,gba=False,content="",image=None,ai=False))
+    def test_jam_tag_without_game_boy_text_is_negative(self):
+        for tags in ("GBJam","4swords , GBJam , zelda","GB Jam","GBCJam","Game Boy Jam"):
+            self.assertEqual(c.rule(self.page("A platformer made for the jam.",tags)),(False,"Jam tag only, with no Game Boy evidence"),tags)
+    def test_jam_tag_with_game_boy_text_goes_to_model(self):
+        self.assertIsNone(c.rule(self.page("A platformer for the Game Boy, made for the jam.","GBJam")))
+    def test_gba_text_does_not_count_as_game_boy_text(self):
+        self.assertEqual(c.rule(self.page("A port of a Game Boy Advance classic.","GBJam"))[0],False)
+    def test_other_tags_are_not_affected(self):
+        self.assertIsNone(c.rule(self.page("A platformer.","Pixel Art , Platformer")))
+    def test_definite_rules_still_win_over_jam_tag(self):
+        page=self.page("A platformer.","GBJam",uploads=("game.gb","64 KB"))
+        page["gb"]=True
+        self.assertTrue(c.rule(page)[0])
+
 class WebBuildTests(unittest.TestCase):
     GAME='<h1 class="game_title">X</h1><div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/123/index.html&quot;&gt;"></div><div class="formatted_description"><p>Fun.</p></div><table class="game_info_panel_widget"><tr><td>Platforms</td><td>HTML5</td></tr></table>'
     def page(self,build=None,error=None):
