@@ -2,5 +2,6 @@
   "https://thebabyhippo.itch.io/triba-by-tnrp": {"verdict": false, "note": "Windows, Android and Linux Zelda recreation, no Game Boy build"},
   "https://newlow-games.itch.io/coinsnbonesdemo": {"verdict": false, "note": "Windows only, no Game Boy build"},
   "https://colortv.itch.io/sticktech-v1": {"verdict": true, "note": "Game Boy game that the model rejected"},
-  "https://monicapo.itch.io/konami-code-test-for-gameboy": {"verdict": false, "note": "GB Studio example project or plugin, not a game"}
+  "https://monicapo.itch.io/konami-code-test-for-gameboy": {"verdict": false, "note": "GB Studio example project or plugin, not a game"},
+  "https://bbbattle.itch.io/pokemon-crystal-esky": {"verdict": false, "note": "Translation patch that needs the player's own ROM, not a release"}
 }
