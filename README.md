@@ -13,7 +13,7 @@ As of 2026-12-17, over the last 90 days:
 - 2 decisions changed by hand.
 - Most productive feed: `tag-gameboy-rom`, with 28 games.
 
-Archived games from before the bot started are not counted, since the bot never classified them.
+Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
@@ -108,7 +108,7 @@ The **Review classifications** workflow summary, also included in each scan summ
 
 - **Needs a look** lists model decisions whose evidence is weak or contradictory, posted releases first. A model yes is flagged when the page has no `.gb` or `.gbc` download and no Game Boy ROM tag, so it rests on page text alone. A model no is flagged when the release carries the Game Boy ROM tag or lists a ROM file. Rule decisions and manual overrides are never flagged. A flag marks a decision worth reading, not a wrong one.
 - **Corrections** lists every override with its note and state (queued, delete pending, deleted, posted).
-- **Feeds** gives one row per feed over the last 90 days. Yes share is the share of decided releases that are Game Boy games after hand changes, and it is not accuracy, because a decision left alone counts as correct. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware, which is the strongest evidence a decision can have. A share on fewer than 10 releases shows as few, and archived and pending releases are left out. A low proof share marks a feed that mostly yields pages without Game Boy evidence.
+- **Feeds** gives one row per feed over the last 90 days. Yes share is the share of decided releases that are Game Boy games after hand changes, and it is not accuracy, because a decision left alone counts as correct. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware, which is the strongest evidence a decision can have. A share on fewer than 10 releases shows as few, and pending releases and archived releases the classifier has not looked at are left out. A low proof share marks a feed that mostly yields pages without Game Boy evidence.
 - The lists of rule and model decisions show the reasons and the page metadata and download evidence they relied on. The attached CSV has the full decision history, and `feeds.csv` repeats the feed table. Decisions recorded before metadata was captured show none.
 
 Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
@@ -163,7 +163,7 @@ The database uses SQLite's rollback journal, so there are no sidecar files to co
 
 ### Historical import
 
-Before the bot went live, a one-time import recorded every game the account had already posted: the iOS Shortcut's URL archive plus the URLs found in the account's existing Bluesky posts. The database holds those 1,300 URLs as `archived` releases, which are never posted, and records the import in the `archive_backfill` table that publishing checks for. The import script and workflow are not kept in the repository; recover them from Git history to rebuild a database from scratch. The bot never classified archived games, so the statistics above leave them out.
+Before the bot went live, a one-time import recorded every game the account had already posted: the iOS Shortcut's URL archive plus the URLs found in the account's existing Bluesky posts. The database holds those 1,300 URLs as `archived` releases, which are never posted, and records the import in the `archive_backfill` table that publishing checks for. The import script and workflow are not kept in the repository; recover them from Git history to rebuild a database from scratch. The bot never posts or changes them. When a feed lists one, the scan classifies it and records only the observation, so the statistics count it. Archived games that no feed lists stay unclassified and are left out.
 
 ## The classifier
 

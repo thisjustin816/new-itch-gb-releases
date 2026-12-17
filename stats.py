@@ -27,7 +27,7 @@ def render(db, verdicts, now):
         lines.append(f"- Most productive feed: `{best['tag']}`, with {best['yes']} games.")
     active=[r for r in rows if r["decided"]]
     idle=[f"`{r['tag']}`" for r in rows if not r["decided"]]
-    lines += ["", "Archived games from before the bot started are not counted, since the bot never classified them.", "",
+    lines += ["", "Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.", "",
               *metrics.feed_table(active), ""]
     if idle:
         lines += ["No decided games from " + ", ".join(idle) + ".", ""]

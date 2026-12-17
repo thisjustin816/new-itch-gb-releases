@@ -95,7 +95,7 @@ def main():
         writer=csv.writer(f)
         writer.writerow(["feed","class","decided","yes","proof","corrections"])
         for r in feeds: writer.writerow([r["feed"],r["cls"],r["decided"],r["yes"],r["proof"],r["corrections"]])
-    report+=["## Feeds, last 90 days","","Yes share is the share of decided releases that are Game Boy games after your changes, not accuracy: a decision you leave alone counts as correct. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware. Archived and pending releases are left out. Lowest yes share first.",""]
+    report+=["## Feeds, last 90 days","","Yes share is the share of decided releases that are Game Boy games after your changes, not accuracy: a decision you leave alone counts as correct. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware. Pending releases and archived releases the classifier has not looked at are left out. Lowest yes share first.",""]
     report+=metrics.feed_table(feeds)+[""]
     for name,group in (("Local model",[r for r in ordered if r["provider"]!="rules"]),("Deterministic rules",[r for r in ordered if r["provider"]=="rules"])):
         changed=sum(r["release_url"] in labels and labels[r["release_url"]]!=bool(r["verdict"]) for r in group)
