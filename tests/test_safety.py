@@ -379,7 +379,7 @@ class DatabaseTests(unittest.TestCase):
         statuses=raw.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
         raw.close()
         db=storage.connect(self.path)
-        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],5)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],6)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE etag IS NOT NULL OR modified IS NOT NULL").fetchone()[0],0)
         titles=[r[0] for r in db.execute("SELECT title FROM releases WHERE status NOT IN ('posted','archived')")]

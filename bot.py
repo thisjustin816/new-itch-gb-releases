@@ -198,6 +198,13 @@ def web_build(raw):
         return None
     return classifier.web_emulator(body.decode("utf-8","replace"))
 
+def parse_itch_date(text):
+    # itch shows the exact time in the title of the info panel's <abbr>, such as "01 December 2026 @ 15:27 UTC".
+    try:
+        return calendar.timegm(datetime.strptime((text or "").strip(),"%d %B %Y @ %H:%M UTC").timetuple())
+    except ValueError:
+        return None
+
 def page_data(url):
     _,_,body=get(storage.canonical(url),5_000_000)
     soup=BeautifulSoup(body,"html.parser")
@@ -208,11 +215,15 @@ def page_data(url):
     if not description and not panel and not uploads:
         raise RuntimeError("Game metadata missing; will retry")
     meta={}
+    published_at=None
     if panel:
         for row in panel.select("tr"):
             cols=row.find_all(["td","th"],recursive=False)
             if len(cols)>=2:
-                meta[cols[0].get_text(" ",strip=True).rstrip(":").lower()]=cols[1].get_text(" ",strip=True)
+                label=cols[0].get_text(" ",strip=True).rstrip(":").lower()
+                meta[label]=cols[1].get_text(" ",strip=True)
+                if label=="published":
+                    published_at=parse_itch_date((cols[1].find("abbr") or {}).get("title"))
     files=[n.get_text(" ",strip=True) for n in uploads]
     panel_text=panel.get_text("\n",strip=True) if panel else ""
     image_candidates=[]
@@ -225,7 +236,7 @@ def page_data(url):
     # Only explicit itch metadata disclosure, not a mention in a game description.
     ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
     # The classifier adds the title, install notes, exact file flags and numbered evidence.
-    return classifier.extract(body,dict(meta=meta,image=image,ai=ai,files=files,web_emulator=web_build(body)))
+    return classifier.extract(body,dict(meta=meta,image=image,ai=ai,files=files,web_emulator=web_build(body),published_at=published_at))
 
 
 def fit(text,n,bytes_limit=3000):
@@ -321,13 +332,26 @@ class Bluesky:
                         and not p.password and p.port in (None,443) and p.path in ("","/") and not p.query and not p.fragment):
                     self.base="https://"+p.hostname
                 break
-    def find(self,url):
+    def get_record(self,rkey):
         r=self.http.get(self.base+"/xrpc/com.atproto.repo.getRecord",
-            params={"repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(url)},timeout=30,allow_redirects=False)
+            params={"repo":self.did,"collection":COLLECTION,"rkey":rkey},timeout=30,allow_redirects=False)
         if r.status_code in (400,404) and r.json().get("error")=="RecordNotFound":
             return None
         check(r)
         return r.json()
+    def find(self,url):
+        return self.get_record(storage.record_key(url))
+    def delete(self,uri):
+        """Remove one of this account's posts; returns "deleted" or "already_gone"."""
+        m=re.fullmatch(r"at://([^/]+)/([^/]+)/([A-Za-z0-9._~:-]{1,512})",uri)
+        if not m or m[1]!=self.did or m[2]!=COLLECTION:
+            raise ValueError("Refusing to delete a record that is not a post by this account")
+        if self.get_record(m[3]) is None:
+            return "already_gone"
+        r=self.http.post(self.base+"/xrpc/com.atproto.repo.deleteRecord",
+            json={"repo":self.did,"collection":COLLECTION,"rkey":m[3]},timeout=30,allow_redirects=False)
+        check(r)
+        return "deleted"
     def publish(self,row):
         existing=self.find(row["url"])
         if existing: return existing
@@ -373,10 +397,9 @@ def main():
         raise RuntimeError("Publishing is locked until the historical post import has completed")
     push=flag("CHECKPOINT_GIT")
     def save(): storage.checkpoint(db,DB,push)
-    overrides=json.loads(CONFIG.joinpath("overrides.json").read_text())
-    if not isinstance(overrides,dict) or any(type(x) is not bool for x in overrides.values()):
-        raise ValueError("Overrides must map URLs to booleans")
-    overrides={storage.canonical(u):v for u,v in overrides.items()}
+    overrides,notes,problems=storage.load_overrides(CONFIG.joinpath("overrides.json").read_text())
+    for problem in problems: print("Override problem:",problem,flush=True)
+    max_deletes=env_limit("MAX_DELETES",3,10)
     mode=os.getenv("CLASSIFIER_MODE","local")
     if mode not in ("local","rules"): raise ValueError("Unknown classifier mode")
     errors=0
@@ -387,9 +410,14 @@ def main():
                 row=db.execute("SELECT r.status,d.provider,d.verdict FROM releases r LEFT JOIN decisions d ON r.url=d.release_url WHERE r.url=?",(url,)).fetchone()
                 if row and row["status"] not in ("posted","archived") and (row["provider"]!="override" or row["verdict"]!=int(verdict)):
                     db.execute("UPDATE releases SET status='pending',needs_model=0,next_retry=0,retries=0 WHERE url=?",(url,))
-            for row in db.execute("SELECT release_url FROM decisions WHERE provider='override'").fetchall():
+            for row in db.execute("""SELECT release_url FROM decisions WHERE provider='override'
+                    AND release_url NOT IN (SELECT release_url FROM deleted_posts)""").fetchall():
                 if row[0] not in overrides:
                     db.execute("UPDATE releases SET status='pending',needs_model=0,next_retry=0,retries=0 WHERE url=? AND status IN ('accepted','rejected')",(row[0],))
+        # A game the owner marked true that no feed has listed yet joins the queue; its page supplies the title and date.
+        for url,verdict in overrides.items():
+            if verdict and storage.add_requested(db,url):
+                print("Queued from overrides",url,flush=True)
         save()
     def process(model=None):
         nonlocal errors
@@ -404,6 +432,10 @@ def main():
                 break
             try:
                 page=page_data(url)
+                if row["title"]==url or row["published"] is None:
+                    with db:
+                        db.execute("UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,published=COALESCE(published,?) WHERE url=?",
+                                   (page["title"],page["title"],page.get("published_at"),url))
                 rom=page["gb"] or bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
                 if url in overrides:
                     result,provider=(overrides[url],"Manual override"),"override"
@@ -446,11 +478,44 @@ def main():
         print("Classification errors",errors,flush=True)
     if phase not in ("all","publish"):
         return 0
-    rows=db.execute("SELECT * FROM releases WHERE status='accepted' AND next_retry<=? ORDER BY COALESCE(published,first_seen),url LIMIT ?",
-                    (int(time.time()),max_posts)).fetchall()
-    bsky=Bluesky() if rows and not preview else None
+    # A game whose post was deleted stays unposted unless the owner now marks it true.
+    reposts=[u for u,v in overrides.items() if v]
+    rows=db.execute("""SELECT * FROM releases WHERE status='accepted' AND next_retry<=?
+        AND (url NOT IN (SELECT release_url FROM deleted_posts) OR url IN (%s))
+        ORDER BY COALESCE(published,first_seen),url LIMIT ?"""%",".join("?"*len(reposts)),
+        (int(time.time()),*reposts,max_posts)).fetchall()
+    due=storage.pending_deletions(db,overrides)
+    todo=due[:max_deletes]
+    bsky=Bluesky() if (rows or todo) and not preview else None
     summary=[]
+    corrections=[]
     deadline=time.monotonic()+seconds
+    limited=False
+    for url,uri in todo:
+        if time.monotonic()>deadline:
+            print("Time budget reached; remaining deletions stay queued",flush=True)
+            break
+        note=notes.get(url)
+        try:
+            if preview:
+                corrections.append("Would delete "+uri+" for "+url+(" ("+note+")" if note else ""))
+            else:
+                outcome=bsky.delete(uri)
+                storage.record_deletion(db,url,uri,outcome)
+                corrections.append(("Deleted " if outcome=="deleted" else "Already gone: ")+uri+" for "+url+(" ("+note+")" if note else ""))
+        except Exception as e:
+            if not preview: storage.fail(db,url,"delete",str(e))
+            errors+=1
+            print("Delete deferred",url,str(e)[:300],flush=True)
+            if isinstance(e,RateLimited):
+                limited=True
+                save()
+                break
+        save()
+    if len(due)>len(todo):
+        corrections.append(str(len(due)-len(todo))+" more deletions are waiting for the next run (MAX_DELETES is "+str(max_deletes)+")")
+    corrections+=["Skipped override entry: "+x for x in problems]
+    if limited: rows=[]
     for row in rows:
         if time.monotonic()>deadline:
             print("Time budget reached; remaining posts stay queued",flush=True)
@@ -479,6 +544,7 @@ def main():
         save()
     counts=db.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
     report="## Release bot\n\n"+("Preview only" if preview else "Live publishing")+"\n\n"+"\n".join("- "+x[0]+": "+str(x[1]) for x in counts)+"\n- Errors/deferred: "+str(errors)+"\n\n"
+    if corrections: report+="### Corrections\n\n"+"\n".join("- "+c for c in corrections)+"\n\n"
     report+="\n\n".join("\n".join("    "+line for line in s.splitlines()) for s in summary)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write(report+"\n")

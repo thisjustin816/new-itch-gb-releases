@@ -2,8 +2,10 @@
 import csv
 import json
 import os
+import time
 from pathlib import Path
 
+import metrics
 import storage
 
 ROOT=Path(__file__).resolve().parent
@@ -39,10 +41,26 @@ def audit_flags(row):
         flags.append("Model no, but the release carries the Game Boy ROM tag or lists a ROM file")
     return flags
 
+def corrections_section(db,labels,notes,latest):
+    """Every override with its note and what the bot has done about it."""
+    rows=["## Corrections","",f"Overrides in config/overrides.json: {len(labels)}.","","| Game | Override | Note | State |","|---|---|---|---|"]
+    for url,label in sorted(labels.items()):
+        r=db.execute("SELECT title,status FROM releases WHERE url=?",(url,)).fetchone()
+        gone=db.execute("SELECT outcome FROM deleted_posts WHERE release_url=?",(url,)).fetchall()
+        if r is None: state="Queued, not yet fetched" if label else "Not in the database"
+        elif not label and gone: state="Post deleted" if any(g[0]=="deleted" for g in gone) else "Post already gone"
+        elif not label and storage.post_uris(db,url): state="Delete pending"
+        elif not label: state="Excluded"
+        elif r["status"]=="posted": state="Posted"
+        else: state="Will post" if r["status"]!="pending" else "Waiting for a decision"
+        o=latest.get(url)
+        agrees="" if o is None else ", agrees with the classifier" if label==bool(o["verdict"]) else ", differs from the classifier"
+        rows.append(f'| [{md(r["title"] if r else url)}]({url}) | {verdict(label)} | {md(notes.get(url,""))} | {state}{agrees} |')
+    return rows+[""]
+
 def main():
     db=storage.connect(ROOT/"state/releases.sqlite3")
-    labels=json.loads((ROOT/"config/overrides.json").read_text())
-    labels={storage.canonical(k):v for k,v in labels.items() if type(v) is bool}
+    labels,notes,problems=storage.load_overrides((ROOT/"config/overrides.json").read_text())
     rows=db.execute("""SELECT o.*,r.title,r.status FROM classification_observations o
       JOIN releases r ON r.url=o.release_url ORDER BY o.id DESC""").fetchall()
     latest={}
@@ -60,7 +78,8 @@ def main():
                     row["status"],row["prompt_hash"],row["content_hash"],row["decided_at"],"; ".join(audit_flags(row))]
             writer.writerow(["'"+v if isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")) else v for v in values])
     report=["# Classification review","","True means eligible GB/GBC; False means excluded. Both require review. Open each source before labeling. The explanation is the model's claim, not independently verified evidence.",
-            "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false, **including agreements**. This also controls future posting. The original verdict remains in the audit history.",""]
+            "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false, **including agreements**. Use {\"verdict\": false, \"note\": \"why\"} to keep a reason. A false on a posted game deletes its Bluesky post on the next run; a true on a rejected or unknown game posts it. The original verdict remains in the audit history.",""]
+    report+=[f"Skipped override entry: {md(p)}" for p in problems]
     flagged=[(r,audit_flags(r)) for r in latest.values() if r["release_url"] not in labels]
     flagged=sorted((x for x in flagged if x[1]),key=lambda x:(x[0]["status"]!="posted",-x[0]["id"]))
     report += ["## Needs a look","",f"{len(flagged)} unreviewed model decisions rest on weak or contradictory evidence. Posted releases come first. Open each page, then record the answer in overrides.json.",""]
@@ -68,6 +87,20 @@ def main():
         report += ["| Game | Status | Automated | Why flagged |","|---|---|---|---|"]
         report += [f'| [{md(r["title"])}]({r["release_url"]}) | {md(r["status"])} | {verdict(r["verdict"])} | {md("; ".join(f))} |' for r,f in flagged[:30]]
         if len(flagged)>30: report.append("\nRemaining rows are in the CSV artifact, column audit_flags.")
+    report.append("")
+    report+=corrections_section(db,labels,notes,latest)
+    now=int(time.time())
+    feeds=metrics.feed_rates(db,labels,now)
+    with (out/"feeds.csv").open("w",encoding="utf-8-sig",newline="") as f:
+        writer=csv.writer(f)
+        writer.writerow(["feed","items_90d","decided","yes","hit_rate","labeled","pending"])
+        for r in feeds: writer.writerow([r["feed"],r["items"],r["decided"],r["yes"],"" if r["rate"] is None else f'{r["rate"]:.3f}',r["labeled"],r["pending"]])
+    report+=["## Feed hit rate, last 90 days","","Share of decided releases that are Game Boy games. Your labels count first, then deleted posts, then the classifier. Archived releases without a label and pending releases are left out. Lowest rate first.","",
+             "| Feed | Decided | Yes | Hit rate | Labeled | Pending |","|---|---|---|---|---|---|"]
+    report+=[f'| {md(r["feed"].rsplit("/",1)[-1])} | {r["decided"]} | {r["yes"]} | {"n/a" if r["rate"] is None else format(r["rate"],".0%")} | {r["labeled"]} | {r["pending"]} |' for r in feeds]
+    tags=metrics.tag_rates(db,labels,now)
+    report+=["","## Page tag hit rate, last 90 days","","Tags on at least 3 decided releases. A release counts toward every tag it carries.","","| Tag | Decided | Yes | Hit rate |","|---|---|---|---|"]
+    report+=[f'| {md(r["tag"])} | {r["decided"]} | {r["yes"]} | {r["rate"]:.0%} |' for r in tags[:25]]
     report.append("")
     for name,group in (("Local model",[r for r in ordered if r["provider"]!="rules"]),("Deterministic rules",[r for r in ordered if r["provider"]=="rules"])):
         reviewed=[r for r in group if r["release_url"] in labels]

@@ -1,5 +1,6 @@
 """Durable SQLite queue; no external storage service."""
 import hashlib
+import json
 import re
 import sqlite3
 import subprocess
@@ -41,7 +42,7 @@ def connect(path):
         db.close()
         raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 5:
+    if version > 6:
         db.close()
         raise RuntimeError("Database schema newer than application")
     if version == 0:
@@ -128,6 +129,13 @@ def connect(path):
         ALTER TABLE releases ADD COLUMN listing TEXT NOT NULL DEFAULT '';
         UPDATE feeds SET etag=NULL,modified=NULL;
         PRAGMA user_version=5;
+        COMMIT;""")
+    if version < 6:
+        db.executescript("""BEGIN;
+        CREATE TABLE IF NOT EXISTS deleted_posts (
+            uri TEXT PRIMARY KEY, release_url TEXT NOT NULL REFERENCES releases(url),
+            deleted_at INTEGER NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN ('deleted','already_gone')));
+        PRAGMA user_version=6;
         COMMIT;""")
     return db
 
@@ -218,3 +226,92 @@ def checkpoint(db,path,push=False):
         raise RuntimeError("git diff failed")
     subprocess.run(["git","commit","-m","Checkpoint release database"],check=True)
     subprocess.run(["git","push","origin","HEAD:main"],check=True)
+
+
+NOTE_LIMIT = 200
+
+class _Pairs(list):
+    """JSON object as an ordered list of pairs, so duplicate keys stay visible."""
+
+def load_overrides(text):
+    """Parse config/overrides.json into (verdicts, notes, problems).
+
+    A value is true, false, or {"verdict": bool, "note": str}. Bad entries are skipped and described
+    in problems so one typo cannot stop a scan; text that is not a JSON object raises.
+    """
+    pairs = json.loads(text, object_pairs_hook=_Pairs)
+    if not isinstance(pairs, _Pairs):
+        raise ValueError("Overrides must be a JSON object")
+    verdicts, notes, problems, conflicts = {}, {}, [], set()
+    for key, value in pairs:
+        try:
+            url = canonical(key)
+        except ValueError:
+            problems.append("Skipped an entry with an invalid game URL: " + str(key)[:120])
+            continue
+        note = ""
+        if isinstance(value, _Pairs):
+            fields = dict(value)
+            if set(fields) - {"verdict", "note"} or type(fields.get("verdict")) is not bool:
+                problems.append("Skipped " + url + ": use true, false, or {\"verdict\": true or false, \"note\": text}")
+                continue
+            note = fields.get("note", "")
+            if not isinstance(note, str) or len(note) > NOTE_LIMIT:
+                problems.append("Skipped " + url + ": the note must be text of at most " + str(NOTE_LIMIT) + " characters")
+                continue
+            value = fields["verdict"]
+        if type(value) is not bool:
+            problems.append("Skipped " + url + ": the value must be true, false, or an object with a verdict")
+            continue
+        if url in verdicts and verdicts[url] != value:
+            conflicts.add(url)
+        verdicts.setdefault(url, value)
+        notes.setdefault(url, note)
+    for url in sorted(conflicts):
+        del verdicts[url], notes[url]
+        problems.append("Skipped " + url + ": it is listed twice with different verdicts")
+    return verdicts, notes, problems
+
+def add_requested(db, url, now=None):
+    """Queue a game the owner marked true that no feed has shown; the page fills in its title and date."""
+    now = int(time.time()) if now is None else now
+    with db:
+        cur = db.execute("INSERT OR IGNORE INTO releases(url,title,first_seen,last_seen) VALUES (?,?,?,?)",
+                         (url, url, now, now))
+    return bool(cur.rowcount)
+
+def _has_table(db, name):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
+
+def post_uris(db, url):
+    """Every Bluesky post recorded for a game, by this bot or by the earlier archive import."""
+    uris = [r[0] for r in db.execute("SELECT uri FROM posts WHERE release_url=?", (url,))]
+    if _has_table(db, "historical_posts"):
+        uris += [r[0] for r in db.execute("SELECT uri FROM historical_posts WHERE release_url=? ORDER BY uri", (url,))]
+    return list(dict.fromkeys(uris))
+
+def pending_deletions(db, verdicts, now=None):
+    """(game, uri) pairs for posted or archived games marked false whose posts still exist."""
+    now = int(time.time()) if now is None else now
+    out = []
+    for url, verdict in verdicts.items():
+        if verdict:
+            continue
+        row = db.execute("SELECT status,next_retry FROM releases WHERE url=?", (url,)).fetchone()
+        if not row or row["status"] not in ("posted", "archived") or row["next_retry"] > now:
+            continue
+        done = {r[0] for r in db.execute("SELECT uri FROM deleted_posts WHERE release_url=?", (url,))}
+        out += [(url, uri) for uri in post_uris(db, url) if uri not in done]
+    return out
+
+def record_deletion(db, url, uri, outcome, now=None):
+    """Log one removed post; once every post of the game is gone, record the override decision."""
+    now = int(time.time()) if now is None else now
+    with db:
+        db.execute("INSERT OR REPLACE INTO deleted_posts VALUES (?,?,?,?)", (uri, url, now, outcome))
+        done = {r[0] for r in db.execute("SELECT uri FROM deleted_posts WHERE release_url=?", (url,))}
+        if all(u in done for u in post_uris(db, url)):
+            status = db.execute("SELECT status FROM releases WHERE url=?", (url,)).fetchone()[0]
+            decision(db, url, False, "Manual override: post deleted", "override")
+            if status == "archived":
+                db.execute("UPDATE releases SET status='archived' WHERE url=?", (url,))

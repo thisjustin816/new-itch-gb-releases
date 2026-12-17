@@ -52,7 +52,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT status FROM releases").fetchone()[0],"archived")
         self.assertEqual(storage.record_key(self.url),storage.record_key(self.url+"/#fragment"))
     def test_schema_and_ambiguous_queue(self):
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],5)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0],6)
         storage.discover(self.db,self.feed,[self.item],now=200)
         with self.db:
             self.db.execute("UPDATE releases SET needs_model=1")
