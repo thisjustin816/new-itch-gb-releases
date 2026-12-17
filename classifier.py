@@ -9,6 +9,7 @@ GB_EMU=r"\b(?:SameBoy|Gambatte|binjgb|wasmboy|BGB)\b"
 GB_DEV=r"\b(?:GB[\s._-]?Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
 # "Made with GB Studio" in the description. A bare mention is not enough: developers also write about starting in GB Studio and moving on.
 MADE_WITH_GB_DEV=r"\b(?:made|built|created|developed|coded|programmed|designed|written|produced|powered)\s+(?:entirely\s+|completely\s+|solely\s+|fully\s+)?(?:with|in|using|on)\s+(?:the\s+)?(?:GB[\s._-]?Studio|GBDK(?:-2020)?)\b"
+PATCH_NAME=r"\bpatch(?:es)?\b"
 PATCH_FILE=r"\.(?:bps|ips|ups|xdelta|ppf)(?![\w.])"
 MOVED_ON=r"\b(?:not|never|n't|no longer|originally|initially|started|begun|began|prototyp\w*|before|then|switched|moved|migrat\w*|ported|rewrote|rewritten|remak\w*)\b"
 GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
@@ -128,7 +129,7 @@ def rule(page):
     if gba_title and not page["gb"] and not match(GB,install):
         return False,"Title explicitly identifies Game Boy Advance edition"
     # A patch needs the player's own ROM, so a page whose downloads are all patches releases no game. A browser build that runs an emulator means the page offers something playable.
-    if page["files"] and all(match(PATCH_FILE,f) for f in page["files"]) and not page.get("web_emulator"):
+    if page["files"] and all(match(PATCH_FILE,f) or match(PATCH_NAME,words(f)) for f in page["files"]) and not page.get("web_emulator"):
         return False,"Patch only, needs the player's own ROM"
     names=words(" ".join(page["files"]))
     gb_prose=match(GB," ".join([title,page["subtitle"],install,*description]))
