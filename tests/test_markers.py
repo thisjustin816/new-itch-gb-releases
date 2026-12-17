@@ -29,6 +29,16 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual((m["description_mentions_gb"],m["description_mentions_gba"],m["description_names_engine"]),(False,True,True))
         self.assertEqual((m["apk_only"],m["desktop_only"],m["web_emulator"]),(False,True,None))
         self.assertNotIn("cited_sections",m)
+    def test_made_with_markers_separate_a_clean_statement_from_a_qualified_one(self):
+        def of(text,made=""):
+            return markers.compute(page(meta={"platforms":"HTML5","tags":"","made with":made},evidence=[dict(id=1,section="Description",text=text)]),"decision")
+        clean=of("Made in GBstudio.")
+        self.assertEqual((clean["made_with_phrase"],clean["made_with_phrase_qualified"]),(True,False))
+        for text in ("Made with GB Studio and Godot.","I started in GB Studio, then moved on. Made with GB Studio."):
+            m=of(text); self.assertEqual((m["made_with_phrase"],m["made_with_phrase_qualified"]),(True,True),text)
+        mention=of("Check out my other GB Studio games.")
+        self.assertEqual((mention["made_with_phrase"],mention["made_with_phrase_qualified"]),(False,False))
+        self.assertEqual([of("x",v)["made_with_field"] for v in ("GB Studio","Godot","Godot , GB Studio","Aseprite")],["gb_tool","engine","mixed",None])
     def test_tag_tier_follows_the_tier_file(self):
         self.assertEqual(markers.tag_tier("GB Studio, gbjam"),"trusted")
         self.assertEqual(markers.tag_tier("gbjam"),"strict")

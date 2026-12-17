@@ -6,9 +6,9 @@ import json
 import re
 
 import classifier
-from classifier import DESKTOP, ENGINE, GB, GB_DEV, GBA, match
+from classifier import DESKTOP, ENGINE, GB, GB_DEV, GBA, MADE_WITH_GB_DEV, MOVED_ON, match
 
-VERSION = 3
+VERSION = 4
 SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Description): ")
 
 def tag_tier(tags):
@@ -17,6 +17,11 @@ def tag_tier(tags):
     if keys & classifier.TRUSTED_TAGS:
         return "trusted"
     return "strict" if keys & classifier.STRICT_TAGS else "neutral"
+
+def made_with_field(value):
+    """gb_tool, engine, mixed or None for the page's "Made with" field."""
+    tool, engine = bool(match(GB_DEV, value)), bool(match(ENGINE, value))
+    return "mixed" if tool and engine else "gb_tool" if tool else "engine" if engine else None
 
 def cited_sections(reason):
     """Page sections quoted in a model decision's reason, in a stable order."""
@@ -38,6 +43,10 @@ def compute(page, source, cited=None):
             description_mentions_gb=any(match(GB, b) or match(GB_DEV, b) for b in description),
             description_mentions_gba=any(match(GBA, b) for b in description),
             description_names_engine=any(match(ENGINE, b) for b in description),
+            made_with_field=made_with_field(page["meta"].get("made with", "")),
+            made_with_phrase=any(match(MADE_WITH_GB_DEV, b) for b in description),
+            # A "made with" paragraph that also names another engine or a change of tools; the rule leaves these to the model.
+            made_with_phrase_qualified=any(match(MADE_WITH_GB_DEV, b) and (match(ENGINE, b) or match(MOVED_ON, b)) for b in description),
             web_emulator=page.get("web_emulator"),
             apk_only=bool(files) and all(re.search(r"\.apk(?![\w.])", f, re.I) for f in files),
             # The classifier's desktop set, which includes Android.
