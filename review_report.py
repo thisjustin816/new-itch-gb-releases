@@ -37,6 +37,9 @@ def audit_flags(row):
     if row["verdict"] and not value.get("gb_extension_detected") and not value.get("rom_feed_or_file"):
         flags.append("Model yes with no .gb or .gbc file and no Game Boy ROM tag; rests on page text alone"
                      +(", and a .gba file is listed" if value.get("gba_extension_detected") else ""))
+    markers=value.get("markers") or {}
+    if row["verdict"] and markers and not markers.get("error") and not markers.get("description_mentions_gb") and markers.get("tag_tier")!="trusted":
+        flags.append("Model yes, but the description never mentions Game Boy and no trusted Game Boy tag is present")
     if not row["verdict"] and value.get("rom_feed_or_file"):
         flags.append("Model no, but the release carries the Game Boy ROM tag or lists a ROM file")
     return flags

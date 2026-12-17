@@ -22,7 +22,8 @@ def page(**over):
 class ComputeTests(unittest.TestCase):
     def test_markers_report_the_page_signals(self):
         m=markers.compute(page(),"decision")
-        self.assertEqual((m["tag_tier"],m["subtitle_mentions_gb"],m["install_mentions_gb"]),("strict",True,False))
+        self.assertEqual((m["tag_tier"],m["install_mentions_gb"]),("strict",False))
+        self.assertNotIn("subtitle_mentions_gb",m)
         self.assertEqual((m["description_mentions_gb"],m["description_mentions_gba"],m["description_names_engine"]),(False,True,True))
         self.assertEqual((m["apk_only"],m["desktop_only"],m["web_emulator"]),(False,True,None))
         self.assertNotIn("cited_sections",m)
@@ -40,7 +41,7 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual(markers.cited_sections(reason),["Download","Metadata platforms"])
         self.assertEqual(markers.compute(page(),"decision",["Title","Download","Title"])["cited_sections"],["Download","Title"])
     def test_a_page_that_cannot_be_read_gives_an_error_marker_not_an_exception(self):
-        self.assertEqual(markers.compute({},"decision"),dict(version=1,source="decision",error="KeyError"))
+        self.assertEqual(markers.compute({},"decision"),dict(version=markers.VERSION,source="decision",error="KeyError"))
     def test_markers_hold_no_page_text(self):
         text=json.dumps(markers.compute(page(),"decision",["Description"]))
         for word in ("Godot","jam game","Run it","game.zip"): self.assertNotIn(word,text)

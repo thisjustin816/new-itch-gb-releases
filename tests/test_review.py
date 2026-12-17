@@ -26,6 +26,14 @@ class AuditFlagTests(unittest.TestCase):
     def test_model_no_on_a_rom_tagged_release_is_flagged(self):
         self.assertEqual(len(review_report.audit_flags(row(0,rom_feed_or_file=True))),1)
         self.assertEqual(review_report.audit_flags(row(0,rom_feed_or_file=False)),[])
+    def test_model_yes_the_markers_do_not_support_is_flagged(self):
+        weak=dict(gb_extension_detected=True,rom_feed_or_file=True)
+        def markers(**m): return dict(weak,markers=dict(description_mentions_gb=False,tag_tier="neutral",**m))
+        self.assertEqual(len(review_report.audit_flags(row(1,**markers()))),1)
+        self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(description_mentions_gb=True,tag_tier="neutral")))),[])
+        self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(description_mentions_gb=False,tag_tier="trusted")))),[])
+        self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(error="KeyError")))),[])
+        self.assertEqual(review_report.audit_flags(row(0,rom_feed_or_file=False,markers=dict(description_mentions_gb=False,tag_tier="neutral"))),[])
     def test_rules_overrides_and_missing_evidence_are_not_flagged(self):
         self.assertEqual(review_report.audit_flags(row(1,"rules",gb_extension_detected=False,rom_feed_or_file=False)),[])
         self.assertEqual(review_report.audit_flags(row(1,"override",gb_extension_detected=False,rom_feed_or_file=False)),[])
