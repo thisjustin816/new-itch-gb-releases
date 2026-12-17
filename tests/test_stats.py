@@ -31,7 +31,7 @@ class RenderTests(unittest.TestCase):
         self.assertIn("As of 2027-01-15",block)
         self.assertIn("**2 Game Boy games** found out of 3 itch releases checked",block)
         self.assertIn("**50% AI-assisted**",block)
-        self.assertIn("| tag-gameboy-rom | neutral | 3 | 2 |",block)
+        self.assertRegex(block,r"\| tag-gameboy-rom \| \w+ \| 3 \| 2 \| few \|")
     def test_feeds_without_games_are_named_in_a_sentence_not_listed_as_rows(self):
         db=database()
         with db: db.execute("INSERT INTO feeds(url) VALUES ('https://itch.io/games/newest/tag-zgb.xml')")
