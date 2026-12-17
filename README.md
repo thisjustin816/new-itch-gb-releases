@@ -90,7 +90,7 @@ https://naramakesgames.itch.io/sanctuary-dx
 
 ## RSS feed
 
-Subscribe a feed reader to `https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml` for every game the bot judged valid, newest first, up to 200. Each item repeats what itch's own feed gave for the game: title with its price and genre tags, link, date, image and summary. The bot's post text and labels are not included. A game appears when the classifier said yes or an override says true. Overrides marked false and games whose post was deleted drop out. Bluesky also publishes an RSS feed of the posts themselves at `https://bsky.app/profile/gameboy-release.bsky.social/rss`.
+Subscribe a feed reader to `https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml` for every game the bot judged valid, newest first, up to 200. Each item is the game's itch feed item, stored when the scan last saw it and written unchanged. A game that has dropped out of every itch feed before its item was stored gets an item rebuilt in the same shape from the stored title, image and summary. The bot's post text and labels are not included. A game appears when the classifier said yes or an override says true. Overrides marked false and games whose post was deleted drop out. Bluesky also publishes an RSS feed of the posts themselves at `https://bsky.app/profile/gameboy-release.bsky.social/rss`.
 
 ## Correcting the bot
 

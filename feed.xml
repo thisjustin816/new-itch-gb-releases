@@ -1,389 +1,118 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
-  <channel>
-    <title>New itch GB releases</title>
-    <link>https://github.com/thisjustin816/new-itch-gb-releases</link>
-    <description>Game Boy and Game Boy Color games on itch.io that the bot judged valid, newest first.</description>
-    <language>en-us</language>
-    <atom:link href="https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Wed, 16 Dec 2026 22:43:05 GMT</lastBuildDate>
-    <item>
-      <title>LARIO: The Video Game [Free] [Platformer]</title>
-      <link>https://icantthinkofaname04.itch.io/lario-the-video-game</link>
-      <guid isPermaLink="true">https://icantthinkofaname04.itch.io/lario-the-video-game</guid>
-      <pubDate>Wed, 16 Dec 2026 22:43:05 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDY2OTI2LmpwZw==/315x250%23c/zNkDnw.jpg" /&gt;everbody wanna be a superstar</description>
-    </item>
-    <item>
-      <title>紅絹の祭壇 [Free] [Adventure]</title>
-      <link>https://hoshikuzumeno.itch.io/hiironoutsuwa</link>
-      <guid isPermaLink="true">https://hoshikuzumeno.itch.io/hiironoutsuwa</guid>
-      <pubDate>Wed, 16 Dec 2026 16:05:38 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDQxOTEyLnBuZw==/315x250%23c/pV%2BfzY.png" /&gt;ゲームノベル試作品</description>
-    </item>
-    <item>
-      <title>SquaShift [Free] [Puzzle]</title>
-      <link>https://dustronic.itch.io/squashift</link>
-      <guid isPermaLink="true">https://dustronic.itch.io/squashift</guid>
-      <pubDate>Wed, 16 Dec 2026 15:38:01 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDQwMDY1LmpwZw==/315x250%23c/tP4eTp.jpg" /&gt;Little slimes. Big challenges!</description>
-    </item>
-    <item>
-      <title>MegaSanta Saves Christmas! [Free] [Action]</title>
-      <link>https://sarupro.itch.io/megasanta</link>
-      <guid isPermaLink="true">https://sarupro.itch.io/megasanta</guid>
-      <pubDate>Wed, 16 Dec 2026 13:39:41 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDM2MTg0LmpwZw==/315x250%23c/YEjrwn.jpg" /&gt;Help MegaSanta deliver Christmas presents and save Christmas!</description>
-    </item>
-    <item>
-      <title>Pocket RC Moon [Free] [Racing]</title>
-      <link>https://darrylbrown1.itch.io/pocket-rc-moon</link>
-      <guid isPermaLink="true">https://darrylbrown1.itch.io/pocket-rc-moon</guid>
-      <pubDate>Wed, 16 Dec 2026 07:41:43 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDE2ODYwLnBuZw==/315x250%23c/RKyLlH.png" /&gt;A low-gravity RC side-scroller for Game Boy Color and ModRetro Chromatic.</description>
-    </item>
-    <item>
-      <title>YUME NoTE 1.0 [Free] [Adventure]</title>
-      <link>https://weepjp.itch.io/yumenote</link>
-      <guid isPermaLink="true">https://weepjp.itch.io/yumenote</guid>
-      <pubDate>Wed, 16 Dec 2026 07:22:55 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDE1NTQ4LnBuZw==/315x250%23c/jMQiBi.png" /&gt;A tiny GB fan game. Wake up, look around, go to sleep, dream a little. That's all.</description>
-    </item>
-    <item>
-      <title>Monster Fighter [Free] [Fighting]</title>
-      <link>https://julss.itch.io/monster-fighter</link>
-      <guid isPermaLink="true">https://julss.itch.io/monster-fighter</guid>
-      <pubDate>Tue, 15 Dec 2026 18:16:21 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzOTc5NTQwLnBuZw==/315x250%23c/tScKZH.png" /&gt;A turn-based wrestling game for Game Boy Color.</description>
-    </item>
-    <item>
-      <title>Code &amp; Solitude [Free] [Platformer]</title>
-      <link>https://noircostello.itch.io/code-solitude</link>
-      <guid isPermaLink="true">https://noircostello.itch.io/code-solitude</guid>
-      <pubDate>Tue, 15 Dec 2026 00:34:01 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzOTI4MTcxLnBuZw==/315x250%23c/bHNhhT.png" /&gt;Narritive Platformer</description>
-    </item>
-    <item>
-      <title>Gameboy Neural Network [$1.00] [Educational]</title>
-      <link>https://4rknova.itch.io/gameboy-neural-network</link>
-      <guid isPermaLink="true">https://4rknova.itch.io/gameboy-neural-network</guid>
-      <pubDate>Tue, 15 Dec 2026 00:15:44 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzOTI3OTY1LnBuZw==/315x250%23c/COt0bW.png" /&gt;Draw a digit and a neural network running on a Game Boy reads it live.</description>
-    </item>
-    <item>
-      <title>ONE MORE LEVEL! [Free]</title>
-      <link>https://takeshi-hatano.itch.io/one-more-level</link>
-      <guid isPermaLink="true">https://takeshi-hatano.itch.io/one-more-level</guid>
-      <pubDate>Mon, 14 Dec 2026 09:08:29 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzODc4Njg3LmpwZw==/315x250%23c/%2F1ifH2.jpg" /&gt;A Game Boy cooking game — just one more level! / ゲームボーイ用お料理ゲーム。あと1レベルだけ！</description>
-    </item>
-    <item>
-      <title>Gritmoon [Free] [Strategy]</title>
-      <link>https://comomonos.itch.io/gritmoon</link>
-      <guid isPermaLink="true">https://comomonos.itch.io/gritmoon</guid>
-      <pubDate>Sun, 13 Dec 2026 10:09:48 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzODIxMTEzLnBuZw==/315x250%23c/0sC1Bi.png" /&gt;A real-time strategy game for the Game Boy</description>
-    </item>
-    <item>
-      <title>Deathcimator [Free] [Platformer]</title>
-      <link>https://steelsoldier.itch.io/deathcimator</link>
-      <guid isPermaLink="true">https://steelsoldier.itch.io/deathcimator</guid>
-      <pubDate>Sat, 12 Dec 2026 20:24:03 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNzcwNDM0LnBuZw==/315x250%23c/vC0xtl.png" /&gt;</description>
-    </item>
-    <item>
-      <title>Over the Garden Wall (Unofficial Fan Game) [Free] [Platformer]</title>
-      <link>https://sundaydrivegames.itch.io/over-the-garden-wall-unofficial-fan-game</link>
-      <guid isPermaLink="true">https://sundaydrivegames.itch.io/over-the-garden-wall-unofficial-fan-game</guid>
-      <pubDate>Sat, 12 Dec 2026 20:04:56 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzODAxMjgyLnBuZw==/315x250%23c/4bvc1c.png" /&gt;Visit the Unknown in a free Game Boy Color fan game.</description>
-    </item>
-    <item>
-      <title>GNOMON [Free] [Puzzle]</title>
-      <link>https://booyaka101.itch.io/gnomon</link>
-      <guid isPermaLink="true">https://booyaka101.itch.io/gnomon</guid>
-      <pubDate>Sat, 12 Dec 2026 12:09:37 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNzQyNjIwLnBuZw==/315x250%23c/cWQ7tk.png" /&gt;32,768-byte Sharp SM83 Game Boy shadow-and-optics puzzle cartridge. Redirect sunlight across 16 chambers.</description>
-    </item>
-    <item>
-      <title>Snowfall [Free] [Action]</title>
-      <link>https://hoshikuzumeno.itch.io/snowfall</link>
-      <guid isPermaLink="true">https://hoshikuzumeno.itch.io/snowfall</guid>
-      <pubDate>Sat, 12 Dec 2026 07:22:45 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNzMxMTc1LnBuZw==/315x250%23c/EyZIAW.png" /&gt;スキーゲーム</description>
-    </item>
-    <item>
-      <title>Pocket Sweeper</title>
-      <link>https://ak-sekine.itch.io/pocket-sweeper</link>
-      <guid isPermaLink="true">https://ak-sekine.itch.io/pocket-sweeper</guid>
-      <pubDate>Sat, 12 Dec 2026 05:23:38 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNzI2ODI5LnBuZw==/315x250%23c/q9b9re.png" /&gt;Minesweeper for the original Game Boy. Random boards and 50 no-guess puzzles.</description>
-    </item>
-    <item>
-      <title>Beebul (Scorpio Gamesworld) [Free] [Platformer]</title>
-      <link>https://wls-hu.itch.io/beebull</link>
-      <guid isPermaLink="true">https://wls-hu.itch.io/beebull</guid>
-      <pubDate>Fri, 11 Dec 2026 07:38:01 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjcxNzg5LnBuZw==/315x250%23c/%2BR%2Bbp%2F.png" /&gt;A remake of the original ZX Spectrum game</description>
-    </item>
-    <item>
-      <title>Oh, Sweet Reaper [Free] [Platformer]</title>
-      <link>https://apiac-games.itch.io/oh-sweet-reaper</link>
-      <guid isPermaLink="true">https://apiac-games.itch.io/oh-sweet-reaper</guid>
-      <pubDate>Fri, 11 Dec 2026 00:14:37 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjU3Nzk4LnBuZw==/315x250%23c/wWyMc6.png" /&gt;A short 2.5D platformer for Game Boy Color!</description>
-    </item>
-    <item>
-      <title>Space Cart [Free] [Simulation]</title>
-      <link>https://robpruitt.itch.io/space-cart</link>
-      <guid isPermaLink="true">https://robpruitt.itch.io/space-cart</guid>
-      <pubDate>Thu, 10 Dec 2026 19:20:10 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjQ1MTEwLnBuZw==/315x250%23c/odkv1O.png" /&gt;The real Apollo flight software on a Game Boy Color cart. Fly the landings, drive the DSKY, explore every Apollo flight.</description>
-    </item>
-    <item>
-      <title>Bramblebound (GBC\GB) [Free] [Action]</title>
-      <link>https://toys-in-the-attic.itch.io/bramblebound-gbc-gb</link>
-      <guid isPermaLink="true">https://toys-in-the-attic.itch.io/bramblebound-gbc-gb</guid>
-      <pubDate>Thu, 10 Dec 2026 08:58:05 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjE1Nzc5LnBuZw==/315x250%23c/7LCWX4.png" /&gt;A woodland roguelite for the Game Boy Color &amp;amp; Gameboy: clear rooms, choose gifts, beat seven guardians</description>
-    </item>
-    <item>
-      <title>2-Strings Sample [Free] [Other]</title>
-      <link>https://toysfromvenus.itch.io/2-strings-sample</link>
-      <guid isPermaLink="true">https://toysfromvenus.itch.io/2-strings-sample</guid>
-      <pubDate>Wed, 09 Dec 2026 23:48:24 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNTk4NDEzLnBuZw==/315x250%23c/i%2BeNjc.png" /&gt;A pocket-sized music toy and proof of concept</description>
-    </item>
-    <item>
-      <title>Digger Classic [Free] [Action]</title>
-      <link>https://aisaiev.itch.io/digger-gbc</link>
-      <guid isPermaLink="true">https://aisaiev.itch.io/digger-gbc</guid>
-      <pubDate>Wed, 09 Dec 2026 20:40:37 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjIxNzI2LnBuZw==/315x250%23c/Dz3QP0.png" /&gt;Gameboy Color</description>
-    </item>
-    <item>
-      <title>Subopolis [Free] [Adventure]</title>
-      <link>https://johan-wceruon836.itch.io/subopolis</link>
-      <guid isPermaLink="true">https://johan-wceruon836.itch.io/subopolis</guid>
-      <pubDate>Wed, 09 Dec 2026 19:39:01 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjYzNDg3LnBuZw==/315x250%23c/XpdoLb.png" /&gt;Deep underground, something draws your path..</description>
-    </item>
-    <item>
-      <title>BatCry - KamenBatto [Free] [Platformer]</title>
-      <link>https://protopixel.itch.io/batcry-kamenbatto</link>
-      <guid isPermaLink="true">https://protopixel.itch.io/batcry-kamenbatto</guid>
-      <pubDate>Tue, 08 Dec 2026 22:46:05 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNTU3NzUwLnBuZw==/315x250%23c/A%2B4JfI.png" /&gt;Tim Wave, a simple shop owner by the day, but at the night he is BATCRY, help him stop the evil doers on his adventure!</description>
-    </item>
-    <item>
-      <title>Apple Mimi [Free] [Action]</title>
-      <link>https://pigmhall.itch.io/am</link>
-      <guid isPermaLink="true">https://pigmhall.itch.io/am</guid>
-      <pubDate>Tue, 08 Dec 2026 06:49:27 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNTYzNDgzLnBuZw==/315x250%23c/nCrske.png" /&gt;</description>
-    </item>
-    <item>
-      <title>Hare Brained [Free] [Adventure]</title>
-      <link>https://m3talchip.itch.io/hare-brained</link>
-      <guid isPermaLink="true">https://m3talchip.itch.io/hare-brained</guid>
-      <pubDate>Tue, 08 Dec 2026 05:47:51 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNDk4MTgxLnBuZw==/315x250%23c/N8ymKs.png" /&gt;Winter Adventure in the Mountains!!</description>
-    </item>
-    <item>
-      <title>Cocktail Match [Free]</title>
-      <link>https://tcstudio.itch.io/cocktail-match</link>
-      <guid isPermaLink="true">https://tcstudio.itch.io/cocktail-match</guid>
-      <pubDate>Mon, 07 Dec 2026 20:18:22 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNDc3NjI3LmdpZg==/original/E6CnBJ.gif" /&gt;levels, endless challenges, and local m</description>
-    </item>
-    <item>
-      <title>Parosmos [EN, FR, JP] [Free] [Adventure]</title>
-      <link>https://gwen-guirette.itch.io/parosmos</link>
-      <guid isPermaLink="true">https://gwen-guirette.itch.io/parosmos</guid>
-      <pubDate>Mon, 07 Dec 2026 13:37:58 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNDYxNjYxLmpwZw==/315x250%23c/PFiNQ%2F.jpg" /&gt;Exploration sci-fi retro RPG!</description>
-    </item>
-    <item>
-      <title>SGT. Helmet Training Day - Gameboy [3.00€] [Action]</title>
-      <link>https://mojontwins.itch.io/sgt-helmet-training-day-gameboy</link>
-      <guid isPermaLink="true">https://mojontwins.itch.io/sgt-helmet-training-day-gameboy</guid>
-      <pubDate>Sun, 06 Dec 2026 16:32:12 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNDA5Mzg3LmpwZw==/315x250%23c/dglWfd.jpg" /&gt;Gameboy - ¡Infiltración, acción y estrategia en territorio enemigo! Con el Sargento Helmet, cada bala cuenta.</description>
-    </item>
-    <item>
-      <title>[ALPHA] I Bleed the Fifth [Free] [Visual Novel]</title>
-      <link>https://mosiemaster.itch.io/alpha-i-bleed-the-fifth</link>
-      <guid isPermaLink="true">https://mosiemaster.itch.io/alpha-i-bleed-the-fifth</guid>
-      <pubDate>Sun, 06 Dec 2026 13:12:21 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzk3OTA0LnBuZw==/315x250%23c/Rq8yUs.png" /&gt;Original Game Boy Police Interrogation Simulator</description>
-    </item>
-    <item>
-      <title>Cartes [GB/GBC] [Free] [Card Game]</title>
-      <link>https://ap89gp.itch.io/cartes</link>
-      <guid isPermaLink="true">https://ap89gp.itch.io/cartes</guid>
-      <pubDate>Sun, 06 Dec 2026 11:00:14 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzkyNzcyLmpwZw==/315x250%23c/qlK2m8.jpg" /&gt;3 jeux de cartes en un !</description>
-    </item>
-    <item>
-      <title>Sylvons [Free] [Role Playing]</title>
-      <link>https://rhinochoc.itch.io/sylvons</link>
-      <guid isPermaLink="true">https://rhinochoc.itch.io/sylvons</guid>
-      <pubDate>Sun, 06 Dec 2026 06:35:32 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzgyNDY5LnBuZw==/315x250%23c/r6%2FQc4.png" /&gt;Hunt rare Sylvons in untamed lands</description>
-    </item>
-    <item>
-      <title>Ferry's Day / わたしぶねの いちにち [Free] [Puzzle]</title>
-      <link>https://retrogamelab.itch.io/ferrys-day</link>
-      <guid isPermaLink="true">https://retrogamelab.itch.io/ferrys-day</guid>
-      <pubDate>Sun, 06 Dec 2026 05:33:17 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzgwOTAzLnBuZw==/315x250%23c/EFbBzZ.png" /&gt;A Game Boy game. Row a ferry and carry guests between piers. Plays in your browser.</description>
-    </item>
-    <item>
-      <title>Shrine Roll Trail / ころがり ほこらみち [Free] [Strategy]</title>
-      <link>https://retrogamelab.itch.io/shrine-roll-trail</link>
-      <guid isPermaLink="true">https://retrogamelab.itch.io/shrine-roll-trail</guid>
-      <pubDate>Sun, 06 Dec 2026 05:32:45 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzgwODMzLnBuZw==/315x250%23c/N%2FWC12.png" /&gt;A Game Boy game. Place dice in move slots and win nine fights. Plays in your browser.</description>
-    </item>
-    <item>
-      <title>The Lamp and the Letter / よるべじまの てがみ [Free] [Adventure]</title>
-      <link>https://retrogamelab.itch.io/the-lamp-and-the-letter</link>
-      <guid isPermaLink="true">https://retrogamelab.itch.io/the-lamp-and-the-letter</guid>
-      <pubDate>Sun, 06 Dec 2026 05:17:38 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzgwMDc0LnBuZw==/315x250%23c/WczXs5.png" /&gt;A short Game Boy mystery adventure. Follow a ten-year-old letter on a small island. Plays in your browser.</description>
-    </item>
-    <item>
-      <title>The Layered Cave / かさねの どうくつ [Free] [Role Playing]</title>
-      <link>https://retrogamelab.itch.io/the-layered-cave</link>
-      <guid isPermaLink="true">https://retrogamelab.itch.io/the-layered-cave</guid>
-      <pubDate>Sat, 05 Dec 2026 16:45:50 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzc2MDM1LnBuZw==/315x250%23c/s%2BDO96.png" /&gt;A tiny Game Boy dungeon crawler. Read the enemy's next move, fuse partners, fill a 36-form dex.</description>
-    </item>
-    <item>
-      <title>Packet Pushers [Free] [Simulation]</title>
-      <link>https://sgtbug.itch.io/packet-pushers</link>
-      <guid isPermaLink="true">https://sgtbug.itch.io/packet-pushers</guid>
-      <pubDate>Sat, 05 Dec 2026 15:17:27 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzcxMTA4LnBuZw==/315x250%23c/m75Q5x.png" /&gt;Dope Wars for the Game Boy. Buy low, sell high, pay off the shark before time runs out.</description>
-    </item>
-    <item>
-      <title>Dragon´s Trouble (Pre-alpha)(Spanish) [Free] [Adventure]</title>
-      <link>https://4x3l-c0vs.itch.io/dragons-trouble-pre-alpha</link>
-      <guid isPermaLink="true">https://4x3l-c0vs.itch.io/dragons-trouble-pre-alpha</guid>
-      <pubDate>Sat, 05 Dec 2026 04:05:13 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzIzNTMwLnBuZw==/315x250%23c/oG4amk.png" /&gt;</description>
-    </item>
-    <item>
-      <title>Gorp Touches Grass (Game Boy Color) [Free] [Platformer]</title>
-      <link>https://unnerve.itch.io/gorp-touches-grass</link>
-      <guid isPermaLink="true">https://unnerve.itch.io/gorp-touches-grass</guid>
-      <pubDate>Sat, 05 Dec 2026 02:43:27 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzIwMDk2LnBuZw==/315x250%23c/J94XEk.png" /&gt;Exploration Platformer for the GBC</description>
-    </item>
-    <item>
-      <title>SHOOTER (GB/GBC) [Free] [Shooter]</title>
-      <link>https://gott666.itch.io/shooter-gb</link>
-      <guid isPermaLink="true">https://gott666.itch.io/shooter-gb</guid>
-      <pubDate>Fri, 04 Dec 2026 03:58:51 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNDI2NjAwLmpwZw==/315x250%23c/FxwE4%2F.jpg" /&gt;80s-style vertical arcade shmup for Dual-Mode Game Boy Color / Classic Game Boy (32 KB).</description>
-    </item>
-    <item>
-      <title>Miss Murder [Free] [Adventure]</title>
-      <link>https://pitiful-assistance-1.itch.io/miss-murder</link>
-      <guid isPermaLink="true">https://pitiful-assistance-1.itch.io/miss-murder</guid>
-      <pubDate>Thu, 03 Dec 2026 21:00:50 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMjc1NDUyLnBuZw==/315x250%23c/09uS2c.png" /&gt;A retro true-crime investigation game.</description>
-    </item>
-    <item>
-      <title>ANTangled [$1.00] [Puzzle]</title>
-      <link>https://dustronic.itch.io/antangled</link>
-      <guid isPermaLink="true">https://dustronic.itch.io/antangled</guid>
-      <pubDate>Tue, 01 Dec 2026 23:24:11 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMTUwNTI2LmpwZw==/315x250%23c/PF1KNP.jpg" /&gt;Big puzzles. Little bugs.</description>
-    </item>
-    <item>
-      <title>Mario Framework for GBC [Free] [Platformer] [Windows] [macOS] [Linux] [Android]</title>
-      <link>https://sonicpphire.itch.io/mario-framework-for-gbc</link>
-      <guid isPermaLink="true">https://sonicpphire.itch.io/mario-framework-for-gbc</guid>
-      <pubDate>Sat, 28 Nov 2026 04:25:52 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNDMyMTkzLnBuZw==/315x250%23c/iJatH%2B.png" /&gt;A framework for some Super Mario projects I'd work on. !</description>
-    </item>
-    <item>
-      <title>PictoCode [Free] [Puzzle]</title>
-      <link>https://cptbacon.itch.io/pictocode</link>
-      <guid isPermaLink="true">https://cptbacon.itch.io/pictocode</guid>
-      <pubDate>Fri, 27 Nov 2026 17:17:56 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMyOTE0NzM1LnBuZw==/315x250%23c/6ttATS.png" /&gt;A Picross game that plays like a player piano for Game Boy and Game Boy Color.</description>
-    </item>
-    <item>
-      <title>Yochi's Berean Standard Bible: Game Boy Edition [Free] [Other]</title>
-      <link>https://yochi-sorauw.itch.io/yochi-bible-gb</link>
-      <guid isPermaLink="true">https://yochi-sorauw.itch.io/yochi-bible-gb</guid>
-      <pubDate>Wed, 25 Nov 2026 08:00:41 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMyNzk2NTIxLnBuZw==/315x250%23c/KOpmbU.png" /&gt;The whole Bible on a Game Boy cartridge, in a 3x3 pixel font, with a picture and a hymn for every book.</description>
-    </item>
-    <item>
-      <title>NEW YORK DEALER Demo [Free] [Action] [Windows]</title>
-      <link>https://hlash-k.itch.io/ninja-gaiden-mz</link>
-      <guid isPermaLink="true">https://hlash-k.itch.io/ninja-gaiden-mz</guid>
-      <pubDate>Sun, 22 Nov 2026 01:12:29 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzNjkyMjA4LnBuZw==/315x250%23c/R%2FzCWv.png" /&gt;</description>
-    </item>
-    <item>
-      <title>Tiny Tactics Wars - Game Boy [Free] [Strategy]</title>
-      <link>https://breftech.itch.io/tiny-tactics-wars</link>
-      <guid isPermaLink="true">https://breftech.itch.io/tiny-tactics-wars</guid>
-      <pubDate>Fri, 20 Nov 2026 15:56:03 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMzMzIzNTU5LnBuZw==/315x250%23c/vlZMkL.png" /&gt;A cute turn-based tactics game for the original Game Boy, inspired by Advance Wars, with slimes instead of tanks.</description>
-    </item>
-    <item>
-      <title>A TINY METROIDVANIA [Free] [Adventure]</title>
-      <link>https://llamakazi.itch.io/tiny-metroidvania</link>
-      <guid isPermaLink="true">https://llamakazi.itch.io/tiny-metroidvania</guid>
-      <pubDate>Mon, 16 Nov 2026 19:31:04 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzM0MDA0NDA2LnBuZw==/315x250%23c/hRXyve.png" /&gt;For the Metroidvania Month Finale Game Jam!</description>
-    </item>
-    <item>
-      <title>Silueta GB [Free] [Fighting]</title>
-      <link>https://metalcubebit-studio-gb.itch.io/silueta-gb</link>
-      <guid isPermaLink="true">https://metalcubebit-studio-gb.itch.io/silueta-gb</guid>
-      <pubDate>Fri, 13 Nov 2026 17:49:37 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMyMjA5MTE4LnBuZw==/315x250%23c/zgzvgS.png" /&gt;A silhouette fighting game for the original Game Boy, with 2-player link cable battles</description>
-    </item>
-    <item>
-      <title>ミニジムカーナ（アルファ版,試作品） [Free] [Racing]</title>
-      <link>https://hoshikuzumeno.itch.io/minigymcana</link>
-      <guid isPermaLink="true">https://hoshikuzumeno.itch.io/minigymcana</guid>
-      <pubDate>Sun, 25 Oct 2026 07:37:29 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMxMzMxOTQ4LnBuZw==/315x250%23c/ydTY2x.png" /&gt;ジムカーナ型レースゲームです</description>
-    </item>
-    <item>
-      <title>La Abadía del Crimen / The Abbey of Crime (Game Boy Classic and Color Editions) [Free] [Adventure]</title>
-      <link>https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition</link>
-      <guid isPermaLink="true">https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition</guid>
-      <pubDate>Wed, 21 Oct 2026 10:48:47 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMxMTY1ODM5LmpwZWc=/315x250%23c/CtJS0F.jpeg" /&gt;Otro port imposible</description>
-    </item>
-    <item>
-      <title>Sanctuary DX [$6.99] [Adventure] [Windows] [macOS] [Linux] [Android]</title>
-      <link>https://naramakesgames.itch.io/sanctuary-dx</link>
-      <guid isPermaLink="true">https://naramakesgames.itch.io/sanctuary-dx</guid>
-      <pubDate>Mon, 19 Oct 2026 10:01:53 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMxMDc0OTUzLmpwZw==/315x250%23c/M%2F3ssv.jpg" /&gt;Definitive remaster of The Mayor of Sanctuary</description>
-    </item>
-    <item>
-      <title>Bee Rage! [Free] [Adventure]</title>
-      <link>https://amonvoir.itch.io/bee-rage</link>
-      <guid isPermaLink="true">https://amonvoir.itch.io/bee-rage</guid>
-      <pubDate>Mon, 21 Sep 2026 10:42:42 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMwMTUxOTQwLnBuZw==/315x250%23c/zCm2FL.png" /&gt;</description>
-    </item>
-    <item>
-      <title>The Cookie Kitchen [Free]</title>
-      <link>https://cuteautumnbear.itch.io/the-cookie-kitchen</link>
-      <guid isPermaLink="true">https://cuteautumnbear.itch.io/the-cookie-kitchen</guid>
-      <pubDate>Sat, 19 Sep 2026 15:31:04 GMT</pubDate>
-      <description>&lt;img src="https://img.itch.zone/aW1nLzMwMTQ5MzIwLnBuZw==/315x250%23c/Umd1Oe.png" /&gt;meow</description>
-    </item>
-  </channel>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>New itch GB releases</title>
+<link>https://github.com/thisjustin816/new-itch-gb-releases</link>
+<description>Game Boy and Game Boy Color games on itch.io that the bot judged valid, newest first.</description>
+<atom:link href="https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml" rel="self" type="application/rss+xml"/>
+<lastBuildDate>Wed, 16 Dec 2026 22:43:05 GMT</lastBuildDate>
+<item><guid>https://icantthinkofaname04.itch.io/lario-the-video-game</guid><title>LARIO: The Video Game [Free] [Platformer]</title><plainTitle>LARIO: The Video Game</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDY2OTI2LmpwZw==/315x250%23c/zNkDnw.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://icantthinkofaname04.itch.io/lario-the-video-game</link><description><![CDATA[everbody wanna be a superstar
+<img alt="LARIO: The Video Game" src="https://img.itch.zone/aW1nLzM0MDY2OTI2LmpwZw==/315x250%23c/zNkDnw.jpg"/>]]></description><pubDate>Wed, 16 Dec 2026 22:43:05 GMT</pubDate><createDate>Wed, 16 Dec 2026 22:43:05 GMT</createDate><updateDate>Wed, 16 Dec 2026 23:30:04 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://hoshikuzumeno.itch.io/hiironoutsuwa</guid><title>紅絹の祭壇 [Free] [Adventure]</title><plainTitle>紅絹の祭壇</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDQxOTEyLnBuZw==/315x250%23c/pV%2BfzY.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://hoshikuzumeno.itch.io/hiironoutsuwa</link><description><![CDATA[ゲームノベル試作品
+<img alt="紅絹の祭壇" src="https://img.itch.zone/aW1nLzM0MDQxOTEyLnBuZw==/315x250%23c/pV%2BfzY.png"/>]]></description><pubDate>Wed, 16 Dec 2026 16:05:38 GMT</pubDate><createDate>Wed, 16 Dec 2026 16:05:38 GMT</createDate><updateDate>Wed, 16 Dec 2026 16:13:05 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://dustronic.itch.io/squashift</guid><title>SquaShift [Free] [Puzzle]</title><plainTitle>SquaShift</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDQwMDY1LmpwZw==/315x250%23c/tP4eTp.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://dustronic.itch.io/squashift</link><description><![CDATA[Little slimes. Big challenges!
+<img alt="SquaShift" src="https://img.itch.zone/aW1nLzM0MDQwMDY1LmpwZw==/315x250%23c/tP4eTp.jpg"/>]]></description><pubDate>Wed, 16 Dec 2026 15:38:01 GMT</pubDate><createDate>Wed, 16 Dec 2026 15:38:01 GMT</createDate><updateDate>Wed, 16 Dec 2026 15:58:22 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://sarupro.itch.io/megasanta</guid><title>MegaSanta Saves Christmas! [Free] [Action]</title><plainTitle>MegaSanta Saves Christmas!</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDM2MTg0LmpwZw==/315x250%23c/YEjrwn.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://sarupro.itch.io/megasanta</link><description><![CDATA[Help MegaSanta deliver Christmas presents and save Christmas!
+<img alt="MegaSanta Saves Christmas!" src="https://img.itch.zone/aW1nLzM0MDM2MTg0LmpwZw==/315x250%23c/YEjrwn.jpg"/>]]></description><pubDate>Wed, 16 Dec 2026 13:39:41 GMT</pubDate><createDate>Wed, 16 Dec 2026 13:39:41 GMT</createDate><updateDate>Wed, 16 Dec 2026 14:53:25 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://darrylbrown1.itch.io/pocket-rc-moon</guid><title>Pocket RC Moon [Free] [Racing]</title><plainTitle>Pocket RC Moon</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDE2ODYwLnBuZw==/315x250%23c/RKyLlH.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://darrylbrown1.itch.io/pocket-rc-moon</link><description><![CDATA[A low-gravity RC side-scroller for Game Boy Color and ModRetro Chromatic.
+<img alt="Pocket RC Moon" src="https://img.itch.zone/aW1nLzM0MDE2ODYwLnBuZw==/315x250%23c/RKyLlH.png"/>]]></description><pubDate>Wed, 16 Dec 2026 07:41:43 GMT</pubDate><createDate>Wed, 16 Dec 2026 07:41:43 GMT</createDate><updateDate>Wed, 16 Dec 2026 10:44:17 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://weepjp.itch.io/yumenote</guid><title>YUME NoTE 1.0 [Free] [Adventure]</title><plainTitle>YUME NoTE 1.0</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDE1NTQ4LnBuZw==/315x250%23c/jMQiBi.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://weepjp.itch.io/yumenote</link><description><![CDATA[A tiny GB fan game. Wake up, look around, go to sleep, dream a little. That&#039;s all.
+<img alt="YUME NoTE 1.0" src="https://img.itch.zone/aW1nLzM0MDE1NTQ4LnBuZw==/315x250%23c/jMQiBi.png"/>]]></description><pubDate>Wed, 16 Dec 2026 07:22:55 GMT</pubDate><createDate>Wed, 16 Dec 2026 07:22:55 GMT</createDate><updateDate>Wed, 16 Dec 2026 09:34:55 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://julss.itch.io/monster-fighter</guid><title>Monster Fighter [Free] [Fighting]</title><plainTitle>Monster Fighter</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzOTc5NTQwLnBuZw==/315x250%23c/tScKZH.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://julss.itch.io/monster-fighter</link><description><![CDATA[A turn-based wrestling game for Game Boy Color.
+<img alt="Monster Fighter" src="https://img.itch.zone/aW1nLzMzOTc5NTQwLnBuZw==/315x250%23c/tScKZH.png"/>]]></description><pubDate>Tue, 15 Dec 2026 18:16:21 GMT</pubDate><createDate>Tue, 15 Dec 2026 18:16:21 GMT</createDate><updateDate>Tue, 15 Dec 2026 18:38:40 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://noircostello.itch.io/code-solitude</guid><title>Code &amp; Solitude [Free] [Platformer]</title><plainTitle>Code &amp; Solitude</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzOTI4MTcxLnBuZw==/315x250%23c/bHNhhT.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://noircostello.itch.io/code-solitude</link><description><![CDATA[Narritive Platformer
+<img alt="Code &amp; Solitude" src="https://img.itch.zone/aW1nLzMzOTI4MTcxLnBuZw==/315x250%23c/bHNhhT.png"/>]]></description><pubDate>Tue, 15 Dec 2026 00:34:01 GMT</pubDate><createDate>Tue, 15 Dec 2026 00:34:01 GMT</createDate><updateDate>Wed, 16 Dec 2026 11:31:55 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://4rknova.itch.io/gameboy-neural-network</guid><title>Gameboy Neural Network [$1.00] [Educational]</title><plainTitle>Gameboy Neural Network</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzOTI3OTY1LnBuZw==/315x250%23c/COt0bW.png</imageurl><price>$1.00</price><currency>USD</currency><link>https://4rknova.itch.io/gameboy-neural-network</link><description><![CDATA[Draw a digit and a neural network running on a Game Boy reads it live.
+<img alt="Gameboy Neural Network" src="https://img.itch.zone/aW1nLzMzOTI3OTY1LnBuZw==/315x250%23c/COt0bW.png"/>]]></description><pubDate>Tue, 15 Dec 2026 00:15:44 GMT</pubDate><createDate>Tue, 15 Dec 2026 00:15:44 GMT</createDate><updateDate>Tue, 15 Dec 2026 00:42:47 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://takeshi-hatano.itch.io/one-more-level</guid><title>ONE MORE LEVEL! [Free]</title><plainTitle>ONE MORE LEVEL!</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzODc4Njg3LmpwZw==/315x250%23c/%2F1ifH2.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://takeshi-hatano.itch.io/one-more-level</link><description><![CDATA[A Game Boy cooking game — just one more level! / ゲームボーイ用お料理ゲーム。あと1レベルだけ！
+<img alt="ONE MORE LEVEL!" src="https://img.itch.zone/aW1nLzMzODc4Njg3LmpwZw==/315x250%23c/%2F1ifH2.jpg"/>]]></description><pubDate>Mon, 14 Dec 2026 09:08:29 GMT</pubDate><createDate>Mon, 14 Dec 2026 09:08:29 GMT</createDate><updateDate>Mon, 14 Dec 2026 09:59:01 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://comomonos.itch.io/gritmoon</guid><title>Gritmoon [Free] [Strategy]</title><plainTitle>Gritmoon</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzODIxMTEzLnBuZw==/315x250%23c/0sC1Bi.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://comomonos.itch.io/gritmoon</link><description><![CDATA[A real-time strategy game for the Game Boy
+<img alt="Gritmoon" src="https://img.itch.zone/aW1nLzMzODIxMTEzLnBuZw==/315x250%23c/0sC1Bi.png"/>]]></description><pubDate>Sun, 13 Dec 2026 10:09:48 GMT</pubDate><createDate>Sun, 13 Dec 2026 10:09:48 GMT</createDate><updateDate>Sun, 13 Dec 2026 14:50:04 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://steelsoldier.itch.io/deathcimator</guid><title>Deathcimator [Free] [Platformer]</title><plainTitle>Deathcimator</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNzcwNDM0LnBuZw==/315x250%23c/vC0xtl.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://steelsoldier.itch.io/deathcimator</link><description><![CDATA[
+<img alt="Deathcimator" src="https://img.itch.zone/aW1nLzMzNzcwNDM0LnBuZw==/315x250%23c/vC0xtl.png"/>]]></description><pubDate>Sat, 12 Dec 2026 20:24:03 GMT</pubDate><createDate>Sat, 12 Dec 2026 20:24:03 GMT</createDate><updateDate>Tue, 15 Dec 2026 18:26:56 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://sundaydrivegames.itch.io/over-the-garden-wall-unofficial-fan-game</guid><title>Over the Garden Wall (Unofficial Fan Game) [Free] [Platformer]</title><plainTitle>Over the Garden Wall (Unofficial Fan Game)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzODAxMjgyLnBuZw==/315x250%23c/4bvc1c.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://sundaydrivegames.itch.io/over-the-garden-wall-unofficial-fan-game</link><description><![CDATA[Visit the Unknown in a free Game Boy Color fan game.
+<img alt="Over the Garden Wall (Unofficial Fan Game)" src="https://img.itch.zone/aW1nLzMzODAxMjgyLnBuZw==/315x250%23c/4bvc1c.png"/>]]></description><pubDate>Sat, 12 Dec 2026 20:04:56 GMT</pubDate><createDate>Sat, 12 Dec 2026 20:04:56 GMT</createDate><updateDate>Sun, 13 Dec 2026 09:10:23 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://booyaka101.itch.io/gnomon</guid><title>GNOMON [Free] [Puzzle]</title><plainTitle>GNOMON</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNzQyNjIwLnBuZw==/315x250%23c/cWQ7tk.png</imageurl><link>https://booyaka101.itch.io/gnomon</link><description><![CDATA[32,768-byte Sharp SM83 Game Boy shadow-and-optics puzzle cartridge. Redirect sunlight across 16 chambers.
+<img alt="GNOMON" src="https://img.itch.zone/aW1nLzMzNzQyNjIwLnBuZw==/315x250%23c/cWQ7tk.png"/>]]></description><pubDate>Sat, 12 Dec 2026 12:09:37 GMT</pubDate></item>
+<item><guid>https://hoshikuzumeno.itch.io/snowfall</guid><title>Snowfall [Free] [Action]</title><plainTitle>Snowfall</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNzMxMTc1LnBuZw==/315x250%23c/EyZIAW.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://hoshikuzumeno.itch.io/snowfall</link><description><![CDATA[スキーゲーム
+<img alt="Snowfall" src="https://img.itch.zone/aW1nLzMzNzMxMTc1LnBuZw==/315x250%23c/EyZIAW.png"/>]]></description><pubDate>Sat, 12 Dec 2026 07:22:45 GMT</pubDate><createDate>Sat, 12 Dec 2026 07:22:45 GMT</createDate><updateDate>Sat, 12 Dec 2026 07:45:54 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://ak-sekine.itch.io/pocket-sweeper</guid><title>Pocket Sweeper</title><plainTitle>Pocket Sweeper</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNzI2ODI5LnBuZw==/315x250%23c/q9b9re.png</imageurl><link>https://ak-sekine.itch.io/pocket-sweeper</link><description><![CDATA[Minesweeper for the original Game Boy. Random boards and 50 no-guess puzzles.
+<img alt="Pocket Sweeper" src="https://img.itch.zone/aW1nLzMzNzI2ODI5LnBuZw==/315x250%23c/q9b9re.png"/>]]></description><pubDate>Sat, 12 Dec 2026 05:23:38 GMT</pubDate></item>
+<item><guid>https://wls-hu.itch.io/beebull</guid><title>Beebul (Scorpio Gamesworld) [Free] [Platformer]</title><plainTitle>Beebul (Scorpio Gamesworld)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjcxNzg5LnBuZw==/315x250%23c/%2BR%2Bbp%2F.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://wls-hu.itch.io/beebull</link><description><![CDATA[A remake of the original ZX Spectrum game
+<img alt="Beebul (Scorpio Gamesworld)" src="https://img.itch.zone/aW1nLzMzNjcxNzg5LnBuZw==/315x250%23c/%2BR%2Bbp%2F.png"/>]]></description><pubDate>Fri, 11 Dec 2026 07:38:01 GMT</pubDate><createDate>Fri, 11 Dec 2026 07:38:01 GMT</createDate><updateDate>Fri, 11 Dec 2026 07:42:20 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://apiac-games.itch.io/oh-sweet-reaper</guid><title>Oh, Sweet Reaper [Free] [Platformer]</title><plainTitle>Oh, Sweet Reaper</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjU3Nzk4LnBuZw==/315x250%23c/wWyMc6.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://apiac-games.itch.io/oh-sweet-reaper</link><description><![CDATA[A short 2.5D platformer for Game Boy Color!
+<img alt="Oh, Sweet Reaper" src="https://img.itch.zone/aW1nLzMzNjU3Nzk4LnBuZw==/315x250%23c/wWyMc6.png"/>]]></description><pubDate>Fri, 11 Dec 2026 00:14:37 GMT</pubDate><createDate>Fri, 11 Dec 2026 00:14:37 GMT</createDate><updateDate>Fri, 11 Dec 2026 00:30:35 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://robpruitt.itch.io/space-cart</guid><title>Space Cart [Free] [Simulation]</title><plainTitle>Space Cart</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjQ1MTEwLnBuZw==/315x250%23c/odkv1O.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://robpruitt.itch.io/space-cart</link><description><![CDATA[The real Apollo flight software on a Game Boy Color cart. Fly the landings, drive the DSKY, explore every Apollo flight.
+<img alt="Space Cart" src="https://img.itch.zone/aW1nLzMzNjQ1MTEwLnBuZw==/315x250%23c/odkv1O.png"/>]]></description><pubDate>Thu, 10 Dec 2026 19:20:10 GMT</pubDate><createDate>Thu, 10 Dec 2026 19:20:10 GMT</createDate><updateDate>Fri, 11 Dec 2026 13:16:16 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://toys-in-the-attic.itch.io/bramblebound-gbc-gb</guid><title>Bramblebound (GBC\GB) [Free] [Action]</title><plainTitle>Bramblebound (GBC\GB)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjE1Nzc5LnBuZw==/315x250%23c/7LCWX4.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://toys-in-the-attic.itch.io/bramblebound-gbc-gb</link><description><![CDATA[A woodland roguelite for the Game Boy Color &amp; Gameboy: clear rooms, choose gifts, beat seven guardians
+<img alt="Bramblebound (GBC\GB)" src="https://img.itch.zone/aW1nLzMzNjE1Nzc5LnBuZw==/315x250%23c/7LCWX4.png"/>]]></description><pubDate>Thu, 10 Dec 2026 08:58:05 GMT</pubDate><createDate>Thu, 10 Dec 2026 08:58:05 GMT</createDate><updateDate>Thu, 10 Dec 2026 09:18:09 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://toysfromvenus.itch.io/2-strings-sample</guid><title>2-Strings Sample [Free] [Other]</title><plainTitle>2-Strings Sample</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNTk4NDEzLnBuZw==/315x250%23c/i%2BeNjc.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://toysfromvenus.itch.io/2-strings-sample</link><description><![CDATA[A pocket-sized music toy and proof of concept
+<img alt="2-Strings Sample" src="https://img.itch.zone/aW1nLzMzNTk4NDEzLnBuZw==/315x250%23c/i%2BeNjc.png"/>]]></description><pubDate>Wed, 09 Dec 2026 23:48:24 GMT</pubDate><createDate>Wed, 09 Dec 2026 23:48:24 GMT</createDate><updateDate>Thu, 10 Dec 2026 00:24:21 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://aisaiev.itch.io/digger-gbc</guid><title>Digger Classic [Free] [Action]</title><plainTitle>Digger Classic</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjIxNzI2LnBuZw==/315x250%23c/Dz3QP0.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://aisaiev.itch.io/digger-gbc</link><description><![CDATA[Gameboy Color
+<img alt="Digger Classic" src="https://img.itch.zone/aW1nLzMzNjIxNzI2LnBuZw==/315x250%23c/Dz3QP0.png"/>]]></description><pubDate>Wed, 09 Dec 2026 20:40:37 GMT</pubDate><createDate>Wed, 09 Dec 2026 20:40:37 GMT</createDate><updateDate>Thu, 10 Dec 2026 11:38:53 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://johan-wceruon836.itch.io/subopolis</guid><title>Subopolis [Free] [Adventure]</title><plainTitle>Subopolis</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjYzNDg3LnBuZw==/315x250%23c/XpdoLb.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://johan-wceruon836.itch.io/subopolis</link><description><![CDATA[Deep underground, something draws your path..
+<img alt="Subopolis" src="https://img.itch.zone/aW1nLzMzNjYzNDg3LnBuZw==/315x250%23c/XpdoLb.png"/>]]></description><pubDate>Wed, 09 Dec 2026 19:39:01 GMT</pubDate><createDate>Wed, 09 Dec 2026 19:39:01 GMT</createDate><updateDate>Fri, 11 Dec 2026 04:18:12 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://protopixel.itch.io/batcry-kamenbatto</guid><title>BatCry - KamenBatto [Free] [Platformer]</title><plainTitle>BatCry - KamenBatto</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNTU3NzUwLnBuZw==/315x250%23c/A%2B4JfI.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://protopixel.itch.io/batcry-kamenbatto</link><description><![CDATA[Tim Wave, a simple shop owner by the day, but at the night he is BATCRY, help him stop the evil doers on his adventure!
+<img alt="BatCry - KamenBatto" src="https://img.itch.zone/aW1nLzMzNTU3NzUwLnBuZw==/315x250%23c/A%2B4JfI.png"/>]]></description><pubDate>Tue, 08 Dec 2026 22:46:05 GMT</pubDate><createDate>Tue, 08 Dec 2026 22:46:05 GMT</createDate><updateDate>Wed, 09 Dec 2026 07:35:12 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://pigmhall.itch.io/am</guid><title>Apple Mimi [Free] [Action]</title><plainTitle>Apple Mimi</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNTYzNDgzLnBuZw==/315x250%23c/nCrske.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://pigmhall.itch.io/am</link><description><![CDATA[
+<img alt="Apple Mimi" src="https://img.itch.zone/aW1nLzMzNTYzNDgzLnBuZw==/315x250%23c/nCrske.png"/>]]></description><pubDate>Tue, 08 Dec 2026 06:49:27 GMT</pubDate><createDate>Tue, 08 Dec 2026 06:49:27 GMT</createDate><updateDate>Wed, 09 Dec 2026 10:36:02 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://m3talchip.itch.io/hare-brained</guid><title>Hare Brained [Free] [Adventure]</title><plainTitle>Hare Brained</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNDk4MTgxLnBuZw==/315x250%23c/N8ymKs.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://m3talchip.itch.io/hare-brained</link><description><![CDATA[Winter Adventure in the Mountains!!
+<img alt="Hare Brained" src="https://img.itch.zone/aW1nLzMzNDk4MTgxLnBuZw==/315x250%23c/N8ymKs.png"/>]]></description><pubDate>Tue, 08 Dec 2026 05:47:51 GMT</pubDate><createDate>Tue, 08 Dec 2026 05:47:51 GMT</createDate><updateDate>Tue, 08 Dec 2026 07:10:35 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://tcstudio.itch.io/cocktail-match</guid><title>Cocktail Match [Free]</title><plainTitle>Cocktail Match</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNDc3NjI3LmdpZg==/original/E6CnBJ.gif</imageurl><price>$0.00</price><currency>USD</currency><link>https://tcstudio.itch.io/cocktail-match</link><description><![CDATA[levels, endless challenges, and local m
+<img alt="Cocktail Match" src="https://img.itch.zone/aW1nLzMzNDc3NjI3LmdpZg==/original/E6CnBJ.gif"/>]]></description><pubDate>Mon, 07 Dec 2026 20:18:22 GMT</pubDate><createDate>Mon, 07 Dec 2026 20:18:22 GMT</createDate><updateDate>Sat, 12 Dec 2026 16:21:26 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://gwen-guirette.itch.io/parosmos</guid><title>Parosmos [EN, FR, JP] [Free] [Adventure]</title><plainTitle>Parosmos [EN, FR, JP]</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNDYxNjYxLmpwZw==/315x250%23c/PFiNQ%2F.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://gwen-guirette.itch.io/parosmos</link><description><![CDATA[Exploration sci-fi retro RPG!
+<img alt="Parosmos [EN, FR, JP]" src="https://img.itch.zone/aW1nLzMzNDYxNjYxLmpwZw==/315x250%23c/PFiNQ%2F.jpg"/>]]></description><pubDate>Mon, 07 Dec 2026 13:37:58 GMT</pubDate><createDate>Mon, 07 Dec 2026 13:37:58 GMT</createDate><updateDate>Wed, 09 Dec 2026 14:54:18 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://mojontwins.itch.io/sgt-helmet-training-day-gameboy</guid><title>SGT. Helmet Training Day - Gameboy [3.00€] [Action]</title><plainTitle>SGT. Helmet Training Day - Gameboy</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNDA5Mzg3LmpwZw==/315x250%23c/dglWfd.jpg</imageurl><price>3.00€</price><currency>EUR</currency><link>https://mojontwins.itch.io/sgt-helmet-training-day-gameboy</link><description><![CDATA[Gameboy - ¡Infiltración, acción y estrategia en territorio enemigo! Con el Sargento Helmet, cada bala cuenta.
+<img alt="SGT. Helmet Training Day - Gameboy" src="https://img.itch.zone/aW1nLzMzNDA5Mzg3LmpwZw==/315x250%23c/dglWfd.jpg"/>]]></description><pubDate>Sun, 06 Dec 2026 16:32:12 GMT</pubDate><createDate>Sun, 06 Dec 2026 16:32:12 GMT</createDate><updateDate>Tue, 08 Dec 2026 14:37:42 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://mosiemaster.itch.io/alpha-i-bleed-the-fifth</guid><title>[ALPHA] I Bleed the Fifth [Free] [Visual Novel]</title><plainTitle>[ALPHA] I Bleed the Fifth</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzk3OTA0LnBuZw==/315x250%23c/Rq8yUs.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://mosiemaster.itch.io/alpha-i-bleed-the-fifth</link><description><![CDATA[Original Game Boy Police Interrogation Simulator
+<img alt="[ALPHA] I Bleed the Fifth" src="https://img.itch.zone/aW1nLzMzMzk3OTA0LnBuZw==/315x250%23c/Rq8yUs.png"/>]]></description><pubDate>Sun, 06 Dec 2026 13:12:21 GMT</pubDate><createDate>Sun, 06 Dec 2026 13:12:21 GMT</createDate><updateDate>Mon, 07 Dec 2026 00:28:53 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://ap89gp.itch.io/cartes</guid><title>Cartes [GB/GBC] [Free] [Card Game]</title><plainTitle>Cartes [GB/GBC]</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzkyNzcyLmpwZw==/315x250%23c/qlK2m8.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://ap89gp.itch.io/cartes</link><description><![CDATA[3 jeux de cartes en un !
+<img alt="Cartes [GB/GBC]" src="https://img.itch.zone/aW1nLzMzMzkyNzcyLmpwZw==/315x250%23c/qlK2m8.jpg"/>]]></description><pubDate>Sun, 06 Dec 2026 11:00:14 GMT</pubDate><createDate>Sun, 06 Dec 2026 11:00:14 GMT</createDate><updateDate>Mon, 07 Dec 2026 06:19:29 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://rhinochoc.itch.io/sylvons</guid><title>Sylvons [Free] [Role Playing]</title><plainTitle>Sylvons</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzgyNDY5LnBuZw==/315x250%23c/r6%2FQc4.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://rhinochoc.itch.io/sylvons</link><description><![CDATA[Hunt rare Sylvons in untamed lands
+<img alt="Sylvons" src="https://img.itch.zone/aW1nLzMzMzgyNDY5LnBuZw==/315x250%23c/r6%2FQc4.png"/>]]></description><pubDate>Sun, 06 Dec 2026 06:35:32 GMT</pubDate><createDate>Sun, 06 Dec 2026 06:35:32 GMT</createDate><updateDate>Mon, 07 Dec 2026 22:18:37 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://retrogamelab.itch.io/ferrys-day</guid><title>Ferry&#039;s Day / わたしぶねの いちにち [Free] [Puzzle]</title><plainTitle>Ferry&#039;s Day / わたしぶねの いちにち</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzgwOTAzLnBuZw==/315x250%23c/EFbBzZ.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://retrogamelab.itch.io/ferrys-day</link><description><![CDATA[A Game Boy game. Row a ferry and carry guests between piers. Plays in your browser.
+<img alt="Ferry&#039;s Day / わたしぶねの いちにち" src="https://img.itch.zone/aW1nLzMzMzgwOTAzLnBuZw==/315x250%23c/EFbBzZ.png"/>]]></description><pubDate>Sun, 06 Dec 2026 05:33:17 GMT</pubDate><createDate>Sun, 06 Dec 2026 05:33:17 GMT</createDate><updateDate>Wed, 09 Dec 2026 01:00:36 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://retrogamelab.itch.io/shrine-roll-trail</guid><title>Shrine Roll Trail / ころがり ほこらみち [Free] [Strategy]</title><plainTitle>Shrine Roll Trail / ころがり ほこらみち</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzgwODMzLnBuZw==/315x250%23c/N%2FWC12.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://retrogamelab.itch.io/shrine-roll-trail</link><description><![CDATA[A Game Boy game. Place dice in move slots and win nine fights. Plays in your browser.
+<img alt="Shrine Roll Trail / ころがり ほこらみち" src="https://img.itch.zone/aW1nLzMzMzgwODMzLnBuZw==/315x250%23c/N%2FWC12.png"/>]]></description><pubDate>Sun, 06 Dec 2026 05:32:45 GMT</pubDate><createDate>Sun, 06 Dec 2026 05:32:45 GMT</createDate><updateDate>Tue, 08 Dec 2026 15:48:21 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://retrogamelab.itch.io/the-lamp-and-the-letter</guid><title>The Lamp and the Letter / よるべじまの てがみ [Free] [Adventure]</title><plainTitle>The Lamp and the Letter / よるべじまの てがみ</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzgwMDc0LnBuZw==/315x250%23c/WczXs5.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://retrogamelab.itch.io/the-lamp-and-the-letter</link><description><![CDATA[A short Game Boy mystery adventure. Follow a ten-year-old letter on a small island. Plays in your browser.
+<img alt="The Lamp and the Letter / よるべじまの てがみ" src="https://img.itch.zone/aW1nLzMzMzgwMDc0LnBuZw==/315x250%23c/WczXs5.png"/>]]></description><pubDate>Sun, 06 Dec 2026 05:17:38 GMT</pubDate><createDate>Sun, 06 Dec 2026 05:17:38 GMT</createDate><updateDate>Wed, 09 Dec 2026 00:59:48 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://retrogamelab.itch.io/the-layered-cave</guid><title>The Layered Cave / かさねの どうくつ [Free] [Role Playing]</title><plainTitle>The Layered Cave / かさねの どうくつ</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzc2MDM1LnBuZw==/315x250%23c/s%2BDO96.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://retrogamelab.itch.io/the-layered-cave</link><description><![CDATA[A tiny Game Boy dungeon crawler. Read the enemy&#039;s next move, fuse partners, fill a 36-form dex.
+<img alt="The Layered Cave / かさねの どうくつ" src="https://img.itch.zone/aW1nLzMzMzc2MDM1LnBuZw==/315x250%23c/s%2BDO96.png"/>]]></description><pubDate>Sat, 05 Dec 2026 16:45:50 GMT</pubDate><createDate>Sat, 05 Dec 2026 16:45:50 GMT</createDate><updateDate>Sun, 06 Dec 2026 04:13:38 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://sgtbug.itch.io/packet-pushers</guid><title>Packet Pushers [Free] [Simulation]</title><plainTitle>Packet Pushers</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzcxMTA4LnBuZw==/315x250%23c/m75Q5x.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://sgtbug.itch.io/packet-pushers</link><description><![CDATA[Dope Wars for the Game Boy. Buy low, sell high, pay off the shark before time runs out.
+<img alt="Packet Pushers" src="https://img.itch.zone/aW1nLzMzMzcxMTA4LnBuZw==/315x250%23c/m75Q5x.png"/>]]></description><pubDate>Sat, 05 Dec 2026 15:17:27 GMT</pubDate><createDate>Sat, 05 Dec 2026 15:17:27 GMT</createDate><updateDate>Tue, 08 Dec 2026 07:10:10 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://4x3l-c0vs.itch.io/dragons-trouble-pre-alpha</guid><title>Dragon´s Trouble (Pre-alpha)(Spanish) [Free] [Adventure]</title><plainTitle>Dragon´s Trouble (Pre-alpha)(Spanish)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzIzNTMwLnBuZw==/315x250%23c/oG4amk.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://4x3l-c0vs.itch.io/dragons-trouble-pre-alpha</link><description><![CDATA[
+<img alt="Dragon´s Trouble (Pre-alpha)(Spanish)" src="https://img.itch.zone/aW1nLzMzMzIzNTMwLnBuZw==/315x250%23c/oG4amk.png"/>]]></description><pubDate>Sat, 05 Dec 2026 04:05:13 GMT</pubDate><createDate>Sat, 05 Dec 2026 04:05:13 GMT</createDate><updateDate>Fri, 11 Dec 2026 04:00:16 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://unnerve.itch.io/gorp-touches-grass</guid><title>Gorp Touches Grass (Game Boy Color) [Free] [Platformer]</title><plainTitle>Gorp Touches Grass (Game Boy Color)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzIwMDk2LnBuZw==/315x250%23c/J94XEk.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://unnerve.itch.io/gorp-touches-grass</link><description><![CDATA[Exploration Platformer for the GBC
+<img alt="Gorp Touches Grass (Game Boy Color)" src="https://img.itch.zone/aW1nLzMzMzIwMDk2LnBuZw==/315x250%23c/J94XEk.png"/>]]></description><pubDate>Sat, 05 Dec 2026 02:43:27 GMT</pubDate><createDate>Sat, 05 Dec 2026 02:43:27 GMT</createDate><updateDate>Sat, 05 Dec 2026 03:12:22 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://gott666.itch.io/shooter-gb</guid><title>SHOOTER (GB/GBC) [Free] [Shooter]</title><plainTitle>SHOOTER (GB/GBC)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNDI2NjAwLmpwZw==/315x250%23c/FxwE4%2F.jpg</imageurl><price>$0.00</price><currency>USD</currency><link>https://gott666.itch.io/shooter-gb</link><description><![CDATA[80s-style vertical arcade shmup for Dual-Mode Game Boy Color / Classic Game Boy (32 KB).
+<img alt="SHOOTER (GB/GBC)" src="https://img.itch.zone/aW1nLzMzNDI2NjAwLmpwZw==/315x250%23c/FxwE4%2F.jpg"/>]]></description><pubDate>Fri, 04 Dec 2026 03:58:51 GMT</pubDate><createDate>Fri, 04 Dec 2026 03:58:51 GMT</createDate><updateDate>Sun, 06 Dec 2026 21:41:39 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://pitiful-assistance-1.itch.io/miss-murder</guid><title>Miss Murder [Free] [Adventure]</title><plainTitle>Miss Murder</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMjc1NDUyLnBuZw==/315x250%23c/09uS2c.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://pitiful-assistance-1.itch.io/miss-murder</link><description><![CDATA[A retro true-crime investigation game.
+<img alt="Miss Murder" src="https://img.itch.zone/aW1nLzMzMjc1NDUyLnBuZw==/315x250%23c/09uS2c.png"/>]]></description><pubDate>Thu, 03 Dec 2026 21:00:50 GMT</pubDate><createDate>Thu, 03 Dec 2026 21:00:50 GMT</createDate><updateDate>Sat, 05 Dec 2026 19:52:11 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://dustronic.itch.io/antangled</guid><title>ANTangled [$1.00] [Puzzle]</title><plainTitle>ANTangled</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMTUwNTI2LmpwZw==/315x250%23c/PF1KNP.jpg</imageurl><price>$1.00</price><currency>USD</currency><link>https://dustronic.itch.io/antangled</link><description><![CDATA[Big puzzles. Little bugs.
+<img alt="ANTangled" src="https://img.itch.zone/aW1nLzMzMTUwNTI2LmpwZw==/315x250%23c/PF1KNP.jpg"/>]]></description><pubDate>Tue, 01 Dec 2026 23:24:11 GMT</pubDate><createDate>Tue, 01 Dec 2026 23:24:11 GMT</createDate><updateDate>Wed, 16 Dec 2026 15:58:55 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://sonicpphire.itch.io/mario-framework-for-gbc</guid><title>Mario Framework for GBC [Free] [Platformer] [Windows] [macOS] [Linux] [Android]</title><plainTitle>Mario Framework for GBC</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNDMyMTkzLnBuZw==/315x250%23c/iJatH%2B.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://sonicpphire.itch.io/mario-framework-for-gbc</link><description><![CDATA[A framework for some Super Mario projects I&#039;d work on. !
+<img alt="Mario Framework for GBC" src="https://img.itch.zone/aW1nLzMzNDMyMTkzLnBuZw==/315x250%23c/iJatH%2B.png"/>]]></description><pubDate>Sat, 28 Nov 2026 04:25:52 GMT</pubDate><createDate>Sat, 28 Nov 2026 04:25:52 GMT</createDate><updateDate>Fri, 11 Dec 2026 02:19:46 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://cptbacon.itch.io/pictocode</guid><title>PictoCode [Free] [Puzzle]</title><plainTitle>PictoCode</plainTitle><imageurl>https://img.itch.zone/aW1nLzMyOTE0NzM1LnBuZw==/315x250%23c/6ttATS.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://cptbacon.itch.io/pictocode</link><description><![CDATA[A Picross game that plays like a player piano for Game Boy and Game Boy Color.
+<img alt="PictoCode" src="https://img.itch.zone/aW1nLzMyOTE0NzM1LnBuZw==/315x250%23c/6ttATS.png"/>]]></description><pubDate>Fri, 27 Nov 2026 17:17:56 GMT</pubDate><createDate>Fri, 27 Nov 2026 17:17:56 GMT</createDate><updateDate>Fri, 04 Dec 2026 19:24:30 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://yochi-sorauw.itch.io/yochi-bible-gb</guid><title>Yochi&#039;s Berean Standard Bible: Game Boy Edition [Free] [Other]</title><plainTitle>Yochi&#039;s Berean Standard Bible: Game Boy Edition</plainTitle><imageurl>https://img.itch.zone/aW1nLzMyNzk2NTIxLnBuZw==/315x250%23c/KOpmbU.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://yochi-sorauw.itch.io/yochi-bible-gb</link><description><![CDATA[The whole Bible on a Game Boy cartridge, in a 3x3 pixel font, with a picture and a hymn for every book.
+<img alt="Yochi&#039;s Berean Standard Bible: Game Boy Edition" src="https://img.itch.zone/aW1nLzMyNzk2NTIxLnBuZw==/315x250%23c/KOpmbU.png"/>]]></description><pubDate>Wed, 25 Nov 2026 08:00:41 GMT</pubDate><createDate>Wed, 25 Nov 2026 08:00:41 GMT</createDate><updateDate>Thu, 10 Dec 2026 01:42:09 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://hlash-k.itch.io/ninja-gaiden-mz</guid><title>NEW YORK DEALER Demo [Free] [Action] [Windows]</title><plainTitle>NEW YORK DEALER Demo</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzNjkyMjA4LnBuZw==/315x250%23c/R%2FzCWv.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://hlash-k.itch.io/ninja-gaiden-mz</link><description><![CDATA[
+<img alt="NEW YORK DEALER Demo" src="https://img.itch.zone/aW1nLzMzNjkyMjA4LnBuZw==/315x250%23c/R%2FzCWv.png"/>]]></description><pubDate>Sun, 22 Nov 2026 01:12:29 GMT</pubDate><createDate>Sun, 22 Nov 2026 01:12:29 GMT</createDate><updateDate>Fri, 11 Dec 2026 15:25:22 GMT</updateDate><platforms><windows>yes</windows></platforms></item>
+<item><guid>https://breftech.itch.io/tiny-tactics-wars</guid><title>Tiny Tactics Wars - Game Boy [Free] [Strategy]</title><plainTitle>Tiny Tactics Wars - Game Boy</plainTitle><imageurl>https://img.itch.zone/aW1nLzMzMzIzNTU5LnBuZw==/315x250%23c/vlZMkL.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://breftech.itch.io/tiny-tactics-wars</link><description><![CDATA[A cute turn-based tactics game for the original Game Boy, inspired by Advance Wars, with slimes instead of tanks.
+<img alt="Tiny Tactics Wars - Game Boy" src="https://img.itch.zone/aW1nLzMzMzIzNTU5LnBuZw==/315x250%23c/vlZMkL.png"/>]]></description><pubDate>Fri, 20 Nov 2026 15:56:03 GMT</pubDate><createDate>Fri, 20 Nov 2026 15:56:03 GMT</createDate><updateDate>Tue, 15 Dec 2026 16:58:39 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://llamakazi.itch.io/tiny-metroidvania</guid><title>A TINY METROIDVANIA [Free] [Adventure]</title><plainTitle>A TINY METROIDVANIA</plainTitle><imageurl>https://img.itch.zone/aW1nLzM0MDA0NDA2LnBuZw==/315x250%23c/hRXyve.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://llamakazi.itch.io/tiny-metroidvania</link><description><![CDATA[For the Metroidvania Month Finale Game Jam!
+<img alt="A TINY METROIDVANIA" src="https://img.itch.zone/aW1nLzM0MDA0NDA2LnBuZw==/315x250%23c/hRXyve.png"/>]]></description><pubDate>Mon, 16 Nov 2026 19:31:04 GMT</pubDate><createDate>Mon, 16 Nov 2026 19:31:04 GMT</createDate><updateDate>Wed, 16 Dec 2026 03:10:09 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://metalcubebit-studio-gb.itch.io/silueta-gb</guid><title>Silueta GB [Free] [Fighting]</title><plainTitle>Silueta GB</plainTitle><imageurl>https://img.itch.zone/aW1nLzMyMjA5MTE4LnBuZw==/315x250%23c/zgzvgS.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://metalcubebit-studio-gb.itch.io/silueta-gb</link><description><![CDATA[A silhouette fighting game for the original Game Boy, with 2-player link cable battles
+<img alt="Silueta GB" src="https://img.itch.zone/aW1nLzMyMjA5MTE4LnBuZw==/315x250%23c/zgzvgS.png"/>]]></description><pubDate>Fri, 13 Nov 2026 17:49:37 GMT</pubDate><createDate>Fri, 13 Nov 2026 17:49:37 GMT</createDate><updateDate>Fri, 13 Nov 2026 17:51:26 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://hoshikuzumeno.itch.io/minigymcana</guid><title>ミニジムカーナ（アルファ版,試作品） [Free] [Racing]</title><plainTitle>ミニジムカーナ（アルファ版,試作品）</plainTitle><imageurl>https://img.itch.zone/aW1nLzMxMzMxOTQ4LnBuZw==/315x250%23c/ydTY2x.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://hoshikuzumeno.itch.io/minigymcana</link><description><![CDATA[ジムカーナ型レースゲームです
+<img alt="ミニジムカーナ（アルファ版,試作品）" src="https://img.itch.zone/aW1nLzMxMzMxOTQ4LnBuZw==/315x250%23c/ydTY2x.png"/>]]></description><pubDate>Sun, 25 Oct 2026 07:37:29 GMT</pubDate><createDate>Sun, 25 Oct 2026 07:37:29 GMT</createDate><updateDate>Sun, 25 Oct 2026 07:47:57 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition</guid><title>La Abadía del Crimen / The Abbey of Crime (Game Boy Classic and Color Editions) [Free] [Adventure]</title><plainTitle>La Abadía del Crimen / The Abbey of Crime (Game Boy Classic and Color Editions)</plainTitle><imageurl>https://img.itch.zone/aW1nLzMxMTY1ODM5LmpwZWc=/315x250%23c/CtJS0F.jpeg</imageurl><price>$0.00</price><currency>USD</currency><link>https://vnomis.itch.io/la-abadia-del-crimen-game-boy-edition</link><description><![CDATA[Otro port imposible
+<img alt="La Abadía del Crimen / The Abbey of Crime (Game Boy Classic and Color Editions)" src="https://img.itch.zone/aW1nLzMxMTY1ODM5LmpwZWc=/315x250%23c/CtJS0F.jpeg"/>]]></description><pubDate>Wed, 21 Oct 2026 10:48:47 GMT</pubDate><createDate>Wed, 21 Oct 2026 10:48:47 GMT</createDate><updateDate>Sat, 12 Dec 2026 20:39:01 GMT</updateDate><platforms></platforms></item>
+<item><guid>https://naramakesgames.itch.io/sanctuary-dx</guid><title>Sanctuary DX [$6.99] [Adventure] [Windows] [macOS] [Linux] [Android]</title><plainTitle>Sanctuary DX</plainTitle><imageurl>https://img.itch.zone/aW1nLzMxMDc0OTUzLmpwZw==/315x250%23c/M%2F3ssv.jpg</imageurl><price>$6.99</price><currency>USD</currency><link>https://naramakesgames.itch.io/sanctuary-dx</link><description><![CDATA[Definitive remaster of The Mayor of Sanctuary
+<img alt="Sanctuary DX" src="https://img.itch.zone/aW1nLzMxMDc0OTUzLmpwZw==/315x250%23c/M%2F3ssv.jpg"/>]]></description><pubDate>Mon, 19 Oct 2026 10:01:53 GMT</pubDate><createDate>Mon, 19 Oct 2026 10:01:53 GMT</createDate><updateDate>Tue, 15 Dec 2026 16:59:14 GMT</updateDate><platforms><windows>yes</windows><osx>yes</osx><linux>yes</linux><android>yes</android></platforms></item>
+<item><guid>https://amonvoir.itch.io/bee-rage</guid><title>Bee Rage! [Free] [Adventure]</title><plainTitle>Bee Rage!</plainTitle><imageurl>https://img.itch.zone/aW1nLzMwMTUxOTQwLnBuZw==/315x250%23c/zCm2FL.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://amonvoir.itch.io/bee-rage</link><description><![CDATA[
+<img alt="Bee Rage!" src="https://img.itch.zone/aW1nLzMwMTUxOTQwLnBuZw==/315x250%23c/zCm2FL.png"/>]]></description><pubDate>Mon, 21 Sep 2026 10:42:42 GMT</pubDate><createDate>Mon, 21 Sep 2026 10:42:42 GMT</createDate><updateDate>Mon, 21 Sep 2026 14:00:45 GMT</updateDate><platforms><html>yes</html></platforms></item>
+<item><guid>https://cuteautumnbear.itch.io/the-cookie-kitchen</guid><title>The Cookie Kitchen [Free]</title><plainTitle>The Cookie Kitchen</plainTitle><imageurl>https://img.itch.zone/aW1nLzMwMTQ5MzIwLnBuZw==/315x250%23c/Umd1Oe.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://cuteautumnbear.itch.io/the-cookie-kitchen</link><description><![CDATA[meow
+<img alt="The Cookie Kitchen" src="https://img.itch.zone/aW1nLzMwMTQ5MzIwLnBuZw==/315x250%23c/Umd1Oe.png"/>]]></description><pubDate>Sat, 19 Sep 2026 15:31:04 GMT</pubDate><createDate>Sat, 19 Sep 2026 15:31:04 GMT</createDate><updateDate>Mon, 21 Sep 2026 08:49:23 GMT</updateDate><platforms><html>yes</html></platforms></item>
+</channel>
 </rss>
