@@ -18,7 +18,7 @@ def render(db, verdicts, now):
     if not s["decided"]:
         return f"As of {day}, no releases have been classified in the last 90 days."
     lines = [f"As of {day}, over the last 90 days:", "",
-             f"- **{s['yes']} Game Boy games** found out of {s['decided']} itch releases checked, {s['posted']} of them posted.",
+             f"- **{s['yes']} Game Boy games** found out of {s['decided']} itch releases checked, {s['posted']} of them posted by the bot.",
              f"- **{round(100 * s['ai'] / s['yes'])}% AI-assisted** by the developers' own itch disclosure." if s["yes"] else "- No AI-assisted share yet.",
              f"- Rules decided {round(100 * s['by_rules'] / s['decided'])}% of releases; the local model decided the rest.",
              f"- {s['corrections']} decision{'s' * (s['corrections'] != 1)} changed by hand."]
