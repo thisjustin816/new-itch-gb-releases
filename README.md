@@ -53,6 +53,7 @@ The **Scan releases** workflow runs every hour. An external cron service (cron-j
    - Game Boy hardware named in the install instructions
    - a download of 8 MB or less named as a ROM or for Game Boy, when no download is for the GBA or another console
    - a Game Boy tool such as GB Studio or GBDK in the "Made with" field
+   - a description paragraph that says the game was made, built or created with or in a Game Boy tool ("Made in GBstudio"), as long as the paragraph names no general engine and gives no sign of a change of tools ("started in GB Studio, then moved to Godot"); a bare mention of the tool does not count
    - a description paragraph that names the Game Boy together with original hardware, a flash cart or a Game Boy emulator
 
    A page is a no when it has any of these:
@@ -162,7 +163,7 @@ The database uses SQLite's rollback journal, so there are no sidecar files to co
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
 - The statistics block in this file is the only part of the README the bot edits. A scan step rewrites it between the `stats:start` and `stats:end` markers at most once a day. The workflow ignores README changes, so that commit does not start another run.
 - `feed.xml` is rewritten after each scan when the list of valid games changes. The workflow ignores that file too.
-- Each classifier observation stores decision markers in its evidence: booleans and short labels such as `description_mentions_gba`, `apk_only`, `desktop_only`, `tag_tier` and, for model decisions, the page sections it cited. They hold no page text and never feed back into a decision; the review report reads them only to flag model decisions. Observations from before markers existed are filled in by a scan step that reads each page again, up to `MAX_CLASSIFICATIONS` per run, so those markers describe the page as of that read (`source` is `refetch`). The step does nothing once every observation has markers.
+- Each classifier observation stores decision markers in its evidence: booleans and short labels such as `description_mentions_gba`, `apk_only`, `desktop_only`, `tag_tier` and, for model decisions, the page sections it cited. They hold no page text and never feed back into a decision; the review report reads them only to flag model decisions. Observations from before markers existed are filled in by a scan step that reads each page again, up to `MAX_CLASSIFICATIONS` per run, so those markers describe the page as of that read (`source` is `refetch`). The same step reads model decisions again when their markers came from an older marker definition. The step does nothing once every observation has current markers.
 
 [docs/security.md](docs/security.md) covers the security controls, accepted risks and recommended repository settings. The repository is public, including the database, its classification reasons and its errors. Credentials, access tokens and full page HTML are never written to it.
 

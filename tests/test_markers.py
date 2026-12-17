@@ -24,6 +24,8 @@ class ComputeTests(unittest.TestCase):
         m=markers.compute(page(),"decision")
         self.assertEqual((m["tag_tier"],m["install_mentions_gb"]),("strict",False))
         self.assertNotIn("subtitle_mentions_gb",m)
+        tool=markers.compute(page(evidence=[dict(id=1,section="Description",text="Made in GBstudio")]),"decision")
+        self.assertTrue(tool["description_mentions_gb"])
         self.assertEqual((m["description_mentions_gb"],m["description_mentions_gba"],m["description_names_engine"]),(False,True,True))
         self.assertEqual((m["apk_only"],m["desktop_only"],m["web_emulator"]),(False,True,None))
         self.assertNotIn("cited_sections",m)
@@ -115,6 +117,20 @@ class BackfillTests(Setup):
         self.observe(url,provider="qwen2.5",reason="The description mentions Game Boy features.",evidence=None)
         self.run_backfill(lambda u: page())
         self.assertNotIn("cited_sections",self.evidence(url)[0]["markers"])
+    def test_model_markers_from_an_older_definition_are_read_again(self):
+        def seeded(name,provider,source,version):
+            url=self.add(name)
+            self.observe(url,provider=provider,evidence=json.dumps({"markers":{"version":version,"source":source}}))
+            return url
+        stale=seeded("stale","qwen2.5","refetch",markers.VERSION-1)
+        seeded("rules","rules","refetch",markers.VERSION-1)
+        seeded("decided","qwen2.5","decision",markers.VERSION-1)
+        seeded("current","qwen2.5","refetch",markers.VERSION)
+        fetched=[]
+        (done,_),_=self.run_backfill(lambda u: fetched.append(u) or page())
+        self.assertEqual((done,fetched),(1,[stale]))
+        self.assertEqual(self.evidence(stale)[0]["markers"]["version"],markers.VERSION)
+        self.assertEqual(self.run_backfill(lambda u: 1/0)[0],(0,0))
     def test_override_observations_are_skipped(self):
         url=self.add("o")
         self.observe(url,provider="override")

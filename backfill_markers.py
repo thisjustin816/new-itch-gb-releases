@@ -1,4 +1,7 @@
-"""Add decision markers to observations recorded before markers existed.
+"""Add decision markers to observations recorded before markers existed, and redo older versions of re-read model markers.
+
+Model decisions whose markers were read again under an older marker definition are read again, because the review flag uses them.
+Markers recorded at decision time and rule decisions keep what they have.
 
 Each page is read again, so a marker describes the page as it is now, not as it was when the decision was made.
 Statuses, decisions and posts are never touched; only the observation's evidence JSON gains a "markers" object.
@@ -15,8 +18,9 @@ REMOVED = re.compile(r"HTTP (?:403|404|410)$")
 
 def pending(db, limit):
     return db.execute("""SELECT id,release_url,provider,reason,evidence FROM classification_observations
-        WHERE provider<>'override' AND (evidence IS NULL OR json_extract(evidence,'$.markers') IS NULL)
-        ORDER BY id LIMIT ?""", (limit,)).fetchall()
+        WHERE provider<>'override' AND (evidence IS NULL OR json_extract(evidence,'$.markers') IS NULL
+            OR (provider<>'rules' AND json_extract(evidence,'$.markers.source')='refetch' AND json_extract(evidence,'$.markers.version')<?))
+        ORDER BY id LIMIT ?""", (markers.VERSION, limit)).fetchall()
 
 def run(db, fetch, limit, seconds, save):
     """Fill in markers for up to `limit` observations; returns (done, deferred)."""
@@ -54,8 +58,7 @@ def main():
     push = bot.flag("CHECKPOINT_GIT")
     db = storage.connect(bot.DB)
     done, deferred = run(db, bot.page_data, limit, seconds, lambda: storage.checkpoint(db, bot.DB, push))
-    left = db.execute("""SELECT count(*) FROM classification_observations WHERE provider<>'override'
-        AND (evidence IS NULL OR json_extract(evidence,'$.markers') IS NULL)""").fetchone()[0]
+    left = len(pending(db, -1))
     print(f"Markers added {done}, deferred {deferred}, left {left}", flush=True)
     storage.checkpoint(db, bot.DB, push)
 
