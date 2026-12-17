@@ -86,7 +86,7 @@ https://naramakesgames.itch.io/sanctuary-dx
 
 - The first line is itch's plain title. The second holds itch's listing tags (price, genre and platforms), taken from the RSS title.
 - The publish time is shown in UTC.
-- `#GameBoyROM` marks a `.gb` or `.gbc` file in the download list, or a game from the Game Boy ROM tag feed.
+- `#GameBoyROM` marks a `.gb` or `.gbc` file in the download list. A game from the Game Boy ROM tag feed without such a file does not get it, and a ROM inside a ZIP is not detected.
 - `#AIAssisted` reflects the developer's AI disclosure on itch. It says nothing about the bot's own classification.
 - Text is limited to 300 graphemes and 3000 bytes. The description is shortened first, with an ellipsis, then the tags line and then the title.
 - Only the release URL and the bot's hashtags become links. Links and hashtags in the game's own text stay plain, and bidirectional control characters are removed.

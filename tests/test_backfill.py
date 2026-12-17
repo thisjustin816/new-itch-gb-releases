@@ -93,6 +93,25 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual(self.row(url)["needs_model"],1)
         self.assertEqual(self.count("classification_observations",url),0)
 
+    def decide(self,name,feed,page):
+        url=f"https://{name}.itch.io/game"
+        storage.discover(self.db,feed,[dict(url=url,title=name,published=1700000000,excerpt="")],now=1700000100)
+        self.run_bot(page)
+        row=self.row(url)
+        return row["rom"],json.loads(self.db.execute("SELECT evidence FROM classification_observations WHERE release_url=?",(url,)).fetchone()[0])
+
+    def test_rom_hashtag_needs_a_rom_file_not_the_rom_tag_feed(self):
+        rom_feed="https://itch.io/games/newest/tag-gameboy-rom.xml"
+        no_file=dict(GB,files=["game.zip"],gb=False,gba=False,web_emulator=True)
+        rom,evidence=self.decide("tagonly",rom_feed,no_file)
+        self.assertEqual(rom,0)
+        self.assertTrue(evidence["rom_feed_or_file"])
+        rom,evidence=self.decide("withfile",FEED,GB)
+        self.assertEqual(rom,1)
+        self.assertTrue(evidence["rom_feed_or_file"])
+        rom,evidence=self.decide("both",rom_feed,GB)
+        self.assertEqual(rom,1)
+
     def test_answers_count_an_archived_game_with_an_observation(self):
         yes=self.add("yes","archived")
         no=self.add("no","archived")
