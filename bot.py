@@ -450,9 +450,10 @@ def main():
                     with db:
                         db.execute("UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,published=COALESCE(published,?) WHERE url=?",
                                    (page["title"],page["title"],page.get("published_at"),url))
-                # The #GameBoyROM hashtag needs a .gb or .gbc file in the download list. The ROM tag feed only counts as a review hint.
-                rom=page["gb"]
                 rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
+                # The #GameBoyROM hashtag needs a .gb or .gbc file in the download list, or an archive on a page in the ROM tag feed,
+                # since an archive name does not show what it holds.
+                rom=page["gb"] or (rom_feed and any(re.search(r"\.(?:zip|7z|rar)(?![\w.])",f,re.I) for f in page["files"]))
                 if url in overrides:
                     result,provider=(overrides[url],"Manual override"),"override"
                 else:

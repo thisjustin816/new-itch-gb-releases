@@ -100,17 +100,17 @@ class BackfillTests(unittest.TestCase):
         row=self.row(url)
         return row["rom"],json.loads(self.db.execute("SELECT evidence FROM classification_observations WHERE release_url=?",(url,)).fetchone()[0])
 
-    def test_rom_hashtag_needs_a_rom_file_not_the_rom_tag_feed(self):
+    def test_rom_hashtag_needs_a_rom_file_or_an_archive_on_a_rom_feed_page(self):
         rom_feed="https://itch.io/games/newest/tag-gameboy-rom.xml"
-        no_file=dict(GB,files=["game.zip"],gb=False,gba=False,web_emulator=True)
-        rom,evidence=self.decide("tagonly",rom_feed,no_file)
-        self.assertEqual(rom,0)
-        self.assertTrue(evidence["rom_feed_or_file"])
-        rom,evidence=self.decide("withfile",FEED,GB)
-        self.assertEqual(rom,1)
-        self.assertTrue(evidence["rom_feed_or_file"])
-        rom,evidence=self.decide("both",rom_feed,GB)
-        self.assertEqual(rom,1)
+        web=dict(GB,files=["game.zip"],gb=False,gba=False,web_emulator=True)
+        no_archive=dict(web,files=["game.exe"])
+        for name,feed,page,expected in (("zipfeed",rom_feed,web,1),("sevenzip",rom_feed,dict(web,files=["Game.7Z"]),1),
+                                        ("exefeed",rom_feed,no_archive,0),("zipnofeed",FEED,web,0),
+                                        ("filenofeed",FEED,GB,1),("filefeed",rom_feed,GB,1)):
+            rom,evidence=self.decide(name,feed,page)
+            self.assertEqual(rom,expected,name)
+        self.assertTrue(self.decide("zipfeed2",rom_feed,web)[1]["rom_feed_or_file"])
+        self.assertTrue(self.decide("exefeed2",rom_feed,no_archive)[1]["rom_feed_or_file"])
 
     def test_answers_count_an_archived_game_with_an_observation(self):
         yes=self.add("yes","archived")
