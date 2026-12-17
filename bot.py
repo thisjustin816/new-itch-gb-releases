@@ -429,9 +429,15 @@ def main():
     def process(model=None):
         nonlocal errors
         deadline=time.monotonic()+seconds
-        rows=db.execute("""SELECT * FROM releases WHERE status='pending' AND needs_model=? AND next_retry<=?
-                ORDER BY COALESCE(published,first_seen),url LIMIT ?""",
-                (int(model is not None),int(time.time()),budget)).fetchall()
+        # Pending releases first. Then archived games that a feed lists and that were never classified: they
+        # get an observation for the statistics and stay archived.
+        skip=list(overrides)
+        rows=db.execute("""SELECT * FROM releases WHERE needs_model=? AND next_retry<=? AND (status='pending' OR (status='archived'
+                AND url IN (SELECT release_url FROM release_feeds)
+                AND url NOT IN (SELECT release_url FROM classification_observations WHERE provider<>'override')
+                AND url NOT IN (SELECT release_url FROM deleted_posts) AND url NOT IN (%s)))
+                ORDER BY status<>'pending',COALESCE(published,first_seen),url LIMIT ?"""%",".join("?"*len(skip)),
+                (int(model is not None),int(time.time()),*skip,budget)).fetchall()
         for row in rows:
             url=row["url"]
             if time.monotonic()>deadline:
@@ -458,7 +464,11 @@ def main():
                     verdict,reason=result
                     evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom},ensure_ascii=False)
                     prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if provider not in ("rules","override") else None
-                    storage.decision(db,url,verdict,reason,provider,hashlib.sha256(page["content"].encode()).hexdigest(),page["image"],page["ai"],rom,evidence,prompt_hash)
+                    digest=hashlib.sha256(page["content"].encode()).hexdigest()
+                    if row["status"]=="archived":
+                        storage.observe(db,url,verdict,reason,provider,digest,page["ai"],evidence,prompt_hash)
+                    else:
+                        storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash)
                     print("Decision",url,verdict,reason,flush=True)
             except Exception as e:
                 storage.fail(db,url,"classify",str(e))
@@ -469,7 +479,7 @@ def main():
                     break
             save()
     def model_needed():
-        return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status='pending' AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone())
+        return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status IN ('pending','archived') AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone())
     if phase in ("all","discover"):
         process()
         output("needs_model",mode=="local" and model_needed())

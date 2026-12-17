@@ -10,8 +10,9 @@ def release_answers(db, verdicts, since):
     """{url: row} for releases first seen since the cutoff that have an answer.
 
     The answer is the owner's override if there is one, then a deleted post (no), then the classifier's
-    decision for posted, accepted and rejected releases. Pending releases and archived releases that
-    carry no override have no answer and are left out. `proof` marks a yes from a rule that found a
+    decision for posted, accepted and rejected releases, or for an archived release its classifier
+    observation. Pending releases and archived releases with neither an override nor an observation have
+    no answer and are left out. `proof` marks a yes from a rule that found a
     Game Boy file, emulator or hardware; a yes from the "Made with" field is not proof.
     """
     out = {}
@@ -27,6 +28,8 @@ def release_answers(db, verdicts, since):
             answer = False
         elif r["status"] in ("posted", "accepted", "rejected") and r["verdict"] is not None:
             answer = bool(r["verdict"])
+        elif r["status"] == "archived" and r["observed"]:
+            answer = r["observed"].split("|", 2)[1] == "1"
         else:
             continue
         provider, classified, reason = (r["observed"] or "||").split("|", 2)

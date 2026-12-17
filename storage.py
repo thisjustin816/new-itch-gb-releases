@@ -201,6 +201,13 @@ def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=Fals
             image_url=COALESCE(?,image_url),ai_assisted=?,rom=?,needs_model=0 WHERE url=?""",
             ("accepted" if verdict else "rejected",image,int(ai),int(rom),url))
 
+def observe(db,url,verdict,reason,provider,content_hash,ai,evidence=None,prompt_hash=None):
+    """Record what the classifier thinks of an archived game. Its status, decision and posts stay as they are."""
+    with db:
+        db.execute("""INSERT INTO classification_observations(release_url,verdict,reason,provider,content_hash,prompt_hash,evidence,decided_at)
+            VALUES (?,?,?,?,?,?,?,?)""",(url,int(verdict),reason[:1000],provider,content_hash,prompt_hash,evidence,int(time.time())))
+        db.execute("UPDATE releases SET ai_assisted=?,needs_model=0,retries=0,next_retry=0 WHERE url=?",(int(ai),url))
+
 def fail(db,url,stage,error):
     with db:
         retries=db.execute("SELECT retries FROM releases WHERE url=?",(url,)).fetchone()[0]+1
