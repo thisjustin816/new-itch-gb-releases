@@ -1,6 +1,5 @@
 """Rewrite the statistics block in README.md from the database, at most once a day."""
 import os
-import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -60,10 +59,7 @@ def main():
     readme.write_text(new, encoding="utf-8")
     print("README statistics updated for", day)
     if os.getenv("CHECKPOINT_GIT") == "true":
-        subprocess.run(["git", "add", "--", "README.md"], check=True)
-        if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 1:
-            subprocess.run(["git", "commit", "-m", "Refresh README statistics"], check=True)
-            subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+        storage.commit_file(readme, "Refresh README statistics")
 
 if __name__ == "__main__":
     main()

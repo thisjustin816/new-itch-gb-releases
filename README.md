@@ -88,6 +88,10 @@ https://naramakesgames.itch.io/sanctuary-dx
 - Only the release URL and the bot's hashtags become links. Links and hashtags in the game's own text stay plain, and bidirectional control characters are removed.
 - The image is the page's Open Graph image, falling back to a page screenshot and then to the RSS artwork. Only PNG, JPEG, GIF and WebP images from itch's image server are used. They are resized and re-encoded, never truncated, with PNG preferred for pixel art. A post goes out without an image only when the game has none.
 
+## RSS feed
+
+Subscribe a feed reader to `https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml` for every game the bot judged valid, newest first, up to 200. A game appears when the classifier said yes or an override says true. Overrides marked false and games whose post was deleted drop out. Bluesky also publishes an RSS feed of the posts themselves at `https://bsky.app/profile/gameboy-release.bsky.social/rss`.
+
 ## Correcting the bot
 
 No review is required. A decision left alone stands, and only a wrong one needs a change.
@@ -153,6 +157,7 @@ The database uses SQLite's rollback journal, so there are no sidecar files to co
 - After 10 failed publish attempts (rate limits excluded), a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
 - The statistics block in this file is the only part of the README the bot edits. A scan step rewrites it between the `stats:start` and `stats:end` markers at most once a day. The workflow ignores README changes, so that commit does not start another run.
+- `feed.xml` is rewritten after each scan when the list of valid games changes. The workflow ignores that file too.
 
 [docs/security.md](docs/security.md) covers the security controls, accepted risks and recommended repository settings. The repository is public, including the database, its classification reasons and its errors. Credentials, access tokens and full page HTML are never written to it.
 

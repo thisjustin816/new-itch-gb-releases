@@ -214,19 +214,21 @@ def posted(db,url,uri,cid):
         db.execute("INSERT OR REPLACE INTO posts VALUES (?,?,?,?)",(url,uri,cid,int(time.time())))
         db.execute("UPDATE releases SET status='posted',retries=0,next_retry=0 WHERE url=?",(url,))
 
-def checkpoint(db,path,push=False):
-    db.commit()
-    if not push:
-        return
+def commit_file(path,message):
+    """Commit one file to main with a plain push; nothing happens when it has no changes."""
     subprocess.run(["git","add","--",str(path)],check=True)
     rc=subprocess.run(["git","diff","--cached","--quiet"]).returncode
     if rc==0:
         return
     if rc!=1:
         raise RuntimeError("git diff failed")
-    subprocess.run(["git","commit","-m","Checkpoint release database"],check=True)
+    subprocess.run(["git","commit","-m",message],check=True)
     subprocess.run(["git","push","origin","HEAD:main"],check=True)
 
+def checkpoint(db,path,push=False):
+    db.commit()
+    if push:
+        commit_file(path,"Checkpoint release database")
 
 NOTE_LIMIT = 200
 
