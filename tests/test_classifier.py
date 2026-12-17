@@ -85,6 +85,21 @@ class SignalRuleTests(unittest.TestCase):
         page=self.page("Made with GB Studio.",platforms="HTML5",uploads=("Game.zip","5 MB"),title="Example (GBA edition)")
         self.assertFalse(c.rule(page)[0])
 
+    def test_a_page_whose_downloads_are_all_patches_is_negative(self):
+        for names in (["Crystal_CZ.bps"],["fix.ips","fix2.UPS"],["patch.xdelta"],["hack.ppf"]):
+            page=self.page("Translation of a Game Boy game. Bring your own ROM.",platforms="HTML5",uploads=[(n,"530 kB") for n in names])
+            self.assertEqual(c.rule(page),(False,"Patch only, needs the player's own ROM"),names)
+    def test_a_patch_beside_a_rom_or_other_download_is_not_patch_only(self):
+        for uploads in ([("game.gb","64 kB"),("game.bps","10 kB")],[("game.bps","10 kB"),("Windows build.zip","5 MB")]):
+            page=self.page("A Game Boy game.",platforms="HTML5",uploads=uploads)
+            self.assertNotEqual(c.rule(page),(False,"Patch only, needs the player's own ROM"),uploads)
+    def test_patch_only_page_with_a_browser_emulator_is_left_to_the_other_rules(self):
+        page=self.page("A Game Boy game.",platforms="HTML5",uploads=[("game.bps","10 kB")])
+        page["web_emulator"]=True
+        self.assertEqual(c.rule(page),(True,"Browser build runs a GB/GBC emulator"))
+    def test_patch_word_in_the_text_alone_is_not_enough(self):
+        self.assertIsNone(c.rule(self.page("Patch notes: fixed a bug in my Game Boy game.",platforms="HTML5",uploads=("game.zip","5 MB"))))
+
     def test_downloads_named_for_gba_only_are_negative(self):
         page=self.page("A visual novel.",uploads=[("Windows / PC","38 MB"),("Game Boy Advance ROM","15 MB")])
         self.assertEqual(c.rule(page),(False,"Downloads are named for the GBA only"))

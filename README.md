@@ -59,6 +59,7 @@ The **Scan releases** workflow runs every hour. An external cron service (cron-j
    A page is a no when it has any of these:
    - a title naming the Game Boy Advance
    - a GBA-only download list, or downloads named for the GBA on a page whose text never names the Game Boy itself
+   - a download list made only of patch files (`.bps`, `.ips`, `.ups`, `.xdelta` or `.ppf`), because a patch needs the player's own ROM; a page that also lists a ROM or another download, or that runs a browser emulator, is not caught
    - a general engine such as Godot or Unity in the "Made with" field
    - a browser-only build that loads no Game Boy emulator
    - a release for Windows, macOS, Linux or Android only whose downloads are all over 16 MB and whose page never mentions a ROM, cartridge, emulator or hardware
