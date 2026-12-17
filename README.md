@@ -27,13 +27,14 @@ Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY
 | Setting | Purpose |
 | --- | --- |
 | `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). The list covers the Game Boy platform tags, the GBDK, GBDev, ZGB and RGBDS development tags, and the Game Boy jam tags. A game that appears in several feeds is stored and classified once. Leave out tags for other systems, such as Game Boy Advance. Keep the list ordered by items in the last 90 days, largest first, because a 429 response stops the scan and the feeds at the end are the ones skipped. |
-| `config/overrides.json` | A JSON object mapping release URLs to `true` or `false`. An override replaces the classifier's verdict. Posted releases are never reposted. |
+| `config/overrides.json` | A JSON object mapping release URLs to `true`, `false`, or `{"verdict": false, "note": "reason"}` (note up to 200 characters). An override replaces the classifier's verdict. `false` on a posted or archived game deletes its Bluesky posts on the next run. `true` on a rejected, deleted or unknown game posts it. Other posted releases are never reposted. A bad entry is skipped and listed in the review summary. |
 | `config/prompt.md` | Instructions for the local model. |
 | `CLASSIFIER_MODE` | `local` (default) sends unclear pages to the local model. `rules` decides only definitive pages and leaves the rest queued. |
 | `OLLAMA_MODEL` | The model to use. Defaults to `qwen2.5:7b-instruct-q4_K_M`. A different model also needs `OLLAMA_MODEL_DIGEST`. |
 | `BOOTSTRAP_DAYS` | Default 90. Applies only to the first read of each feed: older items are recorded as skipped and never posted. After that first read, every new URL is treated as new whatever its date, because itch dates a game from page creation and a page can stay private for months. |
 | `MAX_CLASSIFICATIONS` | Default 15, maximum 200. Applies separately to the rules and model phases of a run. |
 | `MAX_POSTS` | Default 5, maximum 25 per run. |
+| `MAX_DELETES` | Default 3, maximum 10 post deletions per run. Extra deletions wait for the next run. |
 
 The settings in capitals are repository variables. A value above its maximum or not a whole number stops the run before any work. A manual run can override `MAX_CLASSIFICATIONS` and `MAX_POSTS` from the run form.
 
@@ -94,7 +95,7 @@ The **Review classifications** workflow summary, also included in each scan summ
 
 The summary opens with **Needs a look**, the unlabeled model decisions whose evidence is weak or contradictory, posted releases first. A model yes is flagged when the page has no `.gb` or `.gbc` download and no Game Boy ROM tag, so it rests on page text alone. A model no is flagged when the release carries the Game Boy ROM tag or lists a ROM file. Rule decisions and manual overrides are never flagged. The CSV repeats the reasons in its `audit_flags` column. A flag marks a decision worth reading, not a wrong one.
 
-To label a decision, add its URL to `config/overrides.json` with `true` or `false`. Labels apply to future eligibility, and the original decision stays in the database. Agreement, precision and recall are computed from labeled examples only. Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
+To label a decision, add its URL to `config/overrides.json` with `true` or `false`, or the object form to keep a note. Labels apply to future eligibility, and the original decision stays in the database. Agreement, precision and recall are computed from labeled examples only. Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
 
 ## Classifier accuracy
 
@@ -121,3 +122,9 @@ python bot.py
 ```
 pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file requirements.txt requirements.in
 ```
+
+## Corrections and hit rates
+
+Mark a game wrong in `config/overrides.json` and the next run applies it. A deletion removes only posts from this account, records each one in the `deleted_posts` table, and leaves the decision history intact. The review summary lists every override with its note and state (queued, delete pending, deleted, posted).
+
+The review summary and `review-output/feeds.csv` also give a hit rate for each feed and page tag over the last 90 days: the share of decided releases that are Game Boy games. A label counts first, then a deleted post, then the classifier's decision. Pending releases and archived releases without a label are left out. Hit rates are reported only and never change how a release is classified. Games supplied by an override that no feed has shown take their title and publish date from the itch page.
