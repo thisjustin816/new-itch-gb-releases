@@ -72,93 +72,80 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Windows only",section)
         self.assertIn("Excluded",section)
         self.assertIn("Skipped https://a.itch.io/bad",text)
+    def test_report_never_prints_precision_or_accuracy(self):
+        text,_=self.run_report({"https://a.itch.io/labeled-one":False})
+        for word in ("precision","accuracy:","recall"):
+            self.assertNotIn(word,text.lower().replace("not accuracy",""))
     def test_feed_csv_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=self.build(tmp,{})
             with patch.object(review_report,"ROOT",root),patch.dict(os.environ,{"GITHUB_STEP_SUMMARY":""}):
                 review_report.main()
-            self.assertIn("hit_rate",(root/"review-output/feeds.csv").read_text(encoding="utf-8-sig").splitlines()[0])
+            self.assertIn("proof",(root/"review-output/feeds.csv").read_text(encoding="utf-8-sig").splitlines()[0])
 
-class TagPrecisionTests(unittest.TestCase):
-    def test_wilson_interval_brackets_the_rate_and_widens_for_small_samples(self):
-        lo,hi=metrics.wilson(8,10); lo2,hi2=metrics.wilson(80,100)
-        self.assertLess(lo,0.8); self.assertGreater(hi,0.8)
-        self.assertGreater(lo2,lo); self.assertLess(hi2,hi)
-        self.assertEqual(metrics.wilson(0,0),(0.0,1.0))
-    def build(self,right,wrong,tags="GBJam"):
-        db=storage.connect(":memory:"); now=1_000_000_000; verdicts={}
-        for i in range(right+wrong):
-            url=f"https://a.itch.io/g{i}"
-            with db:
-                db.execute("INSERT INTO releases(url,title,first_seen,last_seen,status) VALUES (?,?,?,?,?)",(url,url,now-86400,now,"posted"))
-            storage.decision(db,url,True,"r","qwen",evidence=json.dumps(dict(metadata=dict(tags=tags))))
-            verdicts[url]=i<right
-        return db,verdicts,now
-    def test_weak_tag_with_enough_labels_is_proposed_as_strict(self):
-        db,v,now=self.build(2,10)
-        row=metrics.tag_precision(db,v,set(),set(),now)[0]
-        self.assertEqual((row["tag"],row["labeled"],row["correct"],row["proposal"]),("gbjam",12,2,"add to strict"))
-    def test_reliable_tag_is_proposed_as_trusted_and_small_samples_are_not_proposed(self):
-        db,v,now=self.build(60,0,"GBDK")
-        self.assertEqual(metrics.tag_precision(db,v,set(),set(),now)[0]["proposal"],"add to trusted")
-        db,v,now=self.build(1,3)
-        self.assertEqual(metrics.tag_precision(db,v,set(),set(),now)[0]["proposal"],"not enough labels")
-    def test_a_strict_tag_that_turns_reliable_is_proposed_for_removal(self):
-        db,v,now=self.build(30,0)
-        self.assertEqual(metrics.tag_precision(db,v,{"gbjam"},set(),now)[0]["proposal"],"remove from strict")
-    def test_labels_outside_the_window_are_ignored(self):
-        db,v,now=self.build(2,10)
-        self.assertEqual(metrics.tag_precision(db,v,set(),set(),now+200*86400),[])
-
-class HitRateTests(unittest.TestCase):
+class FeedRowTests(unittest.TestCase):
+    NOW=1_000_000_000
     def setUp(self):
         self.db=storage.connect(":memory:")
-        self.now=1_000_000_000
-    def add(self,name,status,verdict=None,feed="f1",age_days=1,tags="",deleted=False):
+    def add(self,name,status,verdict=None,feed="https://itch.io/games/newest/tag-gameboy.xml",age_days=1,provider="qwen",reason="r",ai=0,deleted=False):
         url=f"https://a.itch.io/{name}"
         with self.db:
             self.db.execute("INSERT OR IGNORE INTO feeds(url) VALUES (?)",(feed,))
-            self.db.execute("INSERT INTO releases(url,title,first_seen,last_seen,status) VALUES (?,?,?,?,?)",
-                            (url,name,self.now-age_days*86400,self.now,status))
+            self.db.execute("INSERT INTO releases(url,title,first_seen,last_seen,status,ai_assisted) VALUES (?,?,?,?,?,?)",
+                            (url,name,self.NOW-age_days*86400,self.NOW,status,ai))
             self.db.execute("INSERT INTO release_feeds VALUES (?,?)",(url,feed))
         if verdict is not None:
-            storage.decision(self.db,url,verdict,"r","qwen",evidence=json.dumps(dict(metadata=dict(tags=tags))))
-            with self.db: self.db.execute("UPDATE releases SET status=? WHERE url=?",(status,url))
+            storage.decision(self.db,url,verdict,reason,provider)
+            with self.db: self.db.execute("UPDATE releases SET status=?,ai_assisted=? WHERE url=?",(status,ai,url))
         if deleted:
-            with self.db: self.db.execute("INSERT INTO deleted_posts VALUES (?,?,?,?)",("at://x/"+name,url,self.now,"deleted"))
+            with self.db: self.db.execute("INSERT INTO deleted_posts VALUES (?,?,?,?)",("at://x/"+name,url,self.NOW,"deleted"))
         return url
-    def rate(self,verdicts=None,feed="f1"):
-        return next(r for r in metrics.feed_rates(self.db,verdicts or {},self.now) if r["feed"]==feed)
-    def test_hit_rate_uses_labels_then_deletions_then_the_classifier(self):
+    def row(self,verdicts=None,feed="https://itch.io/games/newest/tag-gameboy.xml"):
+        return next(r for r in metrics.feed_rows(self.db,verdicts or {},self.NOW) if r["feed"]==feed)
+    def test_override_then_deleted_post_then_classifier_decide_the_answer(self):
         self.add("yes","posted",True)
         self.add("deleted","posted",True,deleted=True)
         flipped=self.add("flipped","rejected",False)
         self.add("no","rejected",False)
-        r=self.rate({flipped:True})
-        self.assertEqual((r["decided"],r["yes"],r["labeled"]),(4,2,1))
-        self.assertEqual(r["rate"],0.5)
-    def test_pending_unlabeled_archived_and_old_releases_are_excluded(self):
+        r=self.row({flipped:True})
+        self.assertEqual((r["decided"],r["yes"],r["corrections"]),(4,2,2))
+    def test_pending_unlabeled_archived_and_old_releases_are_left_out(self):
         self.add("pending","pending")
         self.add("archived","archived")
         self.add("old","posted",True,age_days=120)
         self.add("yes","posted",True)
-        r=self.rate()
-        self.assertEqual((r["decided"],r["yes"],r["pending"]),(1,1,1))
-    def test_a_label_makes_an_archived_release_count(self):
+        self.assertEqual((self.row()["decided"],self.row()["yes"]),(1,1))
+    def test_an_override_makes_an_archived_release_count_but_not_as_a_correction(self):
         url=self.add("archived","archived")
-        r=self.rate({url:False})
-        self.assertEqual((r["decided"],r["yes"]),(1,0))
-    def test_feeds_without_answers_sort_last_and_show_no_rate(self):
-        self.add("a","posted",True,feed="f1")
-        self.add("b","pending",feed="f2")
-        rows=metrics.feed_rates(self.db,{},self.now)
-        self.assertEqual([r["feed"] for r in rows],["f1","f2"])
-        self.assertIsNone(rows[1]["rate"])
-    def test_tag_rates_need_a_minimum_and_count_every_tag(self):
-        for i in range(3): self.add(f"j{i}","posted" if i==0 else "rejected",i==0,tags="GBJam, Pixel Art")
-        self.add("solo","posted",True,tags="Rare")
-        rows=metrics.tag_rates(self.db,{},self.now)
-        self.assertEqual([(r["tag"],r["decided"],r["yes"]) for r in rows],[("gbjam",3,1),("pixel art",3,1)])
+        r=self.row({url:False})
+        self.assertEqual((r["decided"],r["yes"],r["corrections"]),(1,0,0))
+    def test_proof_share_counts_rule_yeses_except_made_with(self):
+        self.add("file","posted",True,provider="rules",reason="GB/GBC file in download listing")
+        self.add("tool","posted",True,provider="rules",reason="Made with: GB Studio")
+        self.add("model","posted",True)
+        self.assertEqual(self.row()["proof"],1)
+    def test_class_maps_the_feed_slug_to_its_tag_tier(self):
+        with patch.object(metrics.classifier,"STRICT_TAGS",{"gbjam"}),patch.object(metrics.classifier,"TRUSTED_TAGS",{"gbstudio"}):
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gbjam.xml"),"strict")
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gb-jam.xml"),"strict")
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gameboy.xml"),"neutral")
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/made-with-gb-studio.xml"),"trusted")
+    def test_shares_show_few_or_none_for_small_samples(self):
+        self.assertEqual(metrics.share(3,0),"none")
+        self.assertEqual(metrics.share(5,9),"few")
+        self.assertEqual(metrics.share(5,10),"50%")
+    def test_feeds_without_answers_sort_last(self):
+        self.add("a","posted",True)
+        self.add("b","pending",feed="https://itch.io/games/newest/tag-gbc.xml")
+        rows=metrics.feed_rows(self.db,{},self.NOW)
+        self.assertEqual([r["tag"] for r in rows],["tag-gameboy","tag-gbc"])
+    def test_summary_counts_only_classified_games(self):
+        self.add("a","posted",True,ai=1)
+        self.add("b","posted",True,provider="rules",reason="GB/GBC file in download listing")
+        self.add("c","rejected",False)
+        self.add("archived","archived")
+        s=metrics.summary(self.db,{},self.NOW)
+        self.assertEqual((s["decided"],s["yes"],s["no"],s["posted"],s["ai"],s["by_rules"]),(3,2,1,2,1,1))
 
 if __name__=="__main__":
     unittest.main()
