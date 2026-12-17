@@ -6,9 +6,9 @@ import json
 import re
 
 import classifier
-from classifier import DESKTOP, ENGINE, GB, GBA, match
+from classifier import DESKTOP, ENGINE, GB, GB_DEV, GBA, match
 
-VERSION = 2
+VERSION = 3
 SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Description): ")
 
 def tag_tier(tags):
@@ -35,7 +35,7 @@ def compute(page, source, cited=None):
             version=VERSION, source=source,
             tag_tier=tag_tier(page["meta"].get("tags", "")),
             install_mentions_gb=bool(match(GB, " ".join(page.get("install", [])))),
-            description_mentions_gb=any(match(GB, b) for b in description),
+            description_mentions_gb=any(match(GB, b) or match(GB_DEV, b) for b in description),
             description_mentions_gba=any(match(GBA, b) for b in description),
             description_names_engine=any(match(ENGINE, b) for b in description),
             web_emulator=page.get("web_emulator"),

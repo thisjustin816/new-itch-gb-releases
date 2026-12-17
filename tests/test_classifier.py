@@ -72,6 +72,19 @@ class SignalRuleTests(unittest.TestCase):
         page["meta"]["made with"]="GB Studio"
         self.assertTrue(c.rule(page)[0])
 
+    def test_description_saying_made_with_a_gb_tool_is_positive(self):
+        for text in ("Made in GBstudio.","A short game made with GB Studio!","Built using GB-Studio and a lot of coffee.","Created with gb_studio","Made entirely in GBDK-2020."):
+            page=self.page(text,platforms="HTML5",uploads=("Game.zip","5 MB"))
+            self.assertEqual(c.rule(page),(True,"Description says it was made with a Game Boy development tool"),text)
+    def test_description_only_mentioning_a_gb_tool_is_left_to_the_model(self):
+        for text in ("I started in GBstudio, then moved to Godot.","This was made with Godot after a GB Studio prototype.","Not made with GB Studio.",
+                     "Made with GB Studio and Godot.","Check out my other GB Studio games.","I prototyped it in GB Studio."):
+            page=self.page(text,platforms="HTML5",uploads=("Game.zip","5 MB"))
+            self.assertIsNone(c.rule(page),text)
+    def test_made_with_a_gb_tool_does_not_override_a_gba_title(self):
+        page=self.page("Made with GB Studio.",platforms="HTML5",uploads=("Game.zip","5 MB"),title="Example (GBA edition)")
+        self.assertFalse(c.rule(page)[0])
+
     def test_downloads_named_for_gba_only_are_negative(self):
         page=self.page("A visual novel.",uploads=[("Windows / PC","38 MB"),("Game Boy Advance ROM","15 MB")])
         self.assertEqual(c.rule(page),(False,"Downloads are named for the GBA only"))

@@ -6,7 +6,10 @@ from bs4 import BeautifulSoup
 from local_model import LocalModel
 
 GB_EMU=r"\b(?:SameBoy|Gambatte|binjgb|wasmboy|BGB)\b"
-GB_DEV=r"\b(?:GB Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
+GB_DEV=r"\b(?:GB[\s._-]?Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
+# "Made with GB Studio" in the description. A bare mention is not enough: developers also write about starting in GB Studio and moving on.
+MADE_WITH_GB_DEV=r"\b(?:made|built|created|developed|coded|programmed|designed|written|produced|powered)\s+(?:entirely\s+|completely\s+|solely\s+|fully\s+)?(?:with|in|using|on)\s+(?:the\s+)?(?:GB[\s._-]?Studio|GBDK(?:-2020)?)\b"
+MOVED_ON=r"\b(?:not|never|n't|no longer|originally|initially|started|begun|began|prototyp\w*|before|then|switched|moved|migrat\w*|ported|rewrote|rewritten|remak\w*)\b"
 GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
 GBA=r"\b(?:Game\s*Boy\s+Advance|GBA)\b"
 ENGINE=r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b"
@@ -146,6 +149,9 @@ def rule(page):
         if not gba_title:return True,"Installation instructions specify GB/GBC hardware or emulator"
     if match(GB_DEV,engine) and not mixed_engine and not gba_title:
         return True,"Made with: "+engine
+    # The page says it was made with a Game Boy tool, with no other engine and no change of tools in the same paragraph.
+    if not gba_title and any(match(MADE_WITH_GB_DEV,b) and not match(ENGINE,b) and not match(MOVED_ON,b) for b in description):
+        return True,"Description says it was made with a Game Boy development tool"
     # One description paragraph naming GB/GBC together with hardware, a flash cart or a GB emulator.
     if not gba_title and any(match(GB,b) and match(HARDWARE,b) and not match(GBA,b) for b in description):
         return True,"Description says it runs on GB/GBC hardware or emulators"
