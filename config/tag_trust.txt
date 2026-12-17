@@ -1,0 +1,10 @@
+# How much a page tag counts when the page names no Game Boy file or text.
+# strict:  a model yes needs Game Boy text or a .gb/.gbc file.
+# trusted: lifts a strict tag on the same page.
+# Tags not listed here are neutral. Case, spaces and hyphens are ignored, so "GB Jam" and "gb-jam" are one tag.
+# Each change to this file is a classifier change: run the development set and ask for a holdout decision.
+strict gbjam
+strict gbcjam
+strict gameboyjam
+strict gameboycolorjam
+strict gameboycolourjam
