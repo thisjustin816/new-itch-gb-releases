@@ -2,46 +2,70 @@
 
 A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts them to Bluesky. It runs in GitHub Actions, keeps its state in a SQLite database committed to this repository (`state/releases.sqlite3`), and classifies unclear pages with a local model through Ollama. It needs no hosted database or paid API.
 
-## How a scan works
+## At a glance
+
+<!-- stats:start -->
+As of 2026-12-17, over the last 90 days:
+
+- **54 Game Boy games** found out of 112 itch releases checked, 54 of them posted.
+- **52% AI-assisted** by the developers' own itch disclosure.
+- Rules decided 67% of releases; the local model decided the rest.
+- 2 decisions changed by hand.
+- Most productive feed: `tag-gameboy-rom`, with 28 games.
+
+Archived games from before the bot started are not counted, since the bot never classified them.
+
+| Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
+|---|---|---|---|---|---|---|
+| tag-gbjam | strict | 23 | 1 | 4% | 4% | 2 |
+| tag-gameboy | neutral | 46 | 16 | 35% | 20% | 0 |
+| made-with-gb-studio | neutral | 6 | 4 | few | few | 0 |
+| tag-gbc | neutral | 4 | 3 | few | few | 0 |
+| tag-gameboy-rom | neutral | 36 | 28 | 78% | 64% | 0 |
+| tag-gameboy-color | neutral | 9 | 8 | few | few | 0 |
+| tag-dmg | neutral | 1 | 1 | few | few | 0 |
+| tag-game-boy-color | neutral | 3 | 3 | few | few | 0 |
+| tag-gb | neutral | 1 | 1 | few | few | 0 |
+| tag-gbdev | neutral | 1 | 1 | few | few | 0 |
+| tag-gbdk | neutral | 3 | 3 | few | few | 0 |
+| tag-gbstudio | neutral | 9 | 9 | few | few | 0 |
+
+No decided games from `tag-gameboy-homebrew`, `tag-gameboy-jam`, `tag-gameboycolor`, `tag-gb-jam`, `tag-gb-rom`, `tag-gbc-rom`, `tag-gbcjam`, `tag-rgbds`, `tag-sgb`, `tag-super-game-boy`, `tag-zgb`.
+
+Yes share is the share of decided releases that are Game Boy games after hand changes, not accuracy. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware. A share on fewer than 10 releases shows as few.
+<!-- stats:end -->
+
+The block above is rewritten from the database about once a day. The tables on this page cover the last 90 days and move with the calendar.
+
+## How it works
 
 The **Scan releases** workflow runs every hour. An external cron service (cron-job.org) starts each run by sending a `workflow_dispatch` request with `mode=publish` to the GitHub API, using a token limited to this repository's Actions permission. The `schedule` trigger in `scan.yml` stays as well, because GitHub's own scheduler has been unreliable for this repository. The first step of every run logs the trigger event, the cron expression that fired it (empty for other triggers) and the start time, and copies them to the run summary. The workflow's concurrency group queues overlapping runs.
 
-1. The bot reads each feed in `config/feeds.txt` and stores every item in the database.
-2. Rules in `classifier.py` decide pages with a definitive signal, without a model. A `.gb` or `.gbc` file in the download list, a browser build that loads a Game Boy emulator such as binjgb, a Game Boy emulator named in the install instructions or description, Game Boy hardware named in the install instructions, a download of 8 MB or less named as a ROM or for Game Boy (when no download is for the GBA or another console), a Game Boy tool such as GB Studio or GBDK in the "Made with" field, or a description paragraph that names the Game Boy together with original hardware, a flash cart or a Game Boy emulator means yes. A title naming the Game Boy Advance, a GBA-only download list, downloads named for the GBA on a page whose text never names the Game Boy itself, a general engine such as Godot or Unity in the "Made with" field, a browser-only release whose build loads no Game Boy emulator, or a release for Windows, macOS, Linux or Android only whose downloads are all over 16 MB and whose page never mentions a ROM, cartridge, emulator or hardware means no. A strict page tag, such as GBJam, on a page whose text and file names never name the Game Boy (the Game Boy Advance does not count) also means no, because such tags mark the Game Boy look as often as a Game Boy release. A trusted tag on the same page lifts the strictness. File names inside an archive (`game.gb.zip`) do not count, and a Game Boy file listed alongside a general engine goes to the model. When "Made with" lists a general engine and a Game Boy tool together, the page is a no only if nothing else on it names the Game Boy; otherwise the remaining rules and then the model decide.
-3. Pages the rules cannot decide go to the local model, which only starts when such pages are queued. The model reads numbered excerpts from the page (title, distribution subtitle, metadata, downloads, install instructions and description) and returns a verdict with the numbers of up to four excerpts that support it. The recorded reason is those excerpts quoted from the page, so the model cannot write its own explanation.
-4. Accepted releases are posted oldest first, up to `MAX_POSTS` per run.
+1. **Discover.** The bot reads each feed in `config/feeds.txt` and stores every item in the database. A game that appears in several feeds is stored and classified once.
+2. **Apply rules.** Rules in `classifier.py` decide pages with a definitive signal, without a model. A page is a yes when it has any of these:
+   - a `.gb` or `.gbc` file in the download list
+   - a browser build that loads a Game Boy emulator such as binjgb
+   - a Game Boy emulator named in the install instructions or description
+   - Game Boy hardware named in the install instructions
+   - a download of 8 MB or less named as a ROM or for Game Boy, when no download is for the GBA or another console
+   - a Game Boy tool such as GB Studio or GBDK in the "Made with" field
+   - a description paragraph that names the Game Boy together with original hardware, a flash cart or a Game Boy emulator
+
+   A page is a no when it has any of these:
+   - a title naming the Game Boy Advance
+   - a GBA-only download list, or downloads named for the GBA on a page whose text never names the Game Boy itself
+   - a general engine such as Godot or Unity in the "Made with" field
+   - a browser-only build that loads no Game Boy emulator
+   - a release for Windows, macOS, Linux or Android only whose downloads are all over 16 MB and whose page never mentions a ROM, cartridge, emulator or hardware
+   - a strict page tag, such as GBJam, on a page whose text and file names never name the Game Boy (the Game Boy Advance does not count), because such tags mark the Game Boy look as often as a Game Boy release. A trusted tag on the same page lifts the strictness.
+
+   File names inside an archive (`game.gb.zip`) do not count, and a Game Boy file listed alongside a general engine goes to the model. When "Made with" lists a general engine and a Game Boy tool together, the page is a no only if nothing else on it names the Game Boy; otherwise the remaining rules and then the model decide.
+3. **Ask the model.** Pages the rules cannot decide go to the local model, which only starts when such pages are queued. The model reads numbered excerpts from the page (title, distribution subtitle, metadata, downloads, install instructions and description) and returns a verdict with the numbers of up to four excerpts that support it. The recorded reason is those excerpts quoted from the page, so the model cannot write its own explanation.
+4. **Post.** Accepted releases are posted oldest first, up to `MAX_POSTS` per run.
 
 The bot commits the database to `main` after discovery and after each processed item. If a checkpoint push fails, the run stops before publishing.
 
-## Setup
-
-1. Add the repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD`. Create the app password in the Bluesky settings.
-2. Set the repository variable `ARCHIVE_READY=true`. The bot checks that the database records a completed historical import (see below) before it posts.
-3. Run **Scan releases** in preview mode and read the job summary. A preview stores discovered games and classifications but never posts, and never receives the Bluesky credentials.
-4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to let scheduled runs from GitHub's scheduler start the job. Runs started through the API do not need it.
-
-Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY=true`, a completed historical import recorded in the database, and credentials that sign in to the expected account. A manual run posts only when started in publish mode.
-
-## Configuration
-
-| Setting | Purpose |
-| --- | --- |
-| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). The list covers the Game Boy platform tags, the GBDK, GBDev, ZGB and RGBDS development tags, and the Game Boy jam tags. A game that appears in several feeds is stored and classified once. Leave out tags for other systems, such as Game Boy Advance. Keep the list ordered by items in the last 90 days, largest first, because a 429 response stops the scan and the feeds at the end are the ones skipped. |
-| `config/tag_trust.txt` | Page tags in two tiers, `strict` and `trusted`, one `tier tag` pair per line. Case, spaces and hyphens are ignored. A page is strict when it has a strict tag and no trusted tag. Every other tag is neutral. The list starts with the jam tags and no trusted tags. The review summary proposes tier changes from labeled data over the last 90 days, but only a commit changes the file, and each change needs a development run and a holdout decision. |
-| `config/overrides.json` | A JSON object mapping release URLs to `true`, `false`, or `{"verdict": false, "note": "reason"}` (note up to 200 characters). An override replaces the classifier's verdict. `false` on a posted or archived game deletes its Bluesky posts on the next run. `true` on a rejected, deleted or unknown game posts it. Other posted releases are never reposted. A bad entry is skipped and listed in the review summary. |
-| `config/prompt.md` | Instructions for the local model. |
-| `CLASSIFIER_MODE` | `local` (default) sends unclear pages to the local model. `rules` decides only definitive pages and leaves the rest queued. |
-| `OLLAMA_MODEL` | The model to use. Defaults to `qwen2.5:7b-instruct-q4_K_M`. A different model also needs `OLLAMA_MODEL_DIGEST`. |
-| `BOOTSTRAP_DAYS` | Default 90. Applies only to the first read of each feed: older items are recorded as skipped and never posted. After that first read, every new URL is treated as new whatever its date, because itch dates a game from page creation and a page can stay private for months. |
-| `MAX_CLASSIFICATIONS` | Default 15, maximum 200. Applies separately to the rules and model phases of a run. |
-| `MAX_POSTS` | Default 5, maximum 25 per run. |
-| `MAX_DELETES` | Default 3, maximum 10 post deletions per run. Extra deletions wait for the next run. |
-
-The settings in capitals are repository variables. A value above its maximum or not a whole number stops the run before any work. A manual run can override `MAX_CLASSIFICATIONS` and `MAX_POSTS` from the run form.
-
-Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (default 1200, maximum 2400), so checkpoints land before the job timeout. The scan workflow sets it per step, 600 for discovery, 1200 for classification and 300 for publishing, so the three steps together stay inside the 45-minute job timeout.
-
-## Posts
+## What a post looks like
 
 ```
 Sanctuary DX
@@ -64,19 +88,81 @@ https://naramakesgames.itch.io/sanctuary-dx
 - Only the release URL and the bot's hashtags become links. Links and hashtags in the game's own text stay plain, and bidirectional control characters are removed.
 - The image is the page's Open Graph image, falling back to a page screenshot and then to the RSS artwork. Only PNG, JPEG, GIF and WebP images from itch's image server are used. They are resized and re-encoded, never truncated, with PNG preferred for pixel art. A post goes out without an image only when the game has none.
 
+## Correcting the bot
+
+No review is required. A decision left alone stands, and only a wrong one needs a change.
+
+To change a decision, edit `config/overrides.json`. The next run applies the change:
+
+- `false` on a posted or archived game deletes its Bluesky posts, up to `MAX_DELETES` per run. Each deletion is recorded in the `deleted_posts` table, only posts from this account are touched, and the decision history stays.
+- `true` on a rejected, deleted or unknown game posts it. A game no feed has shown takes its title and publish date from the itch page.
+- Other posted releases are never reposted.
+
+Each entry maps a release URL to `true`, `false`, or `{"verdict": false, "note": "reason"}` (note up to 200 characters). A bad entry is skipped and listed in the review summary.
+
+The **Review classifications** workflow summary, also included in each scan summary, supports the decision:
+
+- **Needs a look** lists model decisions whose evidence is weak or contradictory, posted releases first. A model yes is flagged when the page has no `.gb` or `.gbc` download and no Game Boy ROM tag, so it rests on page text alone. A model no is flagged when the release carries the Game Boy ROM tag or lists a ROM file. Rule decisions and manual overrides are never flagged. A flag marks a decision worth reading, not a wrong one.
+- **Corrections** lists every override with its note and state (queued, delete pending, deleted, posted).
+- **Feeds** gives one row per feed over the last 90 days. Yes share is the share of decided releases that are Game Boy games after hand changes, and it is not accuracy, because a decision left alone counts as correct. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware, which is the strongest evidence a decision can have. A share on fewer than 10 releases shows as few, and archived and pending releases are left out. A low proof share marks a feed that mostly yields pages without Game Boy evidence.
+- The lists of rule and model decisions show the reasons and the page metadata and download evidence they relied on. The attached CSV has the full decision history, and `feeds.csv` repeats the feed table. Decisions recorded before metadata was captured show none.
+
+Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
+
+### Tag tiers
+
+`config/tag_trust.txt` sets how much a page tag counts when the page names no Game Boy file or text. It holds two tiers, `strict` and `trusted`, one `tier tag` pair per line. Case, spaces and hyphens are ignored. A page is strict when it has a strict tag and no trusted tag, and a strict page without Game Boy text or files is a no. Every other tag is neutral. The list starts with the jam tags and no trusted tags.
+
+Tiers change only by editing this file. The Feeds table shows each feed's class next to its yes share and proof share, which is the evidence for a change. Each change is a classifier change: run the development set, then ask for a holdout decision.
+
+## Setup
+
+1. Add the repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD`. Create the app password in the Bluesky settings.
+2. Set the repository variable `ARCHIVE_READY=true`. The bot checks that the database records a completed historical import (see below) before it posts.
+3. Run **Scan releases** in preview mode and read the job summary. A preview stores discovered games and classifications but never posts, and never receives the Bluesky credentials.
+4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to let scheduled runs from GitHub's scheduler start the job. Runs started through the API do not need it.
+
+Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY=true`, a completed historical import recorded in the database, and credentials that sign in to the expected account. A manual run posts only when started in publish mode.
+
+## Configuration
+
+| Setting | Purpose |
+| --- | --- |
+| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). The list covers the Game Boy platform tags, the GBDK, GBDev, ZGB and RGBDS development tags, and the Game Boy jam tags. Leave out tags for other systems, such as Game Boy Advance. Keep the list ordered by items in the last 90 days, largest first, because a 429 response stops the scan and the feeds at the end are the ones skipped. Each feed shows only its newest 36 items. |
+| `config/tag_trust.txt` | Page tag tiers. See Tag tiers above. |
+| `config/overrides.json` | Hand changes to decisions. See Correcting the bot above. |
+| `config/prompt.md` | Instructions for the local model. |
+| `CLASSIFIER_MODE` | `local` (default) sends unclear pages to the local model. `rules` decides only definitive pages and leaves the rest queued. |
+| `OLLAMA_MODEL` | The model to use. Defaults to `qwen2.5:7b-instruct-q4_K_M`. A different model also needs `OLLAMA_MODEL_DIGEST`. |
+| `BOOTSTRAP_DAYS` | Default 90. Applies only to the first read of each feed: older items are recorded as skipped and never posted. After that first read, every new URL is treated as new whatever its date, because itch dates a game from page creation and a page can stay private for months. |
+| `MAX_CLASSIFICATIONS` | Default 15, maximum 200. Applies separately to the rules and model phases of a run. |
+| `MAX_POSTS` | Default 5, maximum 25 per run. |
+| `MAX_DELETES` | Default 3, maximum 10 post deletions per run. Extra deletions wait for the next run. |
+
+The settings in capitals are repository variables. A value above its maximum or not a whole number stops the run before any work. A manual run can override `MAX_CLASSIFICATIONS` and `MAX_POSTS` from the run form.
+
+Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (default 1200, maximum 2400), so checkpoints land before the job timeout. The scan workflow sets it per step, 600 for discovery, 1200 for classification and 300 for publishing, so the three steps together stay inside the 45-minute job timeout.
+
 ## Data and reliability
 
-The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 5. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
+The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 6. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
 
 - Each release has a record key derived from its URL. Before posting, the bot checks whether that record already exists, so a post that succeeded just before a crash is recorded rather than repeated. If the check itself fails, the post waits for a later run.
 - Conditional requests keep unchanged feeds cheap, and a `304 Not Modified` response is not an error. URLs are normalized, and items stay queued after they leave every feed.
 - A failed item waits before its next attempt, starting at 5 minutes and doubling up to 24 hours. An HTTP 429 from itch.io gets one retry after the wait in its `Retry-After` header, or 30 seconds without one; a second 429, or a requested wait over 60 seconds, ends the current loop and logs the requested wait. An HTTP 429 from Bluesky ends the loop at once.
 - After 10 failed publish attempts (rate limits excluded), a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
+- The statistics block in this file is the only part of the README the bot edits. A scan step rewrites it between the `stats:start` and `stats:end` markers at most once a day. The workflow ignores README changes, so that commit does not start another run.
 
 [docs/security.md](docs/security.md) covers the security controls, accepted risks and recommended repository settings. The repository is public, including the database, its classification reasons and its errors. Credentials, access tokens and full page HTML are never written to it.
 
-## Local model in Actions
+### Historical import
+
+Before the bot went live, a one-time import recorded every game the account had already posted: the iOS Shortcut's URL archive plus the URLs found in the account's existing Bluesky posts. The database holds those 1,300 URLs as `archived` releases, which are never posted, and records the import in the `archive_backfill` table that publishing checks for. The import script and workflow are not kept in the repository; recover them from Git history to rebuild a database from scratch. The bot never classified archived games, so the statistics above leave them out.
+
+## The classifier
+
+### Local model in Actions
 
 The model is set up only when a run has pages for it to classify. The workflow restores the model from the Actions cache, installs Ollama v0.40.21 after checking its SHA-256 digest, and verifies the model's digest (`845dbda0ea48` for the default). Cache keys include the OS, architecture, model and digest. Model weights are never committed, and the database is never cached.
 
@@ -86,23 +172,11 @@ GitHub gives each repository 10 GB of cache and evicts caches unused for seven d
 
 References: [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching), [qwen2.5:7b-instruct-q4_K_M](https://ollama.com/library/qwen2.5:7b-instruct-q4_K_M), [Ollama v0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21), [Ollama structured outputs](https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx).
 
-## Historical import
-
-Before the bot went live, a one-time import recorded every game the account had already posted: the iOS Shortcut's URL archive plus the URLs found in the account's existing Bluesky posts. The database holds those 1,300 URLs as `archived` releases, which are never posted, and records the import in the `archive_backfill` table that publishing checks for. The import script and workflow are not kept in the repository; recover them from Git history to rebuild a database from scratch.
-
-## Reviewing classifications
-
-The **Review classifications** workflow summary, also included in each scan summary, lists rule and model decisions separately, with reasons and the page metadata and download evidence they relied on. The attached CSV has the full decision history. Decisions recorded before metadata was captured show none.
-
-The summary opens with **Needs a look**, the unlabeled model decisions whose evidence is weak or contradictory, posted releases first. A model yes is flagged when the page has no `.gb` or `.gbc` download and no Game Boy ROM tag, so it rests on page text alone. A model no is flagged when the release carries the Game Boy ROM tag or lists a ROM file. Rule decisions and manual overrides are never flagged. The CSV repeats the reasons in its `audit_flags` column. A flag marks a decision worth reading, not a wrong one.
-
-To label a decision, add its URL to `config/overrides.json` with `true` or `false`, or the object form to keep a note. Labels apply to future eligibility, and the original decision stays in the database. Agreement, precision and recall are computed from labeled examples only. Checking whether the evidence is right still means reading the page, since full descriptions are not stored.
-
-## Classifier accuracy
+### Accuracy
 
 The classifier was chosen by a paired evaluation on the same fetched pages. On 50 held-out itch pages with hand-reviewed labels, it scored 96% accuracy with no false positives and 2 false negatives. The previous classifier scored 84%, with 3 false positives (all Game Boy Advance games) and 5 false negatives. The evaluation corpus, scripts and workflows are not kept in the repository; they are in Git history before the commit that adopted this classifier.
 
-## Measuring changes
+### Measuring changes
 
 `evaluation/labels.json` holds 371 itch pages with yes/no labels: 311 for development and 60 held out. The holdout pages come from the live feeds and were labeled from the page alone, without the classifier's decision. Once a holdout has been run for a finished change, move it into development and label fresh feed pages to replace it. The **Evaluate classifier** workflow fetches them, runs the production rules and model, and reports accuracy, precision, recall and each miss in its summary, with the full results as an artifact. Score a change on the development pages while working on it, and run the holdout pages once when the change is finished; tuning against the holdout makes its numbers meaningless. Pages that no longer load, or that redirect anywhere but the same game on a renamed creator's itch.io subdomain, are listed as not scored. The workflow reads no secrets and never opens the production database.
 
@@ -123,9 +197,3 @@ python bot.py
 ```
 pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file requirements.txt requirements.in
 ```
-
-## Corrections and hit rates
-
-Mark a game wrong in `config/overrides.json` and the next run applies it. A deletion removes only posts from this account, records each one in the `deleted_posts` table, and leaves the decision history intact. The review summary lists every override with its note and state (queued, delete pending, deleted, posted).
-
-The review summary and `review-output/feeds.csv` also give a hit rate for each feed and page tag over the last 90 days: the share of decided releases that are Game Boy games. A label counts first, then a deleted post, then the classifier's decision. Pending releases and archived releases without a label are left out. Hit rates are reported only and never change how a release is classified. Games supplied by an override that no feed has shown take their title and publish date from the itch page.
