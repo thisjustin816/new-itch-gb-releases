@@ -8,3 +8,12 @@ strict gbcjam
 strict gameboyjam
 strict gameboycolorjam
 strict gameboycolourjam
+trusted gameboyrom
+trusted gbcrom
+trusted gameboycolor
+trusted gameboycolour
+trusted gbc
+trusted gbstudio
+trusted gbdk
+trusted rgbds
+trusted zgb
