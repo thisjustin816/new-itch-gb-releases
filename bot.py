@@ -450,7 +450,10 @@ def main():
                     with db:
                         db.execute("UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,published=COALESCE(published,?) WHERE url=?",
                                    (page["title"],page["title"],page.get("published_at"),url))
-                rom=page["gb"] or bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
+                rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
+                # The #GameBoyROM hashtag needs a .gb or .gbc file in the download list, or an archive on a page in the ROM tag feed,
+                # since an archive name does not show what it holds.
+                rom=page["gb"] or (rom_feed and any(re.search(r"\.(?:zip|7z|rar)(?![\w.])",f,re.I) for f in page["files"]))
                 if url in overrides:
                     result,provider=(overrides[url],"Manual override"),"override"
                 else:
@@ -464,7 +467,7 @@ def main():
                 else:
                     verdict,reason=result
                     cited=[e["section"] for e in model.last_evidence] if provider not in ("rules","override") else None
-                    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom,"markers":markers.compute(page,"decision",cited)},ensure_ascii=False)
+                    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom or rom_feed,"markers":markers.compute(page,"decision",cited)},ensure_ascii=False)
                     prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if provider not in ("rules","override") else None
                     digest=hashlib.sha256(page["content"].encode()).hexdigest()
                     if row["status"]=="archived":
