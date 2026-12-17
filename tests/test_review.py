@@ -125,10 +125,11 @@ class FeedRowTests(unittest.TestCase):
         self.add("model","posted",True)
         self.assertEqual(self.row()["proof"],1)
     def test_class_maps_the_feed_slug_to_its_tag_tier(self):
-        self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gbjam.xml"),"strict")
-        self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gb-jam.xml"),"strict")
-        self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gameboy.xml"),"neutral")
-        self.assertEqual(metrics.feed_class("https://itch.io/games/newest/made-with-gb-studio.xml"),"neutral")
+        with patch.object(metrics.classifier,"STRICT_TAGS",{"gbjam"}),patch.object(metrics.classifier,"TRUSTED_TAGS",{"gbstudio"}):
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gbjam.xml"),"strict")
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gb-jam.xml"),"strict")
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/tag-gameboy.xml"),"neutral")
+            self.assertEqual(metrics.feed_class("https://itch.io/games/newest/made-with-gb-studio.xml"),"trusted")
     def test_shares_show_few_or_none_for_small_samples(self):
         self.assertEqual(metrics.share(3,0),"none")
         self.assertEqual(metrics.share(5,9),"few")
