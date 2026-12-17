@@ -2,6 +2,7 @@
 import calendar
 import email.utils
 import hashlib
+import html
 import io
 import json
 import os
@@ -132,6 +133,12 @@ def rss_items(body):
     feed=feedparser.parse(body)
     if not feed.version or (feed.bozo and not feed.entries):
         raise RuntimeError("Invalid RSS response")
+    raws={}
+    for raw in re.findall(r"<item>.*?</item>",body.decode("utf-8","replace") if isinstance(body,bytes) else body,re.S):
+        link=re.search(r"<link>(.*?)</link>",raw,re.S)
+        if link:
+            try: raws[storage.canonical(html.unescape(link.group(1)).strip())]=raw
+            except ValueError: pass
     for entry in feed.entries:
         try:
             url=storage.canonical(entry.get("link",""))
@@ -149,7 +156,7 @@ def rss_items(body):
         listing=full[len(plain):].strip() if plain and full.startswith(plain) else ""
         yield dict(url=url,title=plain or full or url,listing=listing,
                    published=calendar.timegm(stamp) if stamp else None,
-                   excerpt=clean(summary),image=next((u for u in candidates if cdn(u)),None))
+                   excerpt=clean(summary),image=next((u for u in candidates if cdn(u)),None),raw=raws.get(url))
 
 def scan(db):
     failures=0
@@ -196,7 +203,7 @@ def web_build(raw):
         raise
     except Exception:
         return None
-    return classifier.web_emulator(body.decode("utf-8","replace"))
+    return classifier.web_emulator(body.decode("utf-8","replace") if isinstance(body,bytes) else body)
 
 def parse_itch_date(text):
     # itch shows the exact time in the title of the info panel's <abbr>, such as "01 December 2026 @ 15:27 UTC".

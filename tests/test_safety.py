@@ -202,6 +202,18 @@ class TextTests(unittest.TestCase):
         item=next(bot.rss_items(feed))
         self.assertEqual((item["title"],item["listing"]),("Game (v1)","[Free] [Platformer]"))
 
+    def test_rss_keeps_each_item_verbatim_and_discover_stores_it(self):
+        raw1='<item><guid>https://test.itch.io/game</guid><title>Game [Free]</title><plainTitle>Game</plainTitle><link>https://test.itch.io/game</link><description><![CDATA[Desc & more]]></description><pubDate>Wed, 16 Dec 2026 16:05:38 GMT</pubDate></item>'
+        raw2='<item><guid>https://test.itch.io/two</guid><title>Two</title><link>https://test.itch.io/two</link></item>'
+        body=('<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>'+raw1+raw2+'</channel></rss>').encode()
+        items=list(bot.rss_items(body))
+        self.assertEqual([i["raw"] for i in items],[raw1,raw2])
+        db=storage.connect(":memory:")
+        storage.discover(db,"https://itch.io/games/newest/tag-x.xml",items,now=5)
+        self.assertEqual(db.execute("SELECT raw_item FROM releases WHERE url='https://test.itch.io/game'").fetchone()[0],raw1)
+        storage.discover(db,"https://itch.io/games/newest/tag-x.xml",[dict(url="https://test.itch.io/game",title="Game")],now=6)
+        self.assertEqual(db.execute("SELECT raw_item FROM releases WHERE url='https://test.itch.io/game'").fetchone()[0],raw1)
+
     def test_post_layout_and_date(self):
         text,_=bot.post_text(row(published=1764728820,rom=1,listing="[Free] [Shooter]"))
         self.assertEqual(text,"Game\n[Free] [Shooter]\n\nAn excerpt\n\nPublished: Dec 3, 2025 at 2:27 AM UTC\n\nhttps://test.itch.io/game\n\n#GameBoy #GameBoyROM")
@@ -355,12 +367,14 @@ class PublishGuardTests(unittest.TestCase):
             self.assertEqual(self.run_bot(PUBLISH="false",TIME_BUDGET_SECONDS="1"),0)
 
 def downgrade_to_v3(db):
-    """Undo the v4 and v5 schema changes so the next open runs those migrations."""
+    """Undo the v4, v5 and v7 schema changes so the next open runs those migrations."""
     with db:
         db.execute("DROP TABLE baseline_skipped")
         db.execute("ALTER TABLE feeds DROP COLUMN baselined")
         if "listing" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
             db.execute("ALTER TABLE releases DROP COLUMN listing")
+        if "raw_item" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
+            db.execute("ALTER TABLE releases DROP COLUMN raw_item")
         db.execute("PRAGMA user_version=3")
 
 class DatabaseTests(unittest.TestCase):
@@ -379,7 +393,7 @@ class DatabaseTests(unittest.TestCase):
         statuses=raw.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
         raw.close()
         db=storage.connect(self.path)
-        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],6)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],7)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE etag IS NOT NULL OR modified IS NOT NULL").fetchone()[0],0)
         titles=[r[0] for r in db.execute("SELECT title FROM releases WHERE status NOT IN ('posted','archived')")]

@@ -42,7 +42,7 @@ def connect(path):
         db.close()
         raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 6:
+    if version > 7:
         db.close()
         raise RuntimeError("Database schema newer than application")
     if version == 0:
@@ -137,6 +137,14 @@ def connect(path):
             deleted_at INTEGER NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN ('deleted','already_gone')));
         PRAGMA user_version=6;
         COMMIT;""")
+    if version < 7:
+        # The verbatim itch feed item, kept for feed.xml. Clearing HTTP validators makes the next
+        # scan read every feed in full and fill it in for games still listed.
+        db.executescript("""BEGIN;
+        ALTER TABLE releases ADD COLUMN raw_item TEXT;
+        UPDATE feeds SET etag=NULL,modified=NULL;
+        PRAGMA user_version=7;
+        COMMIT;""")
     return db
 
 def archive_verified(db):
@@ -163,15 +171,16 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
                 db.execute("INSERT OR IGNORE INTO baseline_skipped VALUES (?,?,?,?)",
                            (url, feed, item["published"], now))
                 continue
-            db.execute("""INSERT INTO releases(url,title,listing,published,first_seen,last_seen,excerpt,rss_image)
-            VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
+            db.execute("""INSERT INTO releases(url,title,listing,published,first_seen,last_seen,excerpt,rss_image,raw_item)
+            VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET
             last_seen=excluded.last_seen,
             title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE releases.title END,
             listing=CASE WHEN excluded.title<>'' THEN excluded.listing ELSE releases.listing END,
             published=COALESCE(releases.published,excluded.published),
             excerpt=CASE WHEN excluded.excerpt<>'' THEN excluded.excerpt ELSE releases.excerpt END,
-            rss_image=COALESCE(excluded.rss_image,releases.rss_image)""",
-            (url,item["title"],item.get("listing",""),item.get("published"),now,now,item.get("excerpt",""),item.get("image")))
+            rss_image=COALESCE(excluded.rss_image,releases.rss_image),
+            raw_item=COALESCE(excluded.raw_item,releases.raw_item)""",
+            (url,item["title"],item.get("listing",""),item.get("published"),now,now,item.get("excerpt",""),item.get("image"),item.get("raw")))
             db.execute("INSERT OR IGNORE INTO release_feeds VALUES (?,?)", (url,feed))
             count += int(not existing)
         db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,baselined=1,last_error=NULL WHERE url=?",
@@ -214,19 +223,21 @@ def posted(db,url,uri,cid):
         db.execute("INSERT OR REPLACE INTO posts VALUES (?,?,?,?)",(url,uri,cid,int(time.time())))
         db.execute("UPDATE releases SET status='posted',retries=0,next_retry=0 WHERE url=?",(url,))
 
-def checkpoint(db,path,push=False):
-    db.commit()
-    if not push:
-        return
+def commit_file(path,message):
+    """Commit one file to main with a plain push; nothing happens when it has no changes."""
     subprocess.run(["git","add","--",str(path)],check=True)
     rc=subprocess.run(["git","diff","--cached","--quiet"]).returncode
     if rc==0:
         return
     if rc!=1:
         raise RuntimeError("git diff failed")
-    subprocess.run(["git","commit","-m","Checkpoint release database"],check=True)
+    subprocess.run(["git","commit","-m",message],check=True)
     subprocess.run(["git","push","origin","HEAD:main"],check=True)
 
+def checkpoint(db,path,push=False):
+    db.commit()
+    if push:
+        commit_file(path,"Checkpoint release database")
 
 NOTE_LIMIT = 200
 

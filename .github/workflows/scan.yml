@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - 'state/**'
       - 'README.md'
+      - 'feed.xml'
   schedule:
     - cron: '21 * * * *'
   workflow_dispatch:
@@ -140,6 +141,12 @@ jobs:
         env:
           CHECKPOINT_GIT: 'true'
         run: python stats.py
+      - name: Refresh release feed
+        if: always() && steps.discover.outcome == 'success'
+        continue-on-error: true
+        env:
+          CHECKPOINT_GIT: 'true'
+        run: python feed.py
       - name: Generate classification review
         if: always() && steps.discover.outcome == 'success'
         run: python review_report.py
