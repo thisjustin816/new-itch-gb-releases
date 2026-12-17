@@ -5,6 +5,7 @@ import os
 import time
 from pathlib import Path
 
+import classifier
 import metrics
 import storage
 
@@ -101,6 +102,11 @@ def main():
     tags=metrics.tag_rates(db,labels,now)
     report+=["","## Page tag hit rate, last 90 days","","Tags on at least 3 decided releases. A release counts toward every tag it carries.","","| Tag | Decided | Yes | Hit rate |","|---|---|---|---|"]
     report+=[f'| {md(r["tag"])} | {r["decided"]} | {r["yes"]} | {r["rate"]:.0%} |' for r in tags[:25]]
+    prec=metrics.tag_precision(db,labels,classifier.STRICT_TAGS,classifier.TRUSTED_TAGS,now)
+    report+=["","## Tag trust, last 90 days","","Precision of classifier yeses you labeled, by page tag, with a 90% Wilson interval. A tag needs 10 labeled yeses before it is proposed. Proposals are advice: tiers change only by editing config/tag_trust.txt.","",
+             "| Tag | Tier | Labeled yeses | Correct | Interval | Proposal |","|---|---|---|---|---|---|"]
+    report+=[f'| {md(r["tag"])} | {r["tier"]} | {r["labeled"]} | {r["correct"]} | {r["low"]:.0%} to {r["high"]:.0%} | {r["proposal"]} |' for r in prec[:20]]
+    if not prec: report.append("| No labeled classifier yeses in the window | | | | | |")
     report.append("")
     for name,group in (("Local model",[r for r in ordered if r["provider"]!="rules"]),("Deterministic rules",[r for r in ordered if r["provider"]=="rules"])):
         reviewed=[r for r in group if r["release_url"] in labels]

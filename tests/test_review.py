@@ -79,6 +79,37 @@ class ReportTests(unittest.TestCase):
                 review_report.main()
             self.assertIn("hit_rate",(root/"review-output/feeds.csv").read_text(encoding="utf-8-sig").splitlines()[0])
 
+class TagPrecisionTests(unittest.TestCase):
+    def test_wilson_interval_brackets_the_rate_and_widens_for_small_samples(self):
+        lo,hi=metrics.wilson(8,10); lo2,hi2=metrics.wilson(80,100)
+        self.assertLess(lo,0.8); self.assertGreater(hi,0.8)
+        self.assertGreater(lo2,lo); self.assertLess(hi2,hi)
+        self.assertEqual(metrics.wilson(0,0),(0.0,1.0))
+    def build(self,right,wrong,tags="GBJam"):
+        db=storage.connect(":memory:"); now=1_000_000_000; verdicts={}
+        for i in range(right+wrong):
+            url=f"https://a.itch.io/g{i}"
+            with db:
+                db.execute("INSERT INTO releases(url,title,first_seen,last_seen,status) VALUES (?,?,?,?,?)",(url,url,now-86400,now,"posted"))
+            storage.decision(db,url,True,"r","qwen",evidence=json.dumps(dict(metadata=dict(tags=tags))))
+            verdicts[url]=i<right
+        return db,verdicts,now
+    def test_weak_tag_with_enough_labels_is_proposed_as_strict(self):
+        db,v,now=self.build(2,10)
+        row=metrics.tag_precision(db,v,set(),set(),now)[0]
+        self.assertEqual((row["tag"],row["labeled"],row["correct"],row["proposal"]),("gbjam",12,2,"add to strict"))
+    def test_reliable_tag_is_proposed_as_trusted_and_small_samples_are_not_proposed(self):
+        db,v,now=self.build(60,0,"GBDK")
+        self.assertEqual(metrics.tag_precision(db,v,set(),set(),now)[0]["proposal"],"add to trusted")
+        db,v,now=self.build(1,3)
+        self.assertEqual(metrics.tag_precision(db,v,set(),set(),now)[0]["proposal"],"not enough labels")
+    def test_a_strict_tag_that_turns_reliable_is_proposed_for_removal(self):
+        db,v,now=self.build(30,0)
+        self.assertEqual(metrics.tag_precision(db,v,{"gbjam"},set(),now)[0]["proposal"],"remove from strict")
+    def test_labels_outside_the_window_are_ignored(self):
+        db,v,now=self.build(2,10)
+        self.assertEqual(metrics.tag_precision(db,v,set(),set(),now+200*86400),[])
+
 class HitRateTests(unittest.TestCase):
     def setUp(self):
         self.db=storage.connect(":memory:")

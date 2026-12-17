@@ -1,6 +1,7 @@
 """Page extraction, definitive rules and the local-model classifier."""
 import json
 import re
+from pathlib import Path
 from bs4 import BeautifulSoup
 from local_model import LocalModel
 
@@ -8,7 +9,6 @@ GB_EMU=r"\b(?:SameBoy|Gambatte|binjgb|wasmboy|BGB)\b"
 GB_DEV=r"\b(?:GB Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
 GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
 GBA=r"\b(?:Game\s*Boy\s+Advance|GBA)\b"
-JAM_TAG=r"\bGBC?\s*-?\s*Jam\b|\bGame\s*Boy\s+(?:Colou?r\s+)?Jam\b"
 ENGINE=r"\b(?:Godot|Unity|RPG Maker|GameMaker|Game Maker|GDevelop|Construct|PICO-8)\b"
 HARDWARE=r"\b(?:original|real|actual)\s+(?:Game\s*Boy\s+(?:Colou?r\s+)?)?hardware\b|\bflash\s*carts?\b|\bGame\s*Boy\s+(?:Colou?r\s+)?emulators?\b|\bGBC?\s+emulators?\b"
 ROM_TERMS=r"\brom\b|\.gbc?\b|flash\s*cart|cartridge|hardware|emulat"
@@ -21,6 +21,25 @@ ROM_UPLOAD_MB=8
 WEB_GB_EMU=r"binjgb|wasmboy|gameboy\.js|gbc\.js|gameboycore|gambatte|sameboy|EJS_core\s*=\s*[\"'](?:gb|gbc|gambatte|sameboy)[\"']|[\w/-]+\.gbc?\b"
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 def match(p,s):return re.search(p,s,re.I)
+
+def tag_key(tag):return re.sub(r"[^a-z0-9]","",tag.lower())
+def load_tag_trust(text):
+    """({strict tags}, {trusted tags}) from config/tag_trust.txt; unknown lines raise so a typo cannot loosen the rule."""
+    tiers={"strict":set(),"trusted":set()}
+    for line in text.splitlines():
+        line=line.split("#",1)[0].strip()
+        if not line:continue
+        tier,_,tag=line.partition(" ")
+        if tier not in tiers or not tag_key(tag):raise ValueError("Bad line in tag_trust.txt: "+line)
+        tiers[tier].add(tag_key(tag))
+    return tiers["strict"],tiers["trusted"]
+STRICT_TAGS,TRUSTED_TAGS=load_tag_trust(Path(__file__).with_name("config").joinpath("tag_trust.txt").read_text())
+def strict_page(tags,strict=None,trusted=None):
+    """True when a page has a strict tag and no trusted tag; a missing tags row is never strict."""
+    keys={tag_key(t) for t in tags.split(",")}-{""}
+    strict=STRICT_TAGS if strict is None else strict
+    trusted=TRUSTED_TAGS if trusted is None else trusted
+    return bool(keys&strict) and not keys&trusted
 # File names join words with "_", "-" or ".", which regex word boundaries treat as part of a word.
 def words(name):return re.sub(r"[_\-.]+"," ",name)
 
@@ -145,8 +164,8 @@ def rule(page):
     # A browser-only release whose build loads no GB/GBC emulator. A failed build fetch is None, not False.
     if page.get("web_emulator") is False and platforms=={"html5"} and not page["files"]:
         return False,"Browser-only build without a GB/GBC emulator"
-    # Jam tags mark the Game Boy look as often as a Game Boy release, so the model alone cannot approve them.
-    if match(JAM_TAG,page["meta"].get("tags","")) and not gb_text:
+    # A strict tag, such as a jam, marks the Game Boy look as often as a Game Boy release, so the model alone cannot approve it.
+    if strict_page(page["meta"].get("tags","")) and not gb_text:
         return False,"Jam tag only, with no Game Boy evidence"
     # Deliberately leave patch, archive, and title-only GB cases for model review.
     return None
@@ -155,7 +174,6 @@ SCHEMA={"type":"object","properties":{"verdict":{"type":"boolean"},"evidence_ids
 class Classifier(LocalModel):
     def classify(self,page):
         if not self.ready:raise RuntimeError("Model not initialized")
-        from pathlib import Path
         instructions=Path(__file__).with_name("config").joinpath("prompt.md").read_text()
         evidence=page["evidence"]
         if not evidence:raise RuntimeError("No extracted evidence")

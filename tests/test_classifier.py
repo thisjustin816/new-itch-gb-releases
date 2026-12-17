@@ -96,6 +96,25 @@ class JamTagTests(unittest.TestCase):
         page["gb"]=True
         self.assertTrue(c.rule(page)[0])
 
+class TagTrustTests(unittest.TestCase):
+    def test_tag_names_ignore_case_spaces_and_hyphens(self):
+        for tags in ("GBJam","gb-jam","GB Jam","x , Game Boy Jam","Game-Boy-Colour-Jam"):
+            self.assertTrue(c.strict_page(tags),tags)
+    def test_tags_that_only_contain_a_jam_name_are_not_strict(self):
+        for tags in ("gbjam14","My First Game Jam","Pixel Art , Platformer",""):
+            self.assertFalse(c.strict_page(tags),tags)
+    def test_a_trusted_tag_lifts_strictness_and_neutral_tags_do_not(self):
+        strict,trusted={"gbjam"},{"gbdk"}
+        self.assertTrue(c.strict_page("GBJam , Game Boy",strict,trusted))
+        self.assertFalse(c.strict_page("GBJam , GBDK",strict,trusted))
+    def test_loader_reads_tiers_and_rejects_typos(self):
+        self.assertEqual(c.load_tag_trust("# note\nstrict GB Jam  # why\ntrusted gbdk\n"),({"gbjam"},{"gbdk"}))
+        for bad in ("stict gbjam","strict","strict --"):
+            with self.assertRaises(ValueError): c.load_tag_trust(bad)
+    def test_committed_list_starts_with_the_jam_tags_and_no_trusted_tags(self):
+        self.assertEqual(c.TRUSTED_TAGS,set())
+        self.assertLessEqual({"gbjam","gbcjam","gameboyjam"},c.STRICT_TAGS)
+
 class WebBuildTests(unittest.TestCase):
     GAME='<h1 class="game_title">X</h1><div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;https://html-classic.itch.zone/html/123/index.html&quot;&gt;"></div><div class="formatted_description"><p>Fun.</p></div><table class="game_info_panel_widget"><tr><td>Platforms</td><td>HTML5</td></tr></table>'
     def page(self,build=None,error=None):
