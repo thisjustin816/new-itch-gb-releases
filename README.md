@@ -5,36 +5,37 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-17, over the last 90 days:
+As of 2026-12-18, over the last 90 days:
 
-- **231 Game Boy games** found out of 291 itch releases checked, 54 of them posted by the bot.
-- **49% AI-assisted** by the developers' own itch disclosure.
-- Rules decided 86% of releases; the local model decided the rest.
-- 2 decisions changed by hand.
-- Most productive feed: `tag-gameboy-color`, with 36 games.
+- **238 Game Boy games** found out of 307 itch releases checked, 62 of them posted by the bot.
+- **50% AI-assisted** by the developers' own itch disclosure.
+- Rules decided 85% of releases; the local model decided the rest.
+- 5 decisions changed by hand.
+- Most productive feed: `tag-gbstudio`, with 38 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
-| tag-gbjam | strict | 30 | 8 | 27% | 27% | 2 |
-| tag-gameboy | neutral | 46 | 16 | 35% | 20% | 0 |
-| tag-gameboy-rom | trusted | 38 | 30 | 79% | 66% | 0 |
+| tag-gbjam | strict | 30 | 9 | 30% | 27% | 3 |
+| tag-gameboy | neutral | 59 | 21 | 36% | 24% | 0 |
+| tag-gameboy-rom | trusted | 41 | 31 | 76% | 61% | 1 |
 | tag-gb | neutral | 9 | 8 | few | few | 0 |
-| made-with-gb-studio | trusted | 35 | 33 | 94% | 89% | 0 |
-| tag-gameboycolor | trusted | 18 | 17 | 94% | 89% | 0 |
-| tag-gbc | trusted | 35 | 34 | 97% | 97% | 0 |
-| tag-gameboy-color | trusted | 37 | 36 | 97% | 92% | 0 |
+| tag-gameboycolor | trusted | 19 | 17 | 89% | 89% | 1 |
+| made-with-gb-studio | trusted | 36 | 34 | 94% | 89% | 0 |
+| tag-gameboy-color | trusted | 39 | 37 | 95% | 92% | 1 |
+| tag-gbc | trusted | 37 | 36 | 97% | 97% | 0 |
 | tag-dmg | neutral | 8 | 8 | few | few | 0 |
-| tag-game-boy-color | trusted | 35 | 35 | 100% | 94% | 0 |
+| tag-game-boy-color | trusted | 36 | 36 | 100% | 94% | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
 | tag-gbc-rom | trusted | 1 | 1 | few | few | 0 |
 | tag-gbdev | neutral | 2 | 2 | few | few | 0 |
-| tag-gbdk | trusted | 34 | 34 | 100% | 97% | 0 |
-| tag-gbstudio | trusted | 36 | 36 | 100% | 94% | 0 |
+| tag-gbdk | trusted | 35 | 35 | 100% | 97% | 0 |
+| tag-gbstudio | trusted | 38 | 38 | 100% | 95% | 0 |
 | tag-sgb | neutral | 1 | 1 | few | few | 0 |
+| tag-zgb | trusted | 1 | 1 | few | few | 0 |
 
-No decided games from `tag-gameboy-homebrew`, `tag-gameboy-jam`, `tag-gb-rom`, `tag-gbcjam`, `tag-rgbds`, `tag-super-game-boy`, `tag-zgb`.
+No decided games from `tag-gameboy-homebrew`, `tag-gameboy-jam`, `tag-gb-rom`, `tag-gbcjam`, `tag-rgbds`, `tag-super-game-boy`.
 
 Yes share is the share of decided releases that are Game Boy games after hand changes, not accuracy. Proof share is the share decided by a rule that found a Game Boy file, emulator or hardware. A share on fewer than 10 releases shows as few.
 <!-- stats:end -->
