@@ -223,15 +223,19 @@ def page_data(url):
     if not description and not panel and not uploads:
         raise RuntimeError("Game metadata missing; will retry")
     meta={}
-    published_at=None
+    published_at=released_at=None
     if panel:
         for row in panel.select("tr"):
             cols=row.find_all(["td","th"],recursive=False)
             if len(cols)>=2:
                 label=cols[0].get_text(" ",strip=True).rstrip(":").lower()
                 meta[label]=cols[1].get_text(" ",strip=True)
-                if label=="published":
-                    published_at=parse_itch_date((cols[1].find("abbr") or {}).get("title"))
+                if label in ("published","release date"):
+                    stamp=parse_itch_date((cols[1].find("abbr") or {}).get("title"))
+                    if label=="published": published_at=stamp
+                    else: released_at=stamp
+    # The release date is the date the game came out. A date still in the future is a scheduled launch, so the published date stands in.
+    if released_at and released_at<=time.time(): published_at=released_at
     files=[n.get_text(" ",strip=True) for n in uploads]
     panel_text=panel.get_text("\n",strip=True) if panel else ""
     image_candidates=[]
