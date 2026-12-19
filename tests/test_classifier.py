@@ -1,4 +1,5 @@
 import unittest
+import calendar
 import json
 from unittest.mock import MagicMock, patch
 
@@ -210,6 +211,27 @@ class ModelOutputTests(unittest.TestCase):
         for response in ({"verdict":True,"evidence_ids":[9]},{"verdict":True,"evidence_ids":[1],"reason":"posted anyway"},{"verdict":"yes","evidence_ids":[1]}):
             with self.assertRaises(RuntimeError):
                 self.classify(response)
+
+class PageDateTests(unittest.TestCase):
+    def page(self,*rows):
+        panel="".join(f'<tr><td>{label}</td><td><abbr title="{title}">x</abbr></td></tr>' for label,title in rows)
+        html=('<h1 class="game_title">Cart</h1><div class="game_info_panel_widget"><table>'+panel+'</table></div>'
+              '<div class="upload_list_widget"><div class="upload_name">cart.gb</div></div><div class="formatted_description"><p>A game.</p></div>').encode()
+        with patch.object(bot,"get",return_value=(200,{},html)):
+            return bot.page_data("https://test.itch.io/cart")
+    def test_release_date_is_used_before_published(self):
+        page=self.page(("Published","27 May 2025 @ 12:00 UTC"),("Release date","18 December 2025 @ 12:35 UTC"))
+        self.assertEqual(page["published_at"],calendar.timegm((2025,12,18,12,35,0)))
+    def test_published_date_is_the_fallback(self):
+        self.assertEqual(self.page(("Published","27 May 2025 @ 12:00 UTC"))["published_at"],calendar.timegm((2025,5,27,12,0,0)))
+        self.assertEqual(self.page(("Published","27 May 2025 @ 12:00 UTC"),("Release date","not a date"))["published_at"],calendar.timegm((2025,5,27,12,0,0)))
+    def test_a_release_date_in_the_future_is_ignored(self):
+        page=self.page(("Published","27 May 2025 @ 12:00 UTC"),("Release date","01 January 2099 @ 00:00 UTC"))
+        self.assertEqual(page["published_at"],calendar.timegm((2025,5,27,12,0,0)))
+    def test_release_date_alone_is_used_when_there_is_no_published_row(self):
+        self.assertEqual(self.page(("Release date","18 December 2025 @ 12:35 UTC"))["published_at"],calendar.timegm((2025,12,18,12,35,0)))
+    def test_no_dates_gives_none(self):
+        self.assertIsNone(self.page(("Status","x"))["published_at"])
 
 class PageDataTests(unittest.TestCase):
     def test_page_data_returns_extracted_page(self):
