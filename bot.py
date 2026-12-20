@@ -271,9 +271,11 @@ def published_text(timestamp):
     d=datetime.fromtimestamp(timestamp,timezone.utc)
     return f"{d:%b} {d.day}, {d.year} at {d.hour%12 or 12}:{d:%M} {'AM' if d.hour<12 else 'PM'} UTC"
 
-def post_text(row):
+def post_text(row,mention=None):
+    """mention is (handle, did) for the creator's Bluesky account, or None."""
     tags="#GameBoy"+(" #GameBoyROM" if row["rom"] else "")+(" #AIAssisted" if row["ai_assisted"] else "")
-    tail="\n\nPublished: "+published_text(row["published"])+"\n\n"+row["url"]+"\n\n"+tags
+    by=f"By @{mention[0]}\n" if mention else ""
+    tail="\n\n"+by+"Published: "+published_text(row["published"])+"\n\n"+row["url"]+"\n\n"+tags
     budget=300-len(regex.findall(r"\X",tail))
     bytes_budget=3000-len(tail.encode())
     if budget<1: raise ValueError("URL too long for post")
@@ -283,15 +285,35 @@ def post_text(row):
     left=budget-len(regex.findall(r"\X",title))-2
     excerpt=shorten(row["excerpt"],left,bytes_budget-len(title.encode())-2)
     text=title+("\n\n"+excerpt if excerpt else "")+tail
-    # Only create facets for the known URL and tags in the fixed suffix.
+    # Only create facets for the known URL, tags and creator mention in the fixed suffix.
     facets=[]
-    for m in re.finditer(r"https://[^\s]+|#[A-Za-z0-9_]+",tail):
+    for m in re.finditer(r"https://[^\s]+|#[A-Za-z0-9_]+|@[A-Za-z0-9.-]+",tail):
         start=len((text[:-len(tail)]+tail[:m.start()]).encode())
         end=start+len(m[0].encode())
-        feature=({"$type":"app.bsky.richtext.facet#link","uri":m[0]} if m[0].startswith("https://")
-                 else {"$type":"app.bsky.richtext.facet#tag","tag":m[0][1:]})
+        if m[0].startswith("https://"): feature={"$type":"app.bsky.richtext.facet#link","uri":m[0]}
+        elif m[0].startswith("@"): feature={"$type":"app.bsky.richtext.facet#mention","did":mention[1]}
+        else: feature={"$type":"app.bsky.richtext.facet#tag","tag":m[0][1:]}
         facets.append({"index":{"byteStart":start,"byteEnd":end},"features":[feature]})
     return text,facets
+
+BLUESKY_LINK=re.compile(r"https://bsky\.app/profile/([A-Za-z0-9.:-]{1,253})/?")
+BLUESKY_API="https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile"
+
+def creator_mention(url):
+    """The creator's Bluesky (handle, did), or None when their itch profile does not link one.
+
+    Only a link the profile marks rel="me" counts, and Bluesky has to confirm the account exists.
+    Several different accounts on one profile are ambiguous, so none is tagged."""
+    _,_,body=get("https://"+urlsplit(storage.canonical(url)).hostname+"/",2_000_000)
+    found={m[1] for a in BeautifulSoup(body,"html.parser").select('a[rel~="me"][href]')
+           if (m:=BLUESKY_LINK.fullmatch(a["href"].strip()))}
+    if len(found)!=1: return None
+    r=requests.get(BLUESKY_API,params={"actor":found.pop()},timeout=30,allow_redirects=False)
+    if r.status_code!=200: return None
+    profile=r.json()
+    handle,did=profile.get("handle",""),profile.get("did","")
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?",handle) or not did.startswith("did:"): return None
+    return handle,did
 
 def post_image(row):
     # The page's Open Graph image is the uncropped original; the RSS image is a 315x250 crop.
@@ -367,7 +389,13 @@ class Bluesky:
     def publish(self,row):
         existing=self.find(row["url"])
         if existing: return existing
-        text,facets=post_text(row)
+        try:
+            mention=creator_mention(row["url"])
+        except Exception as error:
+            # A missing tag never blocks a post.
+            print("No creator mention for",row["url"],"-",type(error).__name__,flush=True)
+            mention=None
+        text,facets=post_text(row,mention)
         record={"$type":COLLECTION,"text":text,"facets":facets,
                 "createdAt":datetime.now(timezone.utc).isoformat().replace("+00:00","Z")}
         image=post_image(row)
