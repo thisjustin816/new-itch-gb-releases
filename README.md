@@ -5,33 +5,33 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-19, over the last 90 days:
+As of 2026-12-20, over the last 90 days:
 
-- **245 Game Boy games** found out of 318 itch releases checked, 69 of them posted by the bot.
+- **251 Game Boy games** found out of 333 itch releases checked, 75 of them posted by the bot.
 - **49% AI-assisted** by the developers' own itch disclosure.
 - Rules decided 85% of releases; the local model decided the rest.
 - 5 decisions changed by hand.
-- Most productive feed: `tag-gameboy-color`, with 39 games.
+- Most productive feed: `tag-gameboy-color`, with 40 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
 | tag-gbjam | strict | 30 | 9 | 30% | 27% | 3 |
-| tag-gameboy | neutral | 69 | 27 | 39% | 28% | 0 |
-| tag-gameboy-rom | trusted | 42 | 32 | 76% | 62% | 1 |
+| tag-gameboy | neutral | 79 | 29 | 37% | 27% | 0 |
+| tag-gameboy-rom | trusted | 43 | 33 | 77% | 63% | 1 |
 | tag-gb | neutral | 9 | 8 | few | few | 0 |
 | tag-gameboycolor | trusted | 19 | 17 | 89% | 89% | 1 |
-| made-with-gb-studio | trusted | 37 | 35 | 95% | 89% | 0 |
-| tag-gameboy-color | trusted | 41 | 39 | 95% | 93% | 1 |
-| tag-gbc | trusted | 37 | 36 | 97% | 97% | 0 |
+| made-with-gb-studio | trusted | 38 | 36 | 95% | 89% | 0 |
+| tag-gameboy-color | trusted | 42 | 40 | 95% | 93% | 1 |
+| tag-gbc | trusted | 38 | 37 | 97% | 97% | 0 |
+| tag-game-boy-color | trusted | 40 | 39 | 98% | 90% | 0 |
 | tag-dmg | neutral | 9 | 9 | few | few | 0 |
-| tag-game-boy-color | trusted | 37 | 37 | 100% | 92% | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
 | tag-gbc-rom | trusted | 1 | 1 | few | few | 0 |
 | tag-gbdev | neutral | 2 | 2 | few | few | 0 |
 | tag-gbdk | trusted | 35 | 35 | 100% | 97% | 0 |
-| tag-gbstudio | trusted | 39 | 39 | 100% | 95% | 0 |
+| tag-gbstudio | trusted | 40 | 40 | 100% | 95% | 0 |
 | tag-sgb | neutral | 1 | 1 | few | few | 0 |
 | tag-zgb | trusted | 1 | 1 | few | few | 0 |
 
