@@ -2,7 +2,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import classifier
 import storage
@@ -98,6 +98,52 @@ class BotTests(unittest.TestCase):
         for facet in facets:
             start,end=facet["index"]["byteStart"],facet["index"]["byteEnd"]
             self.assertTrue(text.encode()[start:end].decode().startswith(("https://","#")))
+    def test_post_mentions_creator(self):
+        row=dict(title="Test",listing="",excerpt="é"*500,published=100,url="https://test.itch.io/game",rom=0,ai_assisted=0)
+        text,facets=bot.post_text(row,("maker.bsky.social","did:plc:abc"))
+        self.assertLessEqual(len(bot.regex.findall(r"\X",text)),300)
+        self.assertIn("By @maker.bsky.social\nPublished:",text)
+        mention=[f for f in facets if f["features"][0]["$type"].endswith("#mention")]
+        self.assertEqual(len(mention),1)
+        self.assertEqual(mention[0]["features"][0]["did"],"did:plc:abc")
+        start,end=mention[0]["index"]["byteStart"],mention[0]["index"]["byteEnd"]
+        self.assertEqual(text.encode()[start:end].decode(),"@maker.bsky.social")
+        self.assertNotIn("By @",bot.post_text(row)[0])
+
+    def mention(self,html,profile=None,status=200):
+        reply=Mock(status_code=status)
+        reply.json.return_value=profile or {"handle":"maker.bsky.social","did":"did:plc:abc"}
+        with patch.object(bot,"get",return_value=(200,{},html.encode())), patch.object(bot.requests,"get",return_value=reply) as api:
+            return bot.creator_mention("https://maker.itch.io/game"),api
+
+    def test_creator_mention_lookup(self):
+        link=lambda href,rel='rel="me"':f'<a href="{href}" {rel}>x</a>'
+        found,api=self.mention(link("https://bsky.app/profile/maker.bsky.social"))
+        self.assertEqual(found,("maker.bsky.social","did:plc:abc"))
+        self.assertEqual(api.call_args.kwargs["params"],{"actor":"maker.bsky.social"})
+        self.assertIsNone(self.mention("<p>no links</p>")[0])
+        self.assertIsNone(self.mention(link("https://bsky.app/profile/maker.bsky.social",""))[0])
+        self.assertIsNone(self.mention(link("https://example.org/profile/maker.bsky.social"))[0])
+        two=link("https://bsky.app/profile/a.bsky.social")+link("https://bsky.app/profile/b.bsky.social")
+        found,api=self.mention(two)
+        self.assertIsNone(found)
+        api.assert_not_called()
+        self.assertIsNotNone(self.mention(link("https://bsky.app/profile/a.bsky.social")+link("https://bsky.app/profile/a.bsky.social/"))[0])
+        self.assertIsNone(self.mention(link("https://bsky.app/profile/gone.bsky.social"),status=400)[0])
+        self.assertIsNone(self.mention(link("https://bsky.app/profile/x.bsky.social"),profile={"handle":"bad handle","did":"did:plc:abc"})[0])
+
+    def test_publish_survives_mention_failure(self):
+        b=object.__new__(bot.Bluesky)
+        b.http=Mock()
+        b.did="did:plc:me"
+        b.base="https://pds.example"
+        row=dict(title="T",listing="",excerpt="",published=100,url="https://test.itch.io/game",rom=0,ai_assisted=0,image_url=None,rss_image=None)
+        with patch.object(b,"find",return_value=None), patch.object(bot,"creator_mention",side_effect=RuntimeError("down")):
+            b.http.post.return_value=Mock(status_code=200,json=Mock(return_value={"uri":"u"}))
+            self.assertEqual(b.publish(row),{"uri":"u"})
+        record=b.http.post.call_args.kwargs["json"]["record"]
+        self.assertNotIn("By @",record["text"])
+
     def test_reconcile_existing(self):
         b=object.__new__(bot.Bluesky)
         with patch.object(b,"find",return_value={"uri":"existing","cid":"cid"}):

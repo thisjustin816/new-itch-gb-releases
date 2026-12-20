@@ -80,6 +80,7 @@ Sanctuary DX
 
 Definitive remaster of The Mayor of Sanctuary
 
+By @creator.bsky.social
 Published: Oct 19, 2026 at 10:01 AM UTC
 
 https://naramakesgames.itch.io/sanctuary-dx
@@ -88,11 +89,12 @@ https://naramakesgames.itch.io/sanctuary-dx
 ```
 
 - The first line is itch's plain title. The second holds itch's listing tags (price, genre and platforms), taken from the RSS title.
+- The `By` line tags the creator's Bluesky account. It appears only when the creator's itch profile links a Bluesky account marked `rel="me"` (itch's own verified-link attribute) and Bluesky confirms the account exists. A profile that links two different Bluesky accounts is ambiguous and gets no tag. Any failure in the lookup posts without the line instead of blocking the post.
 - The publish time is shown in UTC. It comes from the feed's date. When a game reaches the bot without a feed date, as with an override for a game no feed lists, it comes from the page's Release date, then its Published date. A Release date still in the future is ignored.
 - `#GameBoyROM` marks a `.gb` or `.gbc` file in the download list. A ZIP, 7z or RAR download counts too when the game is in the Game Boy ROM tag feed, since an archive's name does not show what it holds. A game in that feed with no ROM file or archive does not get it.
 - `#AIAssisted` reflects the developer's AI disclosure on itch. It says nothing about the bot's own classification.
 - Text is limited to 300 graphemes and 3000 bytes. The description is shortened first, with an ellipsis, then the tags line and then the title.
-- Only the release URL and the bot's hashtags become links. Links and hashtags in the game's own text stay plain, and bidirectional control characters are removed.
+- Only the release URL, the bot's hashtags and the creator tag become links. Links and hashtags in the game's own text stay plain, and bidirectional control characters are removed.
 - The image is the page's Open Graph image, falling back to a page screenshot and then to the RSS artwork. Only PNG, JPEG, GIF and WebP images from itch's image server are used. They are resized and re-encoded, never truncated, with PNG preferred for pixel art. A post goes out without an image only when the game has none.
 
 ## RSS feed
