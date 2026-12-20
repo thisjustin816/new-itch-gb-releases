@@ -65,12 +65,15 @@ jobs:
       - run: python -m unittest discover -s tests -v
 
   scan:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.BOT_ENABLED == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[preview]')))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || ((github.event_name == 'schedule' || github.event_name == 'push') && vars.BOT_ENABLED == 'true'))
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: write
+    env:
+      # Scheduled runs and merges to main run the full pipeline, gated by the same repository variables.
+      AUTOMATED: ${{ github.event_name == 'schedule' || github.event_name == 'push' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,7 +97,7 @@ jobs:
           CHECKPOINT_GIT: 'true'
           CLASSIFIER_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.classifier != 'default' && inputs.classifier) || vars.CLASSIFIER_MODE || 'local' }}
           BOOTSTRAP_DAYS: ${{ vars.BOOTSTRAP_DAYS || '90' }}
-          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
       - name: Restore model weights only when needed
         if: steps.discover.outputs.needs_model == 'true'
@@ -114,7 +117,7 @@ jobs:
           OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
           OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b-instruct-q4_K_M' }}
           OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
-          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
       - name: Save verified model weights
         if: always() && steps.inference.outputs.model_ready == 'true' && steps.model-cache.outputs.cache-hit != 'true'
@@ -127,13 +130,13 @@ jobs:
           BOT_PHASE: publish
           TIME_BUDGET_SECONDS: '300'
           CHECKPOINT_GIT: 'true'
-          PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true') }}
+          PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (env.AUTOMATED == 'true' && vars.PUBLISH_ENABLED == 'true') }}
           ARCHIVE_READY: ${{ vars.ARCHIVE_READY }}
           PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
-          MAX_POSTS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_posts) || vars.MAX_POSTS || '5' }}
+          MAX_POSTS: ${{ (github.event_name == 'workflow_dispatch' && inputs.max_posts) || vars.MAX_POSTS || '5' }}
           # Credentials reach only a run that is allowed to publish; previews never receive them.
-          BLUESKY_HANDLE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_HANDLE || '' }}
-          BLUESKY_APP_PASSWORD: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (github.event_name == 'schedule' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_APP_PASSWORD || '' }}
+          BLUESKY_HANDLE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (env.AUTOMATED == 'true' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_HANDLE || '' }}
+          BLUESKY_APP_PASSWORD: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (env.AUTOMATED == 'true' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
       - name: Add decision markers to earlier observations
         if: always() && steps.discover.outcome == 'success'
@@ -141,7 +144,7 @@ jobs:
         env:
           TIME_BUDGET_SECONDS: '600'
           CHECKPOINT_GIT: 'true'
-          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'push' && '3') || (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
+          MAX_CLASSIFICATIONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python backfill_markers.py
       - name: Refresh README statistics
         if: always() && steps.discover.outcome == 'success'

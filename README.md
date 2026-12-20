@@ -44,7 +44,7 @@ The block above is rewritten from the database about once a day. The tables on t
 
 ## How it works
 
-The **Scan releases** workflow runs every hour. An external cron service (cron-job.org) starts each run by sending a `workflow_dispatch` request with `mode=publish` to the GitHub API, using a token limited to this repository's Actions permission. The `schedule` trigger in `scan.yml` stays as well, because GitHub's own scheduler has been unreliable for this repository. The first step of every run logs the trigger event, the cron expression that fired it (empty for other triggers) and the start time, and copies them to the run summary. The workflow's concurrency group queues overlapping runs.
+The **Scan releases** workflow runs every hour. An external cron service (cron-job.org) starts each run by sending a `workflow_dispatch` request with `mode=publish` to the GitHub API, using a token limited to this repository's Actions permission. The `schedule` trigger in `scan.yml` stays as well, because GitHub's own scheduler has been unreliable for this repository. The first step of every run logs the trigger event, the cron expression that fired it (empty for other triggers) and the start time, and copies them to the run summary. The workflow's concurrency group queues overlapping runs. A merge to `main` also starts a full run, with the same limits and the same `BOT_ENABLED` and `PUBLISH_ENABLED` gates as a scheduled run, so a merged override or classifier change takes effect without waiting for the next hour. A change that touches only `state/`, `README.md` or `feed.xml` does not start one, and neither do the bot's own checkpoint commits, which are pushed with the workflow token. Put `[skip ci]` in the merge commit message to skip a run for a merge that should not scan.
 
 1. **Discover.** The bot reads each feed in `config/feeds.txt` and stores every item in the database. A game that appears in several feeds is stored and classified once.
 2. **Apply rules.** Rules in `classifier.py` decide pages with a definitive signal, without a model. A page is a yes when it has any of these:
@@ -133,7 +133,7 @@ Tiers change only by editing this file. The Feeds table shows each feed's class 
 1. Add the repository secrets `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD`. Create the app password in the Bluesky settings.
 2. Set the repository variable `ARCHIVE_READY=true`. The bot checks that the database records a completed historical import (see below) before it posts.
 3. Run **Scan releases** in preview mode and read the job summary. A preview stores discovered games and classifications but never posts, and never receives the Bluesky credentials.
-4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to let scheduled runs from GitHub's scheduler start the job. Runs started through the API do not need it.
+4. Set `PUBLISH_ENABLED=true` to allow publishing, and `BOT_ENABLED=true` to let scheduled runs from GitHub's scheduler and merges to `main` start the job. Runs started through the API do not need it.
 
 Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY=true`, a completed historical import recorded in the database, and credentials that sign in to the expected account. A manual run posts only when started in publish mode.
 
