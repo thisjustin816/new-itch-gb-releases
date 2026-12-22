@@ -29,6 +29,8 @@ WEB_GB_EMU=r"binjgb|wasmboy|gameboy\.js|gbc\.js|gameboycore|gambatte|sameboy|EJS
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 # An edition for the Playdate, which can list a Game Boy tool it was first made with. "Playdate" alone is also an ordinary title word.
 PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
+# Any wording that hints at a Game Boy build, wider than GB: "GB" alone unless it is a storage size, and common non-English names.
+GB_HINT=r"(?<![A-Za-z])(?<!\d)(?<!\d )GB(?![A-Za-z])|ゲームボーイ|게임\s*보이|гейм\s*бой"
 def match(p,s):return re.search(p,s,re.I)
 
 def tag_key(tag):return re.sub(r"[^a-z0-9]","",tag.lower())
@@ -186,6 +188,15 @@ def rule(page):
     # A strict tag, such as a jam, marks the Game Boy look as often as a Game Boy release, so the model alone cannot approve it.
     if strict_page(page["meta"].get("tags","")) and not gb_text:
         return False,"Jam tag only, with no Game Boy evidence"
+    # Downloads are listed, but only a page tag suggests the Game Boy. A page with no downloads may still get its ROM, and a browser build that could not be read may be one, so those stay with the model.
+    tags={tag_key(t) for t in page["meta"].get("tags","").split(",")}-{""}
+    unread_build=page.get("web_emulator") is None and "html5" in platforms
+    if (page["files"] and any(t.startswith(("gameboy","gb","dmg","sgb")) for t in tags) and not tags&TRUSTED_TAGS and not unread_build and not match(GB_DEV,engine)
+            and not match(r"(?<![A-Za-z])GB(?![A-Za-z])",title)):
+        files=[re.sub(SIZE+r"\s*$","",f,flags=re.I) for f in page["files"]]
+        said=words(" ".join([title,page["subtitle"],install,*description,*files]))
+        if not any(match(p,said) for p in (GB,GB_HINT,GB_DEV,GB_EMU,ROM_TERMS)):
+            return False,"Game Boy tag only, with no other Game Boy evidence"
     # Deliberately leave patch, archive, and title-only GB cases for model review.
     return None
 
