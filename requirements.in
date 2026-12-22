@@ -3,3 +3,4 @@ feedparser>=6.0.11,<7
 beautifulsoup4>=4.12,<5
 Pillow>=13,<14
 regex>=2024.11
+defusedxml>=0.7.1,<1
