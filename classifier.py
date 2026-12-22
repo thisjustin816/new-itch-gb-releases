@@ -25,6 +25,8 @@ ROM_UPLOAD_MB=8
 # Emulators and ROM references that a GB/GBC browser build loads from its entry page.
 WEB_GB_EMU=r"binjgb|wasmboy|gameboy\.js|gbc\.js|gameboycore|gambatte|sameboy|EJS_core\s*=\s*[\"'](?:gb|gbc|gambatte|sameboy)[\"']|[\w/-]+\.gbc?\b"
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
+# An edition for the Playdate, which can list a Game Boy tool it was first made with. "Playdate" alone is also an ordinary title word.
+PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
 def match(p,s):return re.search(p,s,re.I)
 
 def tag_key(tag):return re.sub(r"[^a-z0-9]","",tag.lower())
@@ -128,6 +130,8 @@ def rule(page):
     gba_title=bool(match(GBA,title) and not match(GB,title))
     if gba_title and not page["gb"] and not match(GB,install):
         return False,"Title explicitly identifies Game Boy Advance edition"
+    if match(PLAYDATE_EDITION,title) and not page["gb"] and not match(GB,title):
+        return False,"Title explicitly identifies Playdate edition"
     # A patch needs the player's own ROM, so a page whose downloads are all patches releases no game. A browser build that runs an emulator means the page offers something playable.
     if page["files"] and all(match(PATCH_FILE,f) or match(PATCH_NAME,words(f)) for f in page["files"]) and not page.get("web_emulator"):
         return False,"Patch only, needs the player's own ROM"
