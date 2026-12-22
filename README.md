@@ -62,6 +62,7 @@ The **Scan releases** workflow runs every hour. An external cron service (cron-j
    - a title naming a Playdate edition, unless the title also names the Game Boy or a `.gb` or `.gbc` file is listed
    - a GBA-only download list, or downloads named for the GBA on a page whose text never names the Game Boy itself
    - a download list made only of patch files (`.bps`, `.ips`, `.ups`, `.xdelta` or `.ppf`, or a file whose name contains the word patch), because a patch needs the player's own ROM; a page that also lists a ROM or another download, or that runs a browser emulator, is not caught
+   - a description or install note that tells the player to supply their own ROM or original game ("You must supply your own original game"), when no `.gb` or `.gbc` file is listed and no browser emulator runs
    - a general engine such as Godot or Unity in the "Made with" field
    - a browser-only build that loads no Game Boy emulator
    - a release for Windows, macOS, Linux or Android only whose downloads are all over 16 MB and whose page never mentions a ROM, cartridge, emulator or hardware

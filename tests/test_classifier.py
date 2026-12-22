@@ -203,6 +203,19 @@ class SavedBorderlineTests(unittest.TestCase):
     def test_playdate_edition_made_with_a_game_boy_tool_is_negative(self):
         self.assertEqual(c.rule(self.page("Bug Sprayer (Playdate Edition)","Game Boy , gbstudio , Playdate",["BugSprayer.zip 91 kB"],
             made_with="Tiled , GB Studio , Playdate")),(False,"Title explicitly identifies Playdate edition"))
+    def test_a_build_that_needs_the_players_own_rom_is_negative(self):
+        upload=["GB SHINOBI for GAMEBOY COLOR v1.0 (needs rombuilder v1.7 below) 336 kB"]
+        for text in ("No original ROM is included. You must supply your own original game.",
+                     "Select the recipe, supply your original Game Gear ROM and choose Build game.",
+                     "You will need your own ROM to play this Game Boy hack."):
+            self.assertEqual(c.rule(self.page("GB SHINOBI for GAME BOY COLOR","game-boy-color",upload,text)),(False,"Needs the player's own ROM"),text)
+    def test_own_rom_wording_does_not_reject_a_playable_game(self):
+        text="You must supply your own original game."
+        self.assertTrue(self.verdict("Hack","Game Boy",["hack.gbc 1 MB"],text))
+        self.assertTrue(self.verdict("Hack","Game Boy",description=text,platforms="HTML5",web=True))
+        for text in ("Download the ROM and use your own flash cart on a Game Boy.","Use your original Game Boy to play the ROM.",
+                     "Design your own game for the Game Boy.","Bring your own snacks, then load the ROM on a Game Boy."):
+            self.assertTrue(self.verdict("Cart","Game Boy",["Game Boy ROM.zip 64 kB"],text),text)
     def test_playdate_as_a_title_word_or_beside_a_game_boy_build_is_not_rejected(self):
         self.assertTrue(self.verdict("Puppy Playdate",made_with="GB Studio"))
         self.assertTrue(self.verdict("Bug Sprayer for Game Boy and Playdate",made_with="GB Studio"))
