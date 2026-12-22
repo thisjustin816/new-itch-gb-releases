@@ -3400,5 +3400,14 @@
     "reference_reason": "A .nes port of a Game Boy Color game.",
     "label_status": "source-reviewed-2026-12-22",
     "split": "development"
+  },
+  {
+    "id": "live-912baaacaaa4ad05",
+    "url": "https://shinobiz72.itch.io/gbshinobi",
+    "expected": false,
+    "category": "needs-own-rom",
+    "reference_reason": "The download is a recipe; the page says no ROM is included and the player must supply the original Game Gear ROM.",
+    "label_status": "user-reviewed-2026-12-22",
+    "split": "development"
   }
 ]

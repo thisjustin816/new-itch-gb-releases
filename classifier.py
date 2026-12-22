@@ -11,6 +11,8 @@ GB_DEV=r"\b(?:GB[\s._-]?Studio|GBDK(?:-2020)?|hUGEDriver|CrossZGB|RGBDS)\b"
 MADE_WITH_GB_DEV=r"\b(?:made|built|created|developed|coded|programmed|designed|written|produced|powered)\s+(?:entirely\s+|completely\s+|solely\s+|fully\s+)?(?:with|in|using|on)\s+(?:the\s+)?(?:GB[\s._-]?Studio|GBDK(?:-2020)?)\b"
 PATCH_NAME=r"\bpatch(?:es)?\b"
 PATCH_FILE=r"\.(?:bps|ips|ups|xdelta|ppf)(?![\w.])"
+# The page tells the player to supply a ROM or original game of their own.
+OWN_ROM=r"\b(?:supply|provide|needs?|requires?|select|bring|use|(?:must|should)\s+(?:have|own))\s+your\s+(?:own\s+(?:original\s+)?|original\s+)(?:(?:(?!(?:to|and|or|with|on|in|for|then|the|a)\s)[\w-]+\s+){0,4}?ROMs?|(?<=original\s)game(?!\s*boy))\b"
 MOVED_ON=r"\b(?:not|never|n't|no longer|originally|initially|started|begun|began|prototyp\w*|before|then|switched|moved|migrat\w*|ported|rewrote|rewritten|remak\w*)\b"
 GB=r"\b(?:Game\s*Boy\s+Colou?r|Game\s*Boy(?!\s+Advance)|DMG|GBC|CGB|Super\s+Game\s+Boy|SGB)\b"
 GBA=r"\b(?:Game\s*Boy\s+Advance|GBA)\b"
@@ -135,6 +137,8 @@ def rule(page):
     # A patch needs the player's own ROM, so a page whose downloads are all patches releases no game. A browser build that runs an emulator means the page offers something playable.
     if page["files"] and all(match(PATCH_FILE,f) or match(PATCH_NAME,words(f)) for f in page["files"]) and not page.get("web_emulator"):
         return False,"Patch only, needs the player's own ROM"
+    if not page["gb"] and not page.get("web_emulator") and any(match(OWN_ROM,b) for b in [*page["install"],*description]):
+        return False,"Needs the player's own ROM"
     names=words(" ".join(page["files"]))
     gb_prose=match(GB," ".join([title,page["subtitle"],install,*description]))
     gb_text=gb_prose or match(GB,names)
