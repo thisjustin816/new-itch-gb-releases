@@ -5,33 +5,33 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-21, over the last 90 days:
+As of 2026-12-22, over the last 90 days:
 
-- **257 Game Boy games** found out of 342 itch releases checked, 81 of them posted by the bot.
+- **262 Game Boy games** found out of 363 itch releases checked, 86 of them posted by the bot.
 - **50% AI-assisted** by the developers' own itch disclosure.
-- Rules decided 85% of releases; the local model decided the rest.
+- Rules decided 84% of releases; the local model decided the rest.
 - 5 decisions changed by hand.
-- Most productive feed: `tag-gameboy-color`, with 43 games.
+- Most productive feed: `tag-gameboy-color`, with 44 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
-| tag-gbjam | strict | 30 | 9 | 30% | 27% | 3 |
-| tag-gameboy | neutral | 85 | 32 | 38% | 28% | 0 |
-| tag-gameboy-rom | trusted | 49 | 38 | 78% | 65% | 1 |
+| tag-gbjam | strict | 33 | 9 | 27% | 24% | 3 |
+| tag-gameboy | neutral | 104 | 35 | 34% | 26% | 0 |
+| tag-gameboy-rom | trusted | 56 | 39 | 70% | 59% | 1 |
+| tag-gameboycolor | trusted | 20 | 17 | 85% | 85% | 1 |
 | tag-gb | neutral | 9 | 8 | few | few | 0 |
-| tag-gameboycolor | trusted | 19 | 17 | 89% | 89% | 1 |
-| made-with-gb-studio | trusted | 38 | 36 | 95% | 89% | 0 |
-| tag-gameboy-color | trusted | 45 | 43 | 96% | 93% | 1 |
-| tag-game-boy-color | trusted | 40 | 39 | 98% | 90% | 0 |
-| tag-gbc | trusted | 40 | 39 | 98% | 98% | 0 |
+| made-with-gb-studio | trusted | 39 | 37 | 95% | 90% | 0 |
+| tag-gbc | trusted | 43 | 41 | 95% | 95% | 0 |
+| tag-gameboy-color | trusted | 46 | 44 | 96% | 93% | 1 |
+| tag-game-boy-color | trusted | 41 | 40 | 98% | 90% | 0 |
 | tag-dmg | neutral | 9 | 9 | few | few | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
 | tag-gbc-rom | trusted | 1 | 1 | few | few | 0 |
 | tag-gbdev | neutral | 2 | 2 | few | few | 0 |
 | tag-gbdk | trusted | 37 | 37 | 100% | 97% | 0 |
-| tag-gbstudio | trusted | 40 | 40 | 100% | 95% | 0 |
+| tag-gbstudio | trusted | 41 | 41 | 100% | 95% | 0 |
 | tag-sgb | neutral | 1 | 1 | few | few | 0 |
 | tag-zgb | trusted | 1 | 1 | few | few | 0 |
 
