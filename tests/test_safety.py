@@ -62,6 +62,23 @@ def row(**values):
     base.update(values)
     return base
 
+class RenamedAddressTests(unittest.TestCase):
+    OLD="https://old.itch.io/game"
+    NEW="https://new.itch.io/game"
+    def check(self,*args,**kwargs):
+        with patch.object(bot.HTTP,"get",return_value=Response(*args,**kwargs)):
+            return bot.redirects_to(self.OLD,self.NEW)
+    def test_redirect_to_the_new_address_matches(self):
+        self.assertTrue(self.check(302,headers={"Location":self.NEW}))
+    def test_other_answers_do_not_match(self):
+        self.assertFalse(self.check(200))
+        self.assertFalse(self.check(404))
+        for location in ("https://new.itch.io/other","https://itch.io/","https://evil.example/game",""):
+            self.assertFalse(self.check(302,headers={"Location":location}),location)
+    def test_an_unanswered_check_is_an_error(self):
+        with self.assertRaises(bot.RateLimited): self.check(429)
+        with self.assertRaises(RuntimeError): self.check(503)
+
 class RecordKeyTests(unittest.TestCase):
     def test_key_is_a_valid_deterministic_tid(self):
         key=storage.record_key("https://test.itch.io/game")
@@ -76,6 +93,11 @@ class RecordKeyTests(unittest.TestCase):
         self.assertGreaterEqual(value>>10,storage.TID_EPOCH_US)
 
 class DuplicatePostTests(unittest.TestCase):
+    def setUp(self):
+        lookup=patch.object(bot,"creator_mention",return_value=None)
+        lookup.start()
+        self.addCleanup(lookup.stop)
+
     def test_crash_after_remote_post_does_not_post_twice(self):
         pds=FakePds()
         first=client(pds).publish(row())
@@ -314,7 +336,7 @@ class PublishGuardTests(unittest.TestCase):
     def test_successful_post_is_persisted_and_cap_respected(self):
         self.mark_archive_imported()
         pds=FakePds()
-        with patch.object(bot,"Bluesky",lambda: client(pds)):
+        with patch.object(bot,"Bluesky",lambda: client(pds)),patch.object(bot,"creator_mention",return_value=None):
             self.assertEqual(self.run_bot(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true",MAX_POSTS="2"),0)
         self.assertEqual(pds.creates,2)
         db=storage.connect(self.path)
@@ -360,6 +382,22 @@ class PublishGuardTests(unittest.TestCase):
             self.run_bot(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true")
         db=storage.connect(self.path)
         self.assertEqual(db.execute("SELECT count(*) FROM releases WHERE status='accepted'").fetchone()[0],3)
+        db.close()
+
+    def test_rate_limits_do_not_use_up_publish_attempts(self):
+        self.mark_archive_imported()
+        url="https://test.itch.io/game0"
+        errors=[bot.RateLimited("Bluesky rate limit reached")]*bot.PUBLISH_ATTEMPTS+[RuntimeError("HTTP 502")]
+        class Flaky:
+            def publish(self,r): raise errors.pop(0)
+        with patch.object(bot,"Bluesky",Flaky):
+            while errors:
+                db=storage.connect(self.path)
+                with db: db.execute("UPDATE releases SET next_retry=0")
+                db.close()
+                self.run_bot(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true",MAX_POSTS="1")
+        db=storage.connect(self.path)
+        self.assertEqual(db.execute("SELECT status,retries FROM releases WHERE url=?",(url,)).fetchone()[:],("accepted",1))
         db.close()
 
     def test_time_budget_leaves_items_queued(self):

@@ -208,12 +208,13 @@ def observe(db,url,verdict,reason,provider,content_hash,ai,evidence=None,prompt_
             VALUES (?,?,?,?,?,?,?,?)""",(url,int(verdict),reason[:1000],provider,content_hash,prompt_hash,evidence,int(time.time())))
         db.execute("UPDATE releases SET ai_assisted=?,needs_model=0,retries=0,next_retry=0 WHERE url=?",(int(ai),url))
 
-def fail(db,url,stage,error):
+def fail(db,url,stage,error,count=True):
+    """Log a failure and delay the next attempt. count=False, for a rate limit, leaves the number of failed attempts as it is."""
     with db:
-        retries=db.execute("SELECT retries FROM releases WHERE url=?",(url,)).fetchone()[0]+1
+        retries=db.execute("SELECT retries FROM releases WHERE url=?",(url,)).fetchone()[0]+int(count)
         now=int(time.time())
         db.execute("UPDATE releases SET retries=?,next_retry=? WHERE url=?",
-                   (retries,now+min(86400,300*2**min(retries-1,10)),url))
+                   (retries,now+min(86400,300*2**min(max(retries-1,0),10)),url))
         db.execute("INSERT INTO attempts(release_url,stage,error,attempted_at) VALUES (?,?,?,?)",
                    (url,stage,str(error)[:500],now))
     return retries
@@ -229,6 +230,21 @@ def posted(db,url,uri,cid):
     with db:
         db.execute("INSERT OR REPLACE INTO posts VALUES (?,?,?,?)",(url,uri,cid,int(time.time())))
         db.execute("UPDATE releases SET status='posted',retries=0,next_retry=0 WHERE url=?",(url,))
+        # A repost reuses the record key, so a deletion logged for the same URI would hide the live post from a later override.
+        db.execute("DELETE FROM deleted_posts WHERE release_url=?",(url,))
+
+def posted_with_same_slug(db,url):
+    """Other addresses with this game's page name that already have a post. Different games can share a name."""
+    slug="/"+url.rsplit("/",1)[1]
+    rows=db.execute("SELECT url FROM releases WHERE status IN ('posted','archived') AND url<>? ORDER BY url",(url,)).fetchall()
+    return [r[0] for r in rows if r[0].endswith(slug) and post_uris(db,r[0])]
+
+def mark_moved(db,url,earlier):
+    """Archive a game already posted at an earlier address and link that post, so a false override here deletes it."""
+    with db:
+        if _has_table(db,"historical_posts"):
+            db.executemany("INSERT OR IGNORE INTO historical_posts(release_url,uri) VALUES (?,?)",[(url,u) for u in post_uris(db,earlier)])
+        db.execute("UPDATE releases SET status='archived',retries=0,next_retry=0 WHERE url=?",(url,))
 
 def commit_file(path,message):
     """Commit one file to main with a plain push; nothing happens when it has no changes."""

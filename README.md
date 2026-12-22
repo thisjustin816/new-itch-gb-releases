@@ -59,6 +59,7 @@ The **Scan releases** workflow runs every hour. An external cron service (cron-j
 
    A page is a no when it has any of these:
    - a title naming the Game Boy Advance
+   - a title naming a Playdate edition, unless the title also names the Game Boy or a `.gb` or `.gbc` file is listed
    - a GBA-only download list, or downloads named for the GBA on a page whose text never names the Game Boy itself
    - a download list made only of patch files (`.bps`, `.ips`, `.ups`, `.xdelta` or `.ppf`, or a file whose name contains the word patch), because a patch needs the player's own ROM; a page that also lists a ROM or another download, or that runs a browser emulator, is not caught
    - a general engine such as Godot or Unity in the "Made with" field
@@ -107,7 +108,7 @@ No review is required. A decision left alone stands, and only a wrong one needs 
 
 To change a decision, edit `config/overrides.json`. The next run applies the change:
 
-- `false` on a posted or archived game deletes its Bluesky posts, up to `MAX_DELETES` per run. Each deletion is recorded in the `deleted_posts` table, only posts from this account are touched, and the decision history stays.
+- `false` on a posted or archived game deletes its Bluesky posts, up to `MAX_DELETES` per run. Each deletion is recorded in the `deleted_posts` table until the game is posted again, only posts from this account are touched, and the decision history stays.
 - `true` on a rejected, deleted or unknown game posts it. A game no feed has shown takes its title and publish date from the itch page.
 - Other posted releases are never reposted.
 
@@ -161,9 +162,10 @@ Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (de
 The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 7. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
 
 - Each release has a record key derived from its URL. Before posting, the bot checks whether that record already exists, so a post that succeeded just before a crash is recorded rather than repeated. If the check itself fails, the post waits for a later run.
+- A creator who renames their itch account gives every game a new address. Before posting, the bot looks for an earlier post of a game with the same page name and asks itch whether that address now redirects to the new one. If it does, the new address is stored as `archived`, linked to the existing post, and not posted. A `true` override skips this check.
 - Conditional requests keep unchanged feeds cheap, and a `304 Not Modified` response is not an error. URLs are normalized, and items stay queued after they leave every feed.
 - A failed item waits before its next attempt, starting at 5 minutes and doubling up to 24 hours. An HTTP 429 from itch.io gets one retry after the wait in its `Retry-After` header, or 30 seconds without one; a second 429, or a requested wait over 60 seconds, ends the current loop and logs the requested wait. An HTTP 429 from Bluesky ends the loop at once.
-- After 10 failed publish attempts (rate limits excluded), a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
+- A rate limit delays an item but does not count as a failed attempt. After 10 failed publish attempts, a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.
 - The statistics block in this file is the only part of the README the bot edits. A scan step rewrites it between the `stats:start` and `stats:end` markers at most once a day. The workflow ignores README changes, so that commit does not start another run.
 - `feed.xml` is rewritten after each scan when the list of valid games changes. The workflow ignores that file too.
@@ -193,7 +195,7 @@ The classifier was chosen by a paired evaluation on the same fetched pages. On 5
 
 ### Measuring changes
 
-`evaluation/labels.json` holds 371 itch pages with yes/no labels: 311 for development and 60 held out. The holdout pages come from the live feeds and were labeled from the page alone, without the classifier's decision. Once a holdout has been run for a finished change, move it into development and label fresh feed pages to replace it. The **Evaluate classifier** workflow fetches them, runs the production rules and model, and reports accuracy, precision, recall and each miss in its summary, with the full results as an artifact. Score a change on the development pages while working on it, and run the holdout pages once when the change is finished; tuning against the holdout makes its numbers meaningless. Pages that no longer load, or that redirect anywhere but the same game on a renamed creator's itch.io subdomain, are listed as not scored. The workflow reads no secrets and never opens the production database.
+`evaluation/labels.json` holds 378 itch pages with yes/no labels: 318 for development and 60 held out. The holdout pages come from the live feeds and were labeled from the page alone, without the classifier's decision. Once a holdout has been run for a finished change, move it into development and label fresh feed pages to replace it. The **Evaluate classifier** workflow fetches them, runs the production rules and model, and reports accuracy, precision, recall and each miss in its summary, with the full results as an artifact. Score a change on the development pages while working on it, and run the holdout pages once when the change is finished; tuning against the holdout makes its numbers meaningless. Pages that no longer load, or that redirect anywhere but the same game on a renamed creator's itch.io subdomain, are listed as not scored. The workflow reads no secrets and never opens the production database.
 
 ## Local development
 

@@ -190,6 +190,43 @@ class WebBuildTests(unittest.TestCase):
         self.assertFalse(bot.safe_redirect(src,"https://html-classic.itch.zone/other"))
         self.assertFalse(bot.safe_redirect(src,"https://evil.example/html/123/index.html"))
 
+class SavedBorderlineTests(unittest.TestCase):
+    """Rule decisions for the shapes of borderline pages the bot has classified. None means the model decides."""
+    def page(self,title,tags="Game Boy",files=(),description="A game.",made_with=None,platforms=None,web=None):
+        meta={k:v for k,v in {"tags":tags,"made with":made_with,"platforms":platforms}.items() if v}
+        uploads="".join(f'<div class="upload_name">{f}</div>' for f in files)
+        html=f'<h1 class="game_title">{title}</h1><div class="upload_list_widget">{uploads}</div><div class="formatted_description"><p>{description}</p></div>'
+        return c.extract(html,dict(meta=meta,files=[],image=None,ai=False,web_emulator=web))
+    def verdict(self,*args,**kwargs):
+        result=c.rule(self.page(*args,**kwargs))
+        return result and result[0]
+    def test_playdate_edition_made_with_a_game_boy_tool_is_negative(self):
+        self.assertEqual(c.rule(self.page("Bug Sprayer (Playdate Edition)","Game Boy , gbstudio , Playdate",["BugSprayer.zip 91 kB"],
+            made_with="Tiled , GB Studio , Playdate")),(False,"Title explicitly identifies Playdate edition"))
+    def test_playdate_as_a_title_word_or_beside_a_game_boy_build_is_not_rejected(self):
+        self.assertTrue(self.verdict("Puppy Playdate",made_with="GB Studio"))
+        self.assertTrue(self.verdict("Bug Sprayer for Game Boy and Playdate",made_with="GB Studio"))
+        self.assertTrue(self.verdict("Bug Sprayer (Playdate Edition)",files=["bug.gb 32 kB","bug.pdx.zip 91 kB"]))
+    def test_a_game_boy_tag_alone_is_left_to_the_model(self):
+        self.assertIsNone(self.verdict("Los sandillines UN VIDA","2D , Game Boy , No AI , random"))
+        self.assertIsNone(self.verdict("Arena","2D , Battle Royale , Game Boy",["arena.zip 4.7 kB"]))
+    def test_the_same_page_is_a_yes_once_its_rom_is_uploaded(self):
+        self.assertTrue(self.verdict("Los sandillines UN VIDA","2D , Game Boy , No AI , random",["los-sandillines.gb 128 kB"]))
+    def test_gb_in_the_title_of_a_browser_lookalike_is_not_evidence(self):
+        self.assertFalse(self.verdict("PRISM VALE GB",description="A Game Boy-style monochrome platformer.",platforms="HTML5",web=False))
+    def test_ports_away_from_the_game_boy_are_not_an_automatic_yes(self):
+        self.assertIsNone(self.verdict("Tomb Raider - Curse of the Sword (NES)","famicom , Game Boy , gbc",["Tomb Raider.nes 768 kB"],
+            "A port of the Game Boy Color game for the NES/Famicom."))
+    def test_a_rom_beside_other_builds_is_a_yes(self):
+        self.assertTrue(self.verdict("Space Survivor",files=["Space_Survivor.cia 7.6 MB","Space_Survivor.gbc 1 MB"]))
+        self.assertTrue(self.verdict("VM8 - Megademo",files=["megademo.gg 512 kB","megademo.sms 512 kB","megademo.gb 512 kB"]))
+    def test_a_rom_beside_general_engine_builds_goes_to_the_model(self):
+        self.assertIsNone(self.verdict("TANKMAGE",files=["Tankmage-Win-64.zip 35 MB","Tankmage.gbc 512 kB"],made_with="Aseprite , Godot , GB Studio"))
+    def test_a_gba_build_beside_other_builds_is_negative(self):
+        self.assertFalse(self.verdict("MINI MUSUME","GBJam",["MMPA_source.zip 4.8 MB","MiniMusumePrettyAdvance.gba 6 MB","mmprt_linux.zip 4.8 MB"],platforms="HTML5 , Windows , Linux"))
+    def test_a_jam_entry_for_windows_is_negative(self):
+        self.assertFalse(self.verdict("Coins'n Bones DEMO","GBJam",["Coins'n Bones DEMO.zip 5.7 MB"],"A platformer made for GBJam 14 inspired by Wario Land.",platforms="Windows"))
+
 class ModelOutputTests(unittest.TestCase):
     def classify(self,response):
         model=object.__new__(c.Classifier)

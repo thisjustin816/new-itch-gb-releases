@@ -130,6 +130,17 @@ def get(url, limit, headers=None):
             return r.status_code,r.headers,bytes(data)
     raise RuntimeError("Too many redirects")
 
+def redirects_to(old,new):
+    """True when itch redirects one game address to another, as it does after a creator renames their account."""
+    with HTTP.get(old,stream=True,timeout=(10,35),allow_redirects=False) as r:
+        if r.status_code==429: raise RateLimited("HTTP 429 from "+urlsplit(old).hostname)
+        if r.status_code>=500: raise RuntimeError("HTTP "+str(r.status_code)+" from "+urlsplit(old).hostname)
+        if r.status_code not in (301,302,303,307,308): return False
+        try:
+            return storage.canonical(urljoin(old,r.headers.get("Location") or ""))==new
+        except ValueError:
+            return False
+
 def rss_items(body):
     feed=feedparser.parse(body)
     if not feed.version or (feed.bozo and not feed.entries):
@@ -508,7 +519,7 @@ def main():
                         storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash)
                     print("Decision",url,verdict,reason,flush=True)
             except Exception as e:
-                storage.fail(db,url,"classify",str(e))
+                storage.fail(db,url,"classify",str(e),not isinstance(e,RateLimited))
                 errors+=1
                 print("Classification deferred",url,str(e)[:300],flush=True)
                 if isinstance(e,RateLimited):
@@ -558,7 +569,7 @@ def main():
                 storage.record_deletion(db,url,uri,outcome)
                 corrections.append(("Deleted " if outcome=="deleted" else "Already gone: ")+uri+" for "+url+(" ("+note+")" if note else ""))
         except Exception as e:
-            if not preview: storage.fail(db,url,"delete",str(e))
+            if not preview: storage.fail(db,url,"delete",str(e),not isinstance(e,RateLimited))
             errors+=1
             print("Delete deferred",url,str(e)[:300],flush=True)
             if isinstance(e,RateLimited):
@@ -575,7 +586,12 @@ def main():
             print("Time budget reached; remaining posts stay queued",flush=True)
             break
         try:
-            if preview:
+            # The owner's true posts a game whatever its history.
+            earlier=None if row["url"] in reposts else next((u for u in storage.posted_with_same_slug(db,row["url"]) if redirects_to(u,row["url"])),None)
+            if earlier:
+                if not preview: storage.mark_moved(db,row["url"],earlier)
+                summary.append("Not posted, already posted at its earlier address "+earlier+": "+row["url"])
+            elif preview:
                 text,_=post_text(row)
                 image=post_image(row)
                 if image: image_data(image)
@@ -586,7 +602,7 @@ def main():
                 summary.append(row["title"]+": "+result["uri"])
         except Exception as e:
             if not preview:
-                retries=storage.fail(db,row["url"],"publish",str(e))
+                retries=storage.fail(db,row["url"],"publish",str(e),not isinstance(e,RateLimited))
                 if retries>=PUBLISH_ATTEMPTS and not isinstance(e,RateLimited):
                     storage.hold(db,row["url"],e)
                     summary.append("Held after "+str(retries)+" failed attempts; mark it true in config/overrides.json to retry: "+row["url"])

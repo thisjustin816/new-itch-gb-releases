@@ -3337,5 +3337,68 @@
     "reference_reason": "The download is QuareGB.gb made with GB Studio and the install note says to open it in an emulator.",
     "label_status": "blind-labeled-2026-12-16",
     "split": "holdout"
+  },
+  {
+    "id": "live-508eaa4b58670e68",
+    "url": "https://teampiquant.itch.io/bug-sprayer-playdate",
+    "expected": false,
+    "category": "other-platform",
+    "reference_reason": "Playdate build that runs the original Game Boy game in a built-in emulator; the Game Boy ROM is a separate page.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
+  },
+  {
+    "id": "live-89f597b1dc9652da",
+    "url": "https://justarandomdeveloper.itch.io/los-sandillines-un-vida1",
+    "expected": true,
+    "category": "native-rom",
+    "reference_reason": "The download is los-sandillines.gb, added after the page first went up with only a Game Boy tag.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
+  },
+  {
+    "id": "live-97728a7435ac74b3",
+    "url": "https://gzocorp.itch.io/radar-mission-dx",
+    "expected": true,
+    "category": "explicit-hardware",
+    "reference_reason": "The description says it plays on Game Boy Color, Chromatic, flash carts and emulators.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
+  },
+  {
+    "id": "live-9f9d765e9920dfa3",
+    "url": "https://dk8272.itch.io/space-survivor-frenzy",
+    "expected": false,
+    "category": "style-browser",
+    "reference_reason": "Browser-only version that links to a separate page for the Game Boy Color edition.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
+  },
+  {
+    "id": "live-de5d3a563a3e26fa",
+    "url": "https://narongpat.itch.io/prism-vale-gb",
+    "expected": false,
+    "category": "style-browser",
+    "reference_reason": "Browser platformer that copies the Game Boy look, with no ROM or emulator.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
+  },
+  {
+    "id": "live-ade3a59c842d2437",
+    "url": "https://platospv.itch.io/minebound",
+    "expected": false,
+    "category": "style-engine",
+    "reference_reason": "Browser-only GBJam entry made with LÖVE.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
+  },
+  {
+    "id": "live-520cb95ca1feb028",
+    "url": "https://old-pirate.itch.io/tomb-raider-curse-of-the-sword-nes",
+    "expected": false,
+    "category": "other-platform",
+    "reference_reason": "A .nes port of a Game Boy Color game.",
+    "label_status": "source-reviewed-2026-12-22",
+    "split": "development"
   }
 ]

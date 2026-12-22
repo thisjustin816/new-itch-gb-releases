@@ -66,6 +66,11 @@ class CorrectionTests(unittest.TestCase):
         for name in ("feeds.txt","prompt.md"): (self.config/name).write_text("")
         self.write_overrides({})
         self.summary=self.dir/"summary.md"
+        # Seeded games share one page name; by default none of them is a renamed account.
+        self.moves=set()
+        redirects=patch.object(bot,"redirects_to",lambda old,new: (old,new) in self.moves)
+        redirects.start()
+        self.addCleanup(redirects.stop)
         db=storage.connect(self.path)
         db.execute("""CREATE TABLE historical_posts(release_url TEXT NOT NULL REFERENCES releases(url),
             uri TEXT NOT NULL,cid TEXT,created_at TEXT,PRIMARY KEY(release_url,uri))""")
@@ -174,6 +179,73 @@ class CorrectionTests(unittest.TestCase):
         self.run_bot(fake,phase="all",page=page)
         self.assertEqual(fake.published,[url])
         self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",url),[("posted",)])
+
+    def test_reposted_game_can_be_deleted_again(self):
+        url="https://one.itch.io/game"
+        uri=BASE+storage.record_key(url)
+        self.seed("one","posted",[uri])
+        page=dict(meta={},title="Game one",install=[],files=["game.gb"],gb=True,gba=False,content="x",evidence=[],image=None,ai=False)
+        self.write_overrides({url:False})
+        self.run_bot(FakeBluesky())
+        self.write_overrides({url:True})
+        self.run_bot(FakeBluesky(),phase="all",page=page)
+        self.assertEqual(self.query("SELECT count(*) FROM deleted_posts"),[(0,)])
+        self.write_overrides({url:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.deleted,[uri])
+
+    def accept_at_new_address(self,status,uri):
+        """A posted game, then the same page name accepted at another account."""
+        old=self.seed("old",status,[uri])
+        new=self.seed("new","accepted")
+        return old,new
+
+    def test_game_at_a_renamed_address_is_not_posted_again(self):
+        for status in ("posted","archived"):
+            with self.subTest(status):
+                self.tearDown(); self.doCleanups(); self.setUp()
+                uri=BASE+"3aaaaaaaaaaaa"
+                old,new=self.accept_at_new_address(status,uri)
+                self.moves={(old,new)}
+                fake=FakeBluesky()
+                self.assertEqual(self.run_bot(fake),0)
+                self.assertEqual(fake.published,[])
+                self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",new),[("archived",)])
+                self.assertIn("earlier address "+old,self.summary.read_text())
+                # A false override on the new address removes the post made at the old one.
+                self.write_overrides({new:False})
+                self.run_bot(fake)
+                self.assertEqual(fake.deleted,[uri])
+
+    def test_same_page_name_by_another_creator_is_posted(self):
+        _,new=self.accept_at_new_address("archived",BASE+"3aaaaaaaaaaaa")
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[new])
+
+    def test_true_override_posts_a_game_at_a_renamed_address(self):
+        old,new=self.accept_at_new_address("archived",BASE+"3aaaaaaaaaaaa")
+        self.moves={(old,new)}
+        self.write_overrides({new:True})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[new])
+
+    def test_preview_reports_a_renamed_address_without_changing_it(self):
+        old,new=self.accept_at_new_address("archived",BASE+"3aaaaaaaaaaaa")
+        self.moves={(old,new)}
+        self.run_bot(None,PUBLISH="false")
+        self.assertIn("earlier address "+old,self.summary.read_text())
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",new),[("accepted",)])
+
+    def test_failed_address_check_defers_the_post(self):
+        _,new=self.accept_at_new_address("archived",BASE+"3aaaaaaaaaaaa")
+        fake=FakeBluesky()
+        with patch.object(bot,"redirects_to",side_effect=RuntimeError("HTTP 503")):
+            self.assertEqual(self.run_bot(fake),1)
+        self.assertEqual(fake.published,[])
+        self.assertEqual(self.query("SELECT status,retries FROM releases WHERE url=?",new),[("accepted",1)])
 
     def test_preview_lists_deletions_and_never_authenticates(self):
         url=self.seed("one","posted",[BASE+"3aaaaaaaaaaaa"])
