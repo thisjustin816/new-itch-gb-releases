@@ -79,6 +79,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          # The bot steps push database, README and feed commits to main with this token.
+          persist-credentials: true
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'

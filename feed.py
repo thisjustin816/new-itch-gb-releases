@@ -5,11 +5,12 @@ never stored gets one rebuilt from the stored fields in the same shape. The bot'
 classification never appear.
 """
 import os
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
+
+from defusedxml import ElementTree as ET
 
 import metrics
 import storage
