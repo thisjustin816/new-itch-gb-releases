@@ -14,5 +14,6 @@
   "https://nowintime.itch.io/senet-gameboy-board-game": {"verdict": true, "note": "Game Boy Color game made with GB Studio that no feed lists because itch published it in 2025"},
   "https://shinobiz72.itch.io/gbshinobi": {"verdict": false, "note": "Needs the player's own Game Gear ROM to build, not a release"},
   "https://teampiquant.itch.io/bug-sprayer-playdate": {"verdict": false, "note": "Playdate build, the Game Boy ROM is a separate page"},
-  "https://thalamusdigital.itch.io/pocket-collection": {"verdict": false, "note": "Windows app, the Game Boy ROMs are sold separately"}
+  "https://thalamusdigital.itch.io/pocket-collection": {"verdict": false, "note": "Windows app, the Game Boy ROMs are sold separately"},
+  "https://raistar20.itch.io/peak": {"verdict": false, "note": "Not a Game Boy game, checked by hand"}
 }

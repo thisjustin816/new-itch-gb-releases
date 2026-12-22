@@ -220,9 +220,21 @@ class SavedBorderlineTests(unittest.TestCase):
         self.assertTrue(self.verdict("Puppy Playdate",made_with="GB Studio"))
         self.assertTrue(self.verdict("Bug Sprayer for Game Boy and Playdate",made_with="GB Studio"))
         self.assertTrue(self.verdict("Bug Sprayer (Playdate Edition)",files=["bug.gb 32 kB","bug.pdx.zip 91 kB"]))
-    def test_a_game_boy_tag_alone_is_left_to_the_model(self):
+    def test_a_game_boy_tag_alone_with_no_downloads_is_left_to_the_model(self):
         self.assertIsNone(self.verdict("Los sandillines UN VIDA","2D , Game Boy , No AI , random"))
-        self.assertIsNone(self.verdict("Arena","2D , Battle Royale , Game Boy",["arena.zip 4.7 kB"]))
+    def test_a_game_boy_tag_alone_on_a_page_with_downloads_is_negative(self):
+        reason=(False,"Game Boy tag only, with no other Game Boy evidence")
+        self.assertEqual(c.rule(self.page("Arena","2D , Battle Royale , Game Boy",["arena.zip 4.7 kB"],"")),reason)
+        self.assertEqual(c.rule(self.page("Arena","Game Boy",["arena.zip 1.2 GB"],"Needs 16 GB RAM and 2GB of space.")),reason)
+    def test_any_other_sign_of_the_game_boy_keeps_the_page_with_the_model(self):
+        self.assertIsNone(self.verdict("Gerome's adventure (GB edition)",files=["Gerome's adventure GB 256 kB"],description=""))
+        self.assertIsNone(self.verdict("Fighter 2 GB",files=["fighter.zip 64 kB"]))
+        self.assertIsNone(self.verdict("Arena",files=["arena_GB.zip 64 kB"]))
+        self.assertIsNone(self.verdict("Arena","Game Boy , gbstudio",["arena.zip 64 kB"]))
+        self.assertIsNone(self.verdict("Arena",None,["arena.zip 64 kB"]))
+        self.assertIsNone(self.verdict("Arena",files=["arena.zip 64 kB"],platforms="HTML5",web=None))
+        for text in ("A Game-Boy styled game.","The zip has the ROM.","Play it in an emulator.","ゲームボーイ用のゲームです。","GB版です。","Игра для Геймбой."):
+            self.assertIsNone(self.verdict("Arena",files=["arena.zip 64 kB"],description=text),text)
     def test_the_same_page_is_a_yes_once_its_rom_is_uploaded(self):
         self.assertTrue(self.verdict("Los sandillines UN VIDA","2D , Game Boy , No AI , random",["los-sandillines.gb 128 kB"]))
     def test_gb_in_the_title_of_a_browser_lookalike_is_not_evidence(self):

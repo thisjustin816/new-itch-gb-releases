@@ -3409,5 +3409,14 @@
     "reference_reason": "The download is a recipe; the page says no ROM is included and the player must supply the original Game Gear ROM.",
     "label_status": "user-reviewed-2026-12-22",
     "split": "development"
+  },
+  {
+    "id": "live-8c3810df0e40e445",
+    "url": "https://raistar20.itch.io/peak",
+    "expected": false,
+    "category": "tag-only",
+    "reference_reason": "Only the Game Boy tag suggests the platform; the 4.7 kB arena.zip was checked by hand and is not a Game Boy game.",
+    "label_status": "user-reviewed-2026-12-22",
+    "split": "development"
   }
 ]
