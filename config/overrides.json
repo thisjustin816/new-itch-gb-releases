@@ -15,5 +15,7 @@
   "https://shinobiz72.itch.io/gbshinobi": {"verdict": false, "note": "Needs the player's own Game Gear ROM to build, not a release"},
   "https://teampiquant.itch.io/bug-sprayer-playdate": {"verdict": false, "note": "Playdate build, the Game Boy ROM is a separate page"},
   "https://thalamusdigital.itch.io/pocket-collection": {"verdict": false, "note": "Windows app, the Game Boy ROMs are sold separately"},
-  "https://raistar20.itch.io/peak": {"verdict": false, "note": "Not a Game Boy game, checked by hand"}
+  "https://raistar20.itch.io/peak": {"verdict": false, "note": "Not a Game Boy game, checked by hand"},
+  "https://lqpr.itch.io/cd": {"verdict": false, "note": "Duplicate, the page moved to lqpr.itch.io/cdi"},
+  "https://sarupro.itch.io/megasanta": {"verdict": false, "note": "Duplicate, the page moved to sarupro.itch.io/chibisanta"}
 }
