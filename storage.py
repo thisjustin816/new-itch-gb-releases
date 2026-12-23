@@ -239,6 +239,19 @@ def posted_with_same_slug(db,url):
     rows=db.execute("SELECT url FROM releases WHERE status IN ('posted','archived') AND url<>? ORDER BY url",(url,)).fetchall()
     return [r[0] for r in rows if r[0].endswith(slug) and post_uris(db,r[0])]
 
+def posted_same_page(db,url):
+    """Other addresses of this game's page that already have a post, latest seen first.
+
+    A creator can change a page's name in its address. itch keeps the page's creation time, to the
+    second, so one creator's two addresses with the same feed date are one page. Dates filled in from
+    a game page can be whole days, so only games with a feed item are compared.
+    """
+    host=url.rsplit("/",1)[0]+"/"
+    rows=db.execute("""SELECT o.url FROM releases o JOIN releases n ON n.published=o.published
+        WHERE n.url=? AND o.url<>n.url AND substr(o.url,1,?)=? AND o.status IN ('posted','archived')
+        AND o.raw_item IS NOT NULL AND n.raw_item IS NOT NULL ORDER BY o.last_seen DESC,o.url""",(url,len(host),host)).fetchall()
+    return [r[0] for r in rows if post_uris(db,r[0])]
+
 def mark_moved(db,url,earlier):
     """Archive a game already posted at an earlier address and link that post, so a false override here deletes it."""
     with db:

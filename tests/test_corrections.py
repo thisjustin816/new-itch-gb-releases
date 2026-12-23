@@ -224,6 +224,59 @@ class CorrectionTests(unittest.TestCase):
         self.run_bot(fake)
         self.assertEqual(fake.published,[new])
 
+    def seed_page(self,url,title,published,uri=None,raw="<item/>",now=1700000100):
+        db=storage.connect(self.path)
+        storage.discover(db,FEED,[dict(url=url,title=title,published=published,excerpt="",raw=raw)],now=now)
+        storage.decision(db,url,True,"ROM","rules")
+        if uri: storage.posted(db,url,uri,"cid")
+        db.close()
+        return url
+
+    def test_game_whose_page_name_changed_is_not_posted_again(self):
+        # Reported case: the creator renamed the page between two hourly scans, and the title changed with it.
+        uri=BASE+"3aaaaaaaaaaaa"
+        old=self.seed_page("https://lqpr.itch.io/cd","Chadam",1797988518,uri)
+        new=self.seed_page("https://lqpr.itch.io/cdi","Chadam, Round I",1797988518)
+        fake=FakeBluesky()
+        self.assertEqual(self.run_bot(fake),0)
+        self.assertEqual(fake.published,[])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",new),[("archived",)])
+        self.assertIn("earlier address "+old,self.summary.read_text())
+        self.write_overrides({new:False})
+        self.run_bot(fake)
+        self.assertEqual(fake.deleted,[uri])
+
+    def test_both_addresses_queued_in_one_run_post_once(self):
+        old=self.seed_page("https://lqpr.itch.io/cd","Chadam",1797988518)
+        self.seed_page("https://lqpr.itch.io/cdi","Chadam, Round I",1797988518)
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[old])
+
+    def test_second_page_name_change_links_the_latest_post(self):
+        self.seed_page("https://lqpr.itch.io/a","A",1797988518,BASE+"3aaaaaaaaaaaa",now=1700000100)
+        latest=self.seed_page("https://lqpr.itch.io/b","B",1797988518,BASE+"3bbbbbbbbbbbb",now=1700000200)
+        self.seed_page("https://lqpr.itch.io/c","C",1797988518,now=1700000300)
+        self.run_bot(FakeBluesky())
+        self.assertIn("earlier address "+latest,self.summary.read_text())
+
+    def test_other_games_are_not_taken_for_a_renamed_page(self):
+        self.seed_page("https://lqpr.itch.io/cd","Chadam",1797988518,BASE+"3aaaaaaaaaaaa")
+        others=[self.seed_page("https://lqpr.itch.io/later","Chadam",1797988519),
+                self.seed_page("https://other.itch.io/game","Chadam",1797988518),
+                self.seed_page("https://lqpr.itch.io/no-feed-item","Chadam",1797988518,raw=None)]
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(sorted(fake.published),sorted(others))
+
+    def test_true_override_posts_a_page_whose_name_changed(self):
+        self.seed_page("https://lqpr.itch.io/cd","Chadam",1797988518,BASE+"3aaaaaaaaaaaa")
+        new=self.seed_page("https://lqpr.itch.io/cdi","Chadam, Round I",1797988518)
+        self.write_overrides({new:True})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[new])
+
     def test_true_override_posts_a_game_at_a_renamed_address(self):
         old,new=self.accept_at_new_address("archived",BASE+"3aaaaaaaaaaaa")
         self.moves={(old,new)}
