@@ -587,7 +587,10 @@ def main():
             break
         try:
             # The owner's true posts a game whatever its history.
-            earlier=None if row["url"] in reposts else next((u for u in storage.posted_with_same_slug(db,row["url"]) if redirects_to(u,row["url"])),None)
+            earlier=None
+            if row["url"] not in reposts:
+                earlier=next(iter(storage.posted_same_page(db,row["url"])),None) or next(
+                    (u for u in storage.posted_with_same_slug(db,row["url"]) if redirects_to(u,row["url"])),None)
             if earlier:
                 if not preview: storage.mark_moved(db,row["url"],earlier)
                 summary.append("Not posted, already posted at its earlier address "+earlier+": "+row["url"])
