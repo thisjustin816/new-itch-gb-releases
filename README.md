@@ -5,29 +5,29 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-23, over the last 90 days:
+As of 2026-12-24, over the last 90 days:
 
-- **267 Game Boy games** found out of 377 itch releases checked, 93 of them posted by the bot.
+- **280 Game Boy games** found out of 395 itch releases checked, 106 of them posted by the bot.
 - **49% AI-assisted** by the developers' own itch disclosure.
-- Rules decided 84% of releases; the local model decided the rest.
-- 9 decisions changed by hand.
-- Most productive feed: `tag-gameboy-rom`, with 45 games.
+- Rules decided 85% of releases; the local model decided the rest.
+- 11 decisions changed by hand.
+- Most productive feed: `tag-gameboy`, with 53 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
 | tag-gbjam | strict | 34 | 9 | 26% | 24% | 3 |
-| tag-gameboy | neutral | 114 | 42 | 37% | 30% | 1 |
-| tag-gameboy-rom | trusted | 66 | 45 | 68% | 59% | 1 |
+| tag-gameboy | neutral | 129 | 53 | 41% | 36% | 3 |
+| tag-gameboy-rom | trusted | 68 | 47 | 69% | 60% | 1 |
 | tag-gameboycolor | trusted | 20 | 17 | 85% | 85% | 1 |
 | tag-gb | neutral | 9 | 8 | few | few | 0 |
-| made-with-gb-studio | trusted | 40 | 37 | 92% | 90% | 1 |
-| tag-game-boy-color | trusted | 41 | 38 | 93% | 90% | 2 |
-| tag-gbc | trusted | 43 | 41 | 95% | 95% | 0 |
-| tag-gameboy-color | trusted | 46 | 44 | 96% | 93% | 1 |
+| tag-gbstudio | trusted | 46 | 42 | 91% | 93% | 3 |
+| made-with-gb-studio | trusted | 41 | 38 | 93% | 90% | 1 |
+| tag-game-boy-color | trusted | 44 | 41 | 93% | 91% | 2 |
+| tag-gbc | trusted | 44 | 42 | 95% | 95% | 0 |
+| tag-gameboy-color | trusted | 47 | 45 | 96% | 94% | 1 |
 | tag-gbdk | trusted | 37 | 36 | 97% | 97% | 1 |
-| tag-gbstudio | trusted | 41 | 40 | 98% | 95% | 1 |
 | tag-dmg | neutral | 10 | 10 | 100% | 80% | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
 | tag-gbc-rom | trusted | 1 | 1 | few | few | 0 |
