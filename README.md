@@ -5,28 +5,28 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-25, over the last 90 days:
+As of 2026-12-26, over the last 90 days:
 
-- **288 Game Boy games** found out of 411 itch releases checked, 112 of them posted by the bot.
+- **298 Game Boy games** found out of 428 itch releases checked, 122 of them posted by the bot.
 - **49% AI-assisted** by the developers' own itch disclosure.
-- Rules decided 85% of releases; the local model decided the rest.
+- Rules decided 86% of releases; the local model decided the rest.
 - 11 decisions changed by hand.
-- Most productive feed: `tag-gameboy`, with 60 games.
+- Most productive feed: `tag-gameboy`, with 66 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
-| tag-gbjam | strict | 35 | 9 | 26% | 23% | 3 |
-| tag-gameboy | neutral | 143 | 60 | 42% | 38% | 3 |
-| tag-gameboy-rom | trusted | 72 | 50 | 69% | 61% | 1 |
+| tag-gbjam | strict | 36 | 9 | 25% | 22% | 3 |
+| tag-gameboy | neutral | 155 | 66 | 43% | 39% | 3 |
+| tag-gameboy-rom | trusted | 75 | 51 | 68% | 60% | 1 |
+| tag-gb | neutral | 10 | 8 | 80% | 80% | 0 |
 | tag-gameboycolor | trusted | 20 | 17 | 85% | 85% | 1 |
-| tag-gb | neutral | 9 | 8 | few | few | 0 |
 | tag-gbstudio | trusted | 49 | 45 | 92% | 94% | 3 |
-| made-with-gb-studio | trusted | 42 | 39 | 93% | 90% | 1 |
-| tag-game-boy-color | trusted | 44 | 41 | 93% | 91% | 2 |
-| tag-gbc | trusted | 44 | 42 | 95% | 95% | 0 |
-| tag-gameboy-color | trusted | 47 | 45 | 96% | 94% | 1 |
+| made-with-gb-studio | trusted | 44 | 41 | 93% | 91% | 1 |
+| tag-game-boy-color | trusted | 46 | 43 | 93% | 91% | 2 |
+| tag-gbc | trusted | 45 | 43 | 96% | 96% | 0 |
+| tag-gameboy-color | trusted | 48 | 46 | 96% | 94% | 1 |
 | tag-gbdk | trusted | 37 | 36 | 97% | 97% | 1 |
 | tag-dmg | neutral | 10 | 10 | 100% | 80% | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
