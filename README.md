@@ -5,29 +5,29 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-27, over the last 90 days:
+As of 2026-12-28, over the last 90 days:
 
-- **304 Game Boy games** found out of 436 itch releases checked, 128 of them posted by the bot.
-- **49% AI-assisted** by the developers' own itch disclosure.
+- **319 Game Boy games** found out of 459 itch releases checked, 142 of them posted by the bot.
+- **50% AI-assisted** by the developers' own itch disclosure.
 - Rules decided 86% of releases; the local model decided the rest.
 - 11 decisions changed by hand.
-- Most productive feed: `tag-gameboy`, with 72 games.
+- Most productive feed: `tag-gameboy`, with 85 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
 | tag-gbjam | strict | 36 | 9 | 25% | 22% | 3 |
-| tag-gameboy | neutral | 162 | 72 | 44% | 41% | 3 |
-| tag-gameboy-rom | trusted | 80 | 55 | 69% | 61% | 1 |
+| tag-gameboy | neutral | 181 | 85 | 47% | 44% | 3 |
+| tag-gameboy-rom | trusted | 89 | 62 | 70% | 63% | 1 |
 | tag-gb | neutral | 10 | 8 | 80% | 80% | 0 |
 | tag-gameboycolor | trusted | 20 | 17 | 85% | 85% | 1 |
 | tag-gbstudio | trusted | 49 | 45 | 92% | 94% | 3 |
-| made-with-gb-studio | trusted | 46 | 43 | 93% | 91% | 1 |
-| tag-game-boy-color | trusted | 46 | 43 | 93% | 91% | 2 |
-| tag-gbc | trusted | 45 | 43 | 96% | 96% | 0 |
-| tag-gameboy-color | trusted | 49 | 47 | 96% | 94% | 1 |
-| tag-gbdk | trusted | 37 | 36 | 97% | 97% | 1 |
+| made-with-gb-studio | trusted | 48 | 45 | 94% | 90% | 1 |
+| tag-game-boy-color | trusted | 48 | 45 | 94% | 92% | 2 |
+| tag-gbc | trusted | 49 | 47 | 96% | 96% | 0 |
+| tag-gameboy-color | trusted | 51 | 49 | 96% | 94% | 1 |
+| tag-gbdk | trusted | 38 | 37 | 97% | 97% | 1 |
 | tag-dmg | neutral | 10 | 10 | 100% | 80% | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
 | tag-gbc-rom | trusted | 1 | 1 | few | few | 0 |
