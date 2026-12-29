@@ -203,6 +203,8 @@ class PipelineTests(unittest.TestCase):
             ("<script>EJS_core = 'gb';</script>",True),
             ('<script>c.gb=2</script>',False),
             ('<p>binjgb and SameBoy</p>',False),
+            ('<p>Example path: "rom/game.gb"</p>',False),
+            ('Example path: "rom/game.gb"',False),
             ('<script src="three.min.js"></script>',False),
         ):
             for previous in ("pending","rejected"):

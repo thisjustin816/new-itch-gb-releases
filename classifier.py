@@ -85,8 +85,11 @@ def web_emulator_evidence(entry_page):
                 sources.append(source.path.rsplit("/",1)[-1])
         except ValueError:
             continue
-    inline="\n".join(script.get_text() for script in scripts) if scripts else entry_page
+    inline="\n".join(script.get_text() for script in scripts)
+    if not scripts and soup.find() is None:
+        inline=entry_page  # Some entry responses contain standalone JavaScript.
     core=bool(EJS_CORE.search(inline))
+    rom_hint=bool(QUOTED_ROM.search(inline) and (scripts or match(r"\b(?:loadRom|fetch)\s*\(",inline)))
     gambatte=False
     for frame in soup.select("iframe[src]"):
         try:
@@ -100,7 +103,7 @@ def web_emulator_evidence(entry_page):
     data_rom=any(match(r"^"+ROM_PATH+r"$",node["data-rom"]) for node in soup.select("[data-rom]"))
     runtime=gambatte or any(GB_RUNTIME.fullmatch(src) for src in sources)
     verified=runtime or (core and any(src.lower()=="loader.js" for src in sources))
-    return verified or core or data_rom or bool(QUOTED_ROM.search(inline)),verified
+    return verified or core or data_rom or rom_hint,verified
 
 def web_emulator(entry_page):
     return web_emulator_evidence(entry_page)[0]
