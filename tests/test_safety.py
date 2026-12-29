@@ -493,7 +493,7 @@ def downgrade_to_v3(db):
         db.execute("DROP TABLE baseline_skipped")
         db.execute("ALTER TABLE feeds DROP COLUMN baselined")
         db.execute("DROP TABLE IF EXISTS scan_health")
-        for column in ("tracked_at","last_result"):
+        for column in ("tracked_at","last_result","last_attempt"):
             if column in [r[1] for r in db.execute("PRAGMA table_info(feeds)")]:
                 db.execute(f"ALTER TABLE feeds DROP COLUMN {column}")
         if "listing" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:

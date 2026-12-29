@@ -60,10 +60,11 @@ def audit_flags(row):
     return flags
 
 def rule_sample(flagged,now):
-    """Give each rule verdict a small, stable sample of recent unreviewed decisions."""
+    """Give each rule verdict a small sample that rotates each UTC week of recent unreviewed decisions."""
     recent=[(row,flags) for row,flags in flagged
             if row["provider"]=="rules" and row["decided_at"]>=now-RULE_SAMPLE_DAYS*86400]
-    ranked=sorted(recent,key=lambda item:hashlib.sha256(item[0]["release_url"].encode()).digest())
+    week=time.strftime("%G-W%V",time.gmtime(now))
+    ranked=sorted(recent,key=lambda item:hashlib.sha256(f'{week}:{item[0]["release_url"]}'.encode()).digest())
     accepted=[item for item in ranked if item[0]["verdict"]]
     rejected=[item for item in ranked if not item[0]["verdict"]]
     return accepted[:RULE_SAMPLE_PER_VERDICT]+rejected[:RULE_SAMPLE_PER_VERDICT]

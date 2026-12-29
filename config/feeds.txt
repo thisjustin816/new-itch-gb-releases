@@ -1,4 +1,4 @@
-# Default order is largest first by items in the last 90 days. Feeds skipped after throttling go first on the next scan.
+# Default tie order is largest first by items in the last 90 days. Scans start with the least recently served feeds.
 https://itch.io/games/newest/tag-gameboy-rom.xml
 https://itch.io/games/newest/tag-gameboy-color.xml
 https://itch.io/games/newest/tag-gbc.xml

@@ -5,6 +5,8 @@ import sqlite3
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -49,11 +51,11 @@ class PipelineTests(unittest.TestCase):
         self.pds = Mock()
         self.pds.publish.return_value = {"uri": "at://did:plc:test/app.bsky.feed.post/test"}
 
-    def run_bot(self, page=AMBIGUOUS_PAGE, **env):
+    def run_bot(self, page=AMBIGUOUS_PAGE, *, responses=None, pages=None, real_page=False, **env):
         with patch.dict(os.environ, self.env | env, clear=True), patch.object(bot, "DB", self.path), \
                 patch.object(bot, "CONFIG", self.config), patch.object(bot, "Bluesky", return_value=self.pds) as auth, \
-                patch.object(bot, "get", return_value=(200, {}, EMPTY_RSS)), \
-                patch.object(bot, "page_data", return_value=page) as fetch:
+                patch.object(bot, "get", return_value=(200, {}, EMPTY_RSS), side_effect=responses), \
+                patch.object(bot, "page_data", return_value=page, side_effect=bot.page_data if real_page else pages) as fetch:
             self.auth = auth
             self.fetch = fetch
             return bot.main()
@@ -116,6 +118,94 @@ class PipelineTests(unittest.TestCase):
             self.db.execute("UPDATE releases SET recheck_probes=? WHERE url=?", (storage.RECHECK_PROBES, AMBIGUOUS))
         self.run_bot(BOT_PHASE="discover")
         self.fetch.assert_not_called()
+
+    def test_damaged_feed_does_not_block_healthy_feed_or_checkpoint(self):
+        for raw,kind in ((b"<channel<item<link</item></link>","KeyError"),
+                         (b'<rss version="2.0"><channel><item><title>&#9999999900;', "OverflowError")):
+            with self.subTest(kind=kind):
+                broken=FEED.replace("gameboy","broken")
+                (self.config/"feeds.txt").write_text(broken+"\n"+FEED)
+                def reply(url,*args,**kwargs):
+                    return 200,{},raw if url==broken else EMPTY_RSS
+                self.output.unlink(missing_ok=True)
+                self.assertEqual(self.run_bot(responses=reply,BOT_PHASE="discover"),0)
+                self.assertIn("checkpoint_ok=true",self.output.read_text())
+                self.assertIn("discovery_status=partial",self.output.read_text())
+                self.assertIn(kind,self.db.execute("SELECT last_error FROM feeds WHERE url=?",(broken,)).fetchone()[0])
+
+    def test_page_extract_error_defers_item_and_processes_next_page(self):
+        other="https://maker.itch.io/next"
+        storage.discover(self.db,FEED,[dict(url=other,title="Next")])
+        with self.db:
+            self.db.execute("UPDATE releases SET needs_model=0 WHERE url=?",(AMBIGUOUS,))
+        html=b'<h1 class="game_title">Game</h1><div class="formatted_description">Game Boy</div><div class="upload_list_widget"><span class="upload_name">game.gb</span></div>'
+        extract=bot.classifier.extract
+        def reply(url,*args,**kwargs):
+            return 200,{},EMPTY_RSS if url==FEED else html
+        with patch.object(bot.classifier,"extract",side_effect=[KeyError("broken page"),extract(html,{ "meta":{}, "files":["game.gb"], "image":None,"ai":False})]):
+            self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+        self.assertIn("checkpoint_ok=true",self.output.read_text())
+        self.assertEqual(self.db.execute("SELECT stage FROM attempts WHERE release_url=?",(AMBIGUOUS,)).fetchone()[0],"classify")
+        self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?",(other,)).fetchone()[0],"accepted")
+
+    def test_feed_database_failure_blocks_checkpoint_and_authentication(self):
+        with patch.object(storage,"discover",side_effect=sqlite3.OperationalError("disk I/O error")):
+            with self.assertRaises(sqlite3.OperationalError):
+                self.run_bot()
+        self.auth.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_optional_removed_pages_retire_without_degrading_either_phase(self):
+        for code,phase in ((404,"discover"),(410,"classify")):
+            with self.subTest(code=code):
+                self.reject_ambiguous()
+                with self.db:
+                    self.db.execute("UPDATE releases SET recheck_probes=0,needs_model=? WHERE url=?",(int(phase=="classify"),AMBIGUOUS))
+                self.output.unlink(missing_ok=True)
+                with patch.object(bot.classifier,"Classifier",return_value=Mock()):
+                    self.assertEqual(self.run_bot(pages=bot.ItchHTTPError(code),BOT_PHASE=phase),0)
+                self.assertIn("phase_degraded=false",self.output.read_text())
+                self.assertIn("checkpoint_ok=true",self.output.read_text())
+                self.assertEqual(self.db.execute("SELECT recheck_probes,needs_model FROM releases WHERE url=?",
+                                                (AMBIGUOUS,)).fetchone()[:],(storage.RECHECK_PROBES,0))
+
+    def test_optional_rate_limit_stops_requests_without_masking_primary_alert(self):
+        self.reject_ambiguous()
+        other="https://maker.itch.io/other"
+        storage.discover(self.db,FEED,[dict(url=other,title="Other")])
+        storage.decision(self.db,other,False,"No","rules","previous")
+        self.assertEqual(self.run_bot(responses=RuntimeError("feed down"),pages=bot.RateLimited("429"),BOT_PHASE="discover"),0)
+        self.assertEqual(self.fetch.call_count,1)
+        self.assertIn("phase_degraded=false",self.output.read_text())
+        self.assertIn("discovery_alert=true",self.output.read_text())
+        self.assertIn("needs_model=false",self.output.read_text())
+        self.assertEqual(self.db.execute("SELECT stage FROM attempts").fetchone()[0],"recheck")
+
+    def test_optional_parser_and_network_errors_defer_without_using_probe(self):
+        for error in (KeyError("broken page"),bot.requests.ConnectionError("offline")):
+            with self.subTest(error=error):
+                self.reject_ambiguous()
+                self.output.unlink(missing_ok=True)
+                self.assertEqual(self.run_bot(pages=error,BOT_PHASE="discover"),0)
+                self.assertIn("phase_degraded=false",self.output.read_text())
+                self.assertEqual(self.db.execute("SELECT recheck_probes,retries FROM releases WHERE url=?",
+                                                (AMBIGUOUS,)).fetchone()[:],(0,1))
+
+    def test_slow_feeds_leave_time_for_rules(self):
+        clock=[1000]
+        urls=[FEED.replace("gameboy",str(i)) for i in range(5)]
+        (self.config/"feeds.txt").write_text("\n".join(urls))
+        with self.db:
+            self.db.execute("UPDATE releases SET needs_model=0 WHERE url=?",(AMBIGUOUS,))
+        def slow(*args,**kwargs):
+            clock[0]+=160
+            return 200,{},EMPTY_RSS
+        rom=dict(AMBIGUOUS_PAGE,gb=True,files=["game.gb"])
+        with patch.object(bot.time,"monotonic",lambda:clock[0]):
+            self.assertEqual(self.run_bot(rom,responses=slow,BOT_PHASE="discover",TIME_BUDGET_SECONDS="600"),0)
+        self.fetch.assert_called_once_with(AMBIGUOUS)
+        self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?",(AMBIGUOUS,)).fetchone()[0],"accepted")
+        self.assertEqual(self.db.execute("SELECT feeds_skipped FROM scan_health").fetchone()[0],3)
 
     def test_model_setup_failure_still_publishes_accepted_release(self):
         model = Mock()
@@ -205,6 +295,36 @@ class FeedHealthTests(unittest.TestCase):
         self.assertEqual(get.call_args_list[1].args[2], {"If-None-Match": '"rss-a"'})
         self.assertEqual(bot.discovery_health(self.db, feeds, 0), ("healthy", False))
         self.assertEqual(self.db.execute("SELECT status,feeds_ok FROM scan_health").fetchone()[:], ("healthy", 3))
+
+    def test_every_feed_gets_a_turn_across_240_throttled_hourly_scans(self):
+        feeds=[FEED.replace("gameboy",str(i)) for i in range(23)]
+        (self.root/"feeds.txt").write_text("\n".join(feeds))
+        db=storage.connect(":memory:")
+        self.addCleanup(db.close)
+        for capacity in (1,3,5,8):
+            with self.subTest(capacity=capacity), redirect_stdout(StringIO()):
+                with db:
+                    db.execute("DELETE FROM feeds")
+                successes={url:[] for url in feeds}
+                hit_limit=set()
+                for hour in range(240):
+                    reads=0
+                    def reply(url,*args,**kwargs):
+                        nonlocal reads
+                        if reads==capacity:
+                            hit_limit.add(url)
+                            raise bot.RateLimited("429")
+                        successes[url].append(hour)
+                        reads+=1
+                        return 200,{},EMPTY_RSS
+                    with patch.object(bot.time,"time",return_value=1_800_000_000+hour*3600), \
+                            patch.object(bot,"get",side_effect=reply):
+                        bot.scan(db,float("inf"))
+                self.assertTrue(hit_limit)
+                for hours in successes.values():
+                    self.assertTrue(hours)
+                    self.assertGreaterEqual(len(hours),10)
+                    self.assertLessEqual(max(b-a for a,b in zip(hours,hours[1:])),23)
 
     def test_malformed_feed_keeps_validators_and_stale_alert_reports_backlog(self):
         storage.discover(self.db, self.a, [dict(url=ACCEPTED, title="Game")], etag='"good"', now=100)

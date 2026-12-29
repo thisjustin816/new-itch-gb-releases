@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 # itch RSS <title> appends "[price] [genre] [platform]..."; <plainTitle> does not.
 LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 RECHECK_WINDOW_SECONDS = 30 * 86400
 RECHECK_INTERVAL_SECONDS = 86400
 RECHECK_PROBES = 3
@@ -174,6 +174,11 @@ def connect(path):
         ALTER TABLE releases ADD COLUMN artwork_retries INTEGER NOT NULL DEFAULT 0;
         PRAGMA user_version=10;
         COMMIT;""")
+    if version < 11:
+        db.executescript("""BEGIN;
+        ALTER TABLE feeds ADD COLUMN last_attempt INTEGER;
+        PRAGMA user_version=11;
+        COMMIT;""")
     return db
 
 def archive_verified(db):
@@ -282,6 +287,14 @@ def record_recheck(db,url):
         db.execute("UPDATE releases SET recheck_probes=recheck_probes+1,recheck_after=? WHERE url=?",
                    (int(time.time())+RECHECK_INTERVAL_SECONDS,url))
 
+def finish_removed_recheck(db,url,error):
+    """Retire an optional probe when itch confirms that its page is gone."""
+    with db:
+        db.execute("UPDATE releases SET recheck_probes=?,needs_model=0,retries=0,next_retry=0 WHERE url=?",
+                   (RECHECK_PROBES,url))
+        db.execute("INSERT INTO attempts(release_url,stage,error,attempted_at) VALUES (?,?,?,?)",
+                   (url,"recheck",str(error),int(time.time())))
+
 def hold(db,url,error):
     # A held release is rejected until config/overrides.json marks it true, which requeues it.
     with db:
@@ -314,6 +327,28 @@ def posted_same_page(db,url):
         WHERE n.url=? AND o.url<>n.url AND substr(o.url,1,?)=? AND o.status IN ('posted','archived')
         AND o.raw_item IS NOT NULL AND n.raw_item IS NOT NULL ORDER BY o.last_seen DESC,o.url""",(url,len(host),host)).fetchall()
     return [r[0] for r in rows if post_uris(db,r[0])]
+
+def excluded_rename_candidates(db,url,overrides):
+    """Earlier exclusions and whether the established same-creator/feed-date match applies."""
+    host,slug=url.rsplit("/",1)
+    excluded={row[0] for row in db.execute("""SELECT release_url FROM deleted_posts UNION
+        SELECT release_url FROM decisions WHERE provider='moved-excluded'""")}
+    excluded.update(earlier for earlier,allowed in overrides.items() if not allowed)
+    candidates={earlier:False for earlier in excluded if earlier!=url and earlier.endswith("/"+slug)}
+    if excluded:
+        for earlier, in db.execute("""SELECT o.url FROM releases o JOIN releases n ON n.url=?
+            AND o.published=n.published WHERE o.url<>n.url AND substr(o.url,1,length(?))=?
+            AND o.raw_item IS NOT NULL AND n.raw_item IS NOT NULL""",(url,host+"/",host+"/")):
+            if earlier in excluded:
+                candidates[earlier]=True
+    return sorted(candidates.items(),key=lambda item:(not item[1],item[0]))
+
+def mark_excluded_move(db,url,earlier):
+    with db:
+        db.execute("""UPDATE decisions SET verdict=0,reason=?,provider='moved-excluded',
+            content_hash=NULL,decided_at=? WHERE release_url=?""",
+            ("Earlier address was excluded: "+earlier,int(time.time()),url))
+        db.execute("UPDATE releases SET status='rejected',needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
 
 def mark_moved(db,url,earlier):
     """Archive a game already posted at an earlier address and link that post, so a false override here deletes it."""

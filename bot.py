@@ -52,10 +52,21 @@ BIDI_CONTROLS = dict.fromkeys(map(ord,"\u202a\u202b\u202c\u202d\u202e\u2066\u206
 class RateLimited(RuntimeError):
     pass
 
+class FetchBudgetExpired(RuntimeError):
+    pass
+
+class ItchHTTPError(RuntimeError):
+    def __init__(self,status):
+        super().__init__(f"HTTP {status}")
+        self.status=status
+
 class ArtworkRateLimited(RateLimited):
     pass
 
 class ArtworkUnavailable(RuntimeError):
+    pass
+
+class ClassificationInputError(RuntimeError):
     pass
 
 class InferenceFailed(RuntimeError):
@@ -117,19 +128,24 @@ def retry_after(headers):
     except (TypeError,ValueError):
         return None
 
-def get(url, limit, headers=None):
+def get(url, limit, headers=None, *, stop_at=None):
     # Bound redirects to the original HTTPS host, and total time as well as each socket read.
     current=url
     deadline=time.monotonic()+FETCH_SECONDS
     retried=False
     for _ in range(6):
-        with HTTP.get(current,headers=headers,stream=True,timeout=(10,35),allow_redirects=False) as r:
+        remaining=float("inf") if stop_at is None else stop_at-time.monotonic()
+        if remaining<=0:
+            raise FetchBudgetExpired("Feed time budget reached")
+        with HTTP.get(current,headers=headers,stream=True,timeout=(min(10,remaining),min(35,remaining)),allow_redirects=False) as r:
             if r.status_code==429:
                 wait=retry_after(r.headers)
                 note="HTTP 429 from "+urlsplit(current).hostname+("" if wait is None else ", Retry-After "+str(wait)+"s")
                 if retried or (wait or 0)>RATE_LIMIT_WAIT: raise RateLimited(note)
                 retried=True
                 wait=RATE_LIMIT_DEFAULT_WAIT if wait is None else wait
+                if stop_at is not None and time.monotonic()+wait>=stop_at:
+                    raise RateLimited(note)
                 print(note+"; retrying in",str(wait)+"s",flush=True)
                 time.sleep(wait)
                 deadline=time.monotonic()+FETCH_SECONDS
@@ -143,11 +159,13 @@ def get(url, limit, headers=None):
                 headers=None
                 continue
             if r.status_code==304: return r.status_code,r.headers,b""
-            if r.status_code!=200: raise RuntimeError("HTTP "+str(r.status_code))
+            if r.status_code!=200: raise ItchHTTPError(r.status_code)
             data=bytearray()
             for chunk in r.iter_content(65536):
                 data.extend(chunk)
                 if len(data)>limit: raise RuntimeError("Response exceeds size limit")
+                if stop_at is not None and time.monotonic()>=stop_at:
+                    raise FetchBudgetExpired("Feed time budget reached")
                 if time.monotonic()>deadline: raise RuntimeError("Response exceeded time limit")
             return r.status_code,r.headers,bytes(data)
     raise RuntimeError("Too many redirects")
@@ -201,8 +219,10 @@ def scan(db,deadline):
             ON CONFLICT(url) DO UPDATE SET tracked_at=COALESCE(feeds.tracked_at,excluded.tracked_at)
             WHERE feeds.tracked_at IS NULL""",((url,int(time.time())) for url in feeds))
     old={row["url"]:row for row in db.execute("SELECT * FROM feeds")}
-    priority={"skipped_rate_limit":0,"skipped_budget":1}
-    feeds.sort(key=lambda url:priority.get(old[url]["last_result"],2))
+    # Give the last throttled feed one scan at the back. It then competes
+    # for the oldest success again, with attempts breaking ties for unread feeds.
+    feeds.sort(key=lambda url:(old[url]["last_result"]=="rate_limited",
+                              old[url]["last_success"] or -1,old[url]["last_attempt"] or -1))
     skipped=None
     for url in feeds:
         if skipped is None and time.monotonic()>deadline:
@@ -214,21 +234,28 @@ def scan(db,deadline):
         prior=old[url]
         headers={key:prior[column] for key,column in (("If-None-Match","etag"),("If-Modified-Since","modified"))
                  if prior[column]}
+        with db:
+            db.execute("UPDATE feeds SET last_attempt=? WHERE url=?",(int(time.time()),url))
         try:
-            status,h,body=get(url,8_000_000,headers)
+            status,h,body=get(url,8_000_000,headers,stop_at=deadline)
             if status==304:
                 if not headers or not prior["baselined"] or prior["last_success"] is None:
                     raise RuntimeError("Unexpected 304 on initial scan")
             else:
                 items=list(rss_items(body))
-        except (RateLimited, requests.RequestException, RuntimeError, ValueError) as e:
+        except sqlite3.Error:
+            raise
+        except Exception as e:
             limited=isinstance(e,RateLimited)
-            with db:
-                db.execute("UPDATE feeds SET last_error=?,last_result=? WHERE url=?",
-                           (str(e)[:500],"rate_limited" if limited else "error",url))
-            print("Feed error",url,str(e)[:500],flush=True)
             if limited:
                 skipped="skipped_rate_limit"
+            elif isinstance(e,FetchBudgetExpired):
+                skipped="skipped_budget"
+            result="rate_limited" if limited else (skipped or "error")
+            with db:
+                db.execute("UPDATE feeds SET last_error=?,last_result=? WHERE url=?",
+                           (f"{type(e).__name__}: {e}"[:500],result,url))
+            print("Feed error",url,str(e)[:500],flush=True)
             continue
         if status!=304:
             count=storage.discover(db,url,items,h.get("ETag"),h.get("Last-Modified"),
@@ -240,7 +267,7 @@ def scan(db,deadline):
                            (int(time.time()),url))
     return feeds
 
-def discovery_health(db,feeds,rules_errors):
+def discovery_health(db,feeds,rules_errors,recheck_deferrals=0):
     now=int(time.time())
     tracked={row["url"]:row for row in db.execute("SELECT * FROM feeds")}
     rows=[tracked[url] for url in feeds]
@@ -265,7 +292,8 @@ def discovery_health(db,feeds,rules_errors):
             f"({counts['skipped_rate_limit']} after throttling, {counts['skipped_budget']} after the time budget).",
             f"- Stale: {len(stale)} (3 hours without a successful read). Never read successfully: {unseen}.",
             f"- Queue: {pending_rules} for rules, {pending_model} for the model, {accepted} accepted.",
-            f"- Rules attempts deferred: {rules_errors}."]
+            f"- Rules attempts deferred: {rules_errors}.",
+            f"- Optional rechecks deferred during discovery: {recheck_deferrals}."]
     if oldest_age is not None:
         report.append(f"- Oldest pending release first seen {oldest_age//60} minutes ago.")
     problems=[row for row in rows if row["last_result"]!="ok"]
@@ -579,7 +607,10 @@ def write_summary(report):
 
 def classify_release(db,row,page,overrides,model):
     url=row["url"]
-    digest=hashlib.sha256(page["content"].encode()).hexdigest()
+    try:
+        digest=hashlib.sha256(page["content"].encode()).hexdigest()
+    except (KeyError,AttributeError,UnicodeError) as e:
+        raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
     recheck=row["status"]=="rejected"
     if recheck and digest==row["previous_hash"]:
         evidence=json.loads(row["previous_evidence"] or "{}")
@@ -592,42 +623,53 @@ def classify_release(db,row,page,overrides,model):
             with db:
                 db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
             return
-    if row["title"]==url or row["published"] is None:
-        with db:
-            db.execute("""UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,
-                published=COALESCE(published,?) WHERE url=?""",
-                       (page["title"],page["title"],page.get("published_at"),url))
     rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
     # An archive in the ROM tag feed counts toward the hashtag; an arbitrary archive does not.
-    rom=page["gb"] or (rom_feed and any(re.search(r"\.(?:zip|7z|rar)(?![\w.])",f,re.I) for f in page["files"]))
-    if url in overrides:
-        result,provider=(overrides[url],"Manual override"),"override"
-    else:
-        result,provider=classifier.rule(page),"rules"
+    try:
+        rom=page["gb"] or (rom_feed and any(re.search(r"\.(?:zip|7z|rar)(?![\w.])",f,re.I) for f in page["files"]))
+        title,published=page["title"],page.get("published_at")
+        if url in overrides:
+            result,provider=(overrides[url],"Manual override"),"override"
+        else:
+            result,provider=classifier.rule(page),"rules"
+    except sqlite3.Error:
+        raise
+    except Exception as e:
+        raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
     if result is None and model is not None:
         try:
             result=model.classify(page)
         except Exception as e:
             raise InferenceFailed(type(e).__name__) from e
         provider=model.identity
+    if result is not None:
+        verdict,reason=result
+        from_model=provider not in ("rules","override")
+        cited=[e["section"] for e in model.last_evidence] if from_model else None
+        try:
+            evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},
+                                 "download_listing":[x[:300] for x in page["files"][:20]],
+                                 "gb_extension_detected":page["gb"], "gba_extension_detected":page["gba"],
+                                 "rom_feed_or_file":rom or rom_feed, "markers":markers.compute(page,"decision",cited),
+                                 "recheck":recheck},ensure_ascii=False)
+            image,ai=page["image"],page["ai"]
+        except (KeyError,TypeError,ValueError,OverflowError) as e:
+            raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
+        prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if from_model else None
+    if row["title"]==url or row["published"] is None:
+        with db:
+            db.execute("""UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,
+                published=COALESCE(published,?) WHERE url=?""",
+                       (title,title,published,url))
     if result is None:
         with db:
             db.execute("UPDATE releases SET needs_model=1 WHERE url=?",(url,))
         print("Queued for model",url,flush=True)
         return
-    verdict,reason=result
-    from_model=provider not in ("rules","override")
-    cited=[e["section"] for e in model.last_evidence] if from_model else None
-    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},
-                         "download_listing":[x[:300] for x in page["files"][:20]],
-                         "gb_extension_detected":page["gb"], "gba_extension_detected":page["gba"],
-                         "rom_feed_or_file":rom or rom_feed, "markers":markers.compute(page,"decision",cited),
-                         "recheck":recheck},ensure_ascii=False)
-    prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if from_model else None
     if row["status"]=="archived":
-        storage.observe(db,url,verdict,reason,provider,digest,page["ai"],evidence,prompt_hash)
+        storage.observe(db,url,verdict,reason,provider,digest,ai,evidence,prompt_hash)
     else:
-        storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash,
+        storage.decision(db,url,verdict,reason,provider,digest,image,ai,rom,evidence,prompt_hash,
                          artwork=page.get("images"))
     print("Decision",url,verdict,reason,flush=True)
 
@@ -652,9 +694,13 @@ def main():
     mode=os.getenv("CLASSIFIER_MODE","local")
     if mode not in ("local","rules"): raise ValueError("Unknown classifier mode")
     errors=0
+    recheck_deferrals=0
+    classification_throttled=False
     if phase in ("all","discover"):
-        discovery_deadline=time.monotonic()+seconds
-        feeds=scan(db,discovery_deadline)
+        started=time.monotonic()
+        discovery_deadline=started+seconds
+        feed_seconds=seconds//2 if budget else seconds
+        feeds=scan(db,started+feed_seconds)
         with db:
             for url,verdict in overrides.items():
                 row=db.execute("SELECT r.status,d.provider,d.verdict FROM releases r LEFT JOIN decisions d ON r.url=d.release_url WHERE r.url=?",(url,)).fetchone()
@@ -670,7 +716,7 @@ def main():
                 print("Queued from overrides",url,flush=True)
         save()
     def process(model=None,deadline=None):
-        nonlocal errors
+        nonlocal errors,recheck_deferrals,classification_throttled
         if deadline is None:
             deadline=time.monotonic()+seconds
         # Pending releases first. Then archived games that a feed lists and that were never classified: they
@@ -691,28 +737,37 @@ def main():
             recheck=row["status"]=="rejected"
             try:
                 page=page_data(url)
-            except (RateLimited, requests.RequestException, RuntimeError, ValueError) as e:
+            except sqlite3.Error:
+                raise
+            except Exception as e:
                 limited=isinstance(e,RateLimited)
-                if recheck and model is None and not limited:
-                    storage.record_recheck(db,url)
-                storage.fail(db,url,"classify",str(e),not limited)
-                errors+=1
-                print("Classification deferred",url,str(e)[:300],flush=True)
+                if recheck and isinstance(e,ItchHTTPError) and e.status in (404,410):
+                    storage.finish_removed_recheck(db,url,e)
+                    print("Optional recheck finished",url,e,flush=True)
+                else:
+                    storage.fail(db,url,"recheck" if recheck else "classify",f"{type(e).__name__}: {e}",not limited)
+                    errors+=not recheck
+                    recheck_deferrals+=recheck
+                    print("Optional recheck deferred" if recheck else "Classification deferred",url,str(e)[:300],flush=True)
                 save()
                 if limited:
+                    classification_throttled=True
                     break
                 continue
-            if recheck and model is None:
-                storage.record_recheck(db,url)
             try:
                 classify_release(db,row,page,overrides,model)
-            except InferenceFailed as e:
-                storage.fail(db,url,"model",str(e))
-                errors+=1
-                print("Model inference deferred",url,e,flush=True)
+            except (ClassificationInputError,InferenceFailed) as e:
+                stage="model" if isinstance(e,InferenceFailed) else "classify"
+                storage.fail(db,url,"recheck" if recheck else stage,str(e))
+                errors+=not recheck
+                recheck_deferrals+=recheck
+                print("Optional recheck deferred" if recheck else "Classification deferred",url,e,flush=True)
+            else:
+                if recheck and model is None:
+                    storage.record_recheck(db,url)
             save()
     def model_needed():
-        return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status IN ('pending','archived') AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone()
+        return not classification_throttled and budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status IN ('pending','archived') AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone()
                                  or storage.recheck_candidates(db,overrides,True,1))
     def phase_complete():
         save()
@@ -721,7 +776,7 @@ def main():
 
     if phase in ("all","discover"):
         process(deadline=discovery_deadline)
-        status,alert=discovery_health(db,feeds,errors)
+        status,alert=discovery_health(db,feeds,errors,recheck_deferrals)
         output("discovery_status",status)
         output("discovery_alert",alert)
         if phase=="all" and alert:
@@ -730,6 +785,7 @@ def main():
         print("Discovery/rules errors",errors,flush=True)
     if phase in ("all","classify"):
         previous_errors=errors
+        previous_recheck_deferrals=recheck_deferrals
         model_problem=None
         if mode=="local" and model_needed():
             classification_deadline=time.monotonic()+seconds
@@ -755,15 +811,19 @@ def main():
         if errors>previous_errors:
             write_summary("## Local classification\n\n"+(model_problem or
                 f"{errors-previous_errors} classification attempts deferred. See the classification log."))
+        if recheck_deferrals>previous_recheck_deferrals:
+            write_summary(f"Optional model rechecks deferred: {recheck_deferrals-previous_recheck_deferrals}.")
     if phase not in ("all","publish"):
         phase_complete()
         return 0
     # A game whose post was deleted stays unposted unless the owner now marks it true.
     reposts=[u for u,v in overrides.items() if v]
+    excluded_urls=[u for u,v in overrides.items() if not v]
     rows=db.execute("""SELECT * FROM releases WHERE status='accepted' AND next_retry<=?
         AND (url NOT IN (SELECT release_url FROM deleted_posts) OR url IN (%s))
-        ORDER BY COALESCE(published,first_seen),url LIMIT ?"""%",".join("?"*len(reposts)),
-        (int(time.time()),*reposts,max_posts)).fetchall()
+        AND url NOT IN (%s)
+        ORDER BY COALESCE(published,first_seen),url LIMIT ?"""%(",".join("?"*len(reposts)),",".join("?"*len(excluded_urls))),
+        (int(time.time()),*reposts,*excluded_urls,max_posts)).fetchall()
     due=storage.pending_deletions(db,overrides)
     todo=due[:max_deletes]
     if not preview:
@@ -808,11 +868,18 @@ def main():
             break
         try:
             # The owner's true posts a game whatever its history.
-            earlier=None
+            earlier=excluded=None
             if row["url"] not in reposts:
-                earlier=next(iter(storage.posted_same_page(db,row["url"])),None) or next(
-                    (u for u in storage.posted_with_same_slug(db,row["url"]) if redirects_to(u,row["url"])),None)
-            if earlier:
+                excluded=next((url for url,same_page in storage.excluded_rename_candidates(db,row["url"],overrides)
+                               if same_page or redirects_to(url,row["url"])),None)
+                if excluded is None:
+                    earlier=next(iter(storage.posted_same_page(db,row["url"])),None) or next(
+                        (u for u in storage.posted_with_same_slug(db,row["url"]) if redirects_to(u,row["url"])),None)
+            if excluded:
+                if not preview:
+                    storage.mark_excluded_move(db,row["url"],excluded)
+                summary.append("Earlier address is excluded: "+excluded+" → "+row["url"])
+            elif earlier:
                 if not preview: storage.mark_moved(db,row["url"],earlier)
                 summary.append("Not posted, already posted at its earlier address "+earlier+": "+row["url"])
             elif preview:

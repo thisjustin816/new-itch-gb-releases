@@ -52,6 +52,7 @@ class AuditFlagTests(unittest.TestCase):
                           decided_at=0),["flag"]))
         sample=review_report.rule_sample(rows,now)
         self.assertEqual(sample,review_report.rule_sample(reversed(rows),now))
+        self.assertNotEqual(sample,review_report.rule_sample(rows,now+7*86400))
         self.assertEqual([r["verdict"] for r,_ in sample],[1,1,0,0])
         self.assertNotIn(rows[-1],sample)
 

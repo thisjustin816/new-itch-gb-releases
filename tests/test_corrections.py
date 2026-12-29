@@ -246,6 +246,30 @@ class CorrectionTests(unittest.TestCase):
         self.run_bot(fake)
         self.assertEqual(fake.deleted,[uri])
 
+    def test_deleted_game_cannot_reappear_under_renamed_slug(self):
+        uri=BASE+"3aaaaaaaaaaaa"
+        old=self.seed_page("https://lqpr.itch.io/cd","Original",1797988518,uri)
+        self.write_overrides({old:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.deleted,[uri])
+        self.write_overrides({})
+        renamed=self.seed_page("https://lqpr.itch.io/cdi","Retitled",1797988518)
+        unrelated=self.seed_page("https://other.itch.io/cd","Original",1797988518)
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[unrelated])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",renamed),[("rejected",)])
+
+    def test_false_override_follows_confirmed_creator_rename(self):
+        old=self.seed("old","rejected")
+        new=self.seed("new","accepted")
+        same_slug=self.seed("unrelated","accepted")
+        self.write_overrides({old:False})
+        self.moves={(old,new)}
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[same_slug])
+
     def test_both_addresses_queued_in_one_run_post_once(self):
         old=self.seed_page("https://lqpr.itch.io/cd","Chadam",1797988518)
         self.seed_page("https://lqpr.itch.io/cdi","Chadam, Round I",1797988518)
@@ -404,6 +428,7 @@ class MigrationTests(unittest.TestCase):
             db.execute("DROP TABLE scan_health")
             db.execute("ALTER TABLE feeds DROP COLUMN tracked_at")
             db.execute("ALTER TABLE feeds DROP COLUMN last_result")
+            db.execute("ALTER TABLE feeds DROP COLUMN last_attempt")
             db.execute("ALTER TABLE releases DROP COLUMN recheck_probes")
             db.execute("ALTER TABLE releases DROP COLUMN recheck_after")
             db.execute("ALTER TABLE releases DROP COLUMN artwork_urls")
