@@ -144,7 +144,7 @@ Publishing requires all of the following: `PUBLISH_ENABLED=true`, `ARCHIVE_READY
 
 | Setting | Purpose |
 | --- | --- |
-| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). The list covers the Game Boy platform tags, the GBDK, GBDev, ZGB and RGBDS development tags, and the Game Boy jam tags. Leave out tags for other systems, such as Game Boy Advance. Keep the list ordered by items in the last 90 days, largest first, because a 429 response stops the scan and the feeds at the end are the ones skipped. Each feed shows only its newest 36 items. |
+| `config/feeds.txt` | The itch RSS feeds to read. List each feed by the URL it serves from, since itch redirects some tag names (for example `tag-game-boy` to `tag-gameboy`). Keep the default order largest first by items in the last 90 days. Feeds skipped when the scan stops on a 429 or reaches its time budget move to the front of the next scan. Each feed shows only its newest 36 items. |
 | `config/tag_trust.txt` | Page tag tiers. See Tag tiers above. |
 | `config/overrides.json` | Hand changes to decisions. See Correcting the bot above. |
 | `config/prompt.md` | Instructions for the local model. |
@@ -161,12 +161,13 @@ Each processing loop also stops taking new items after `TIME_BUDGET_SECONDS` (de
 
 ## Data and reliability
 
-The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 7. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
+The database uses SQLite's rollback journal, so there are no sidecar files to commit. It is at schema version 8. Migrations run in a single transaction when the bot opens the database, and a database that fails `PRAGMA quick_check` stops the run. To recover, restore the last good checkpoint from Git history. Do not edit the database while a workflow is running.
 
 - Each release has a record key derived from its URL. Before posting, the bot checks whether that record already exists, so a post that succeeded just before a crash is recorded rather than repeated. If the check itself fails, the post waits for a later run.
 - A creator who renames their itch account gives every game a new address. Before posting, the bot looks for an earlier post of a game with the same page name and asks itch whether that address now redirects to the new one. If it does, the new address is stored as `archived`, linked to the existing post, and not posted. A `true` override skips this check.
 - A creator can also change a game's page name, which gives it a new address on the same account. itch keeps the page's original date, so before posting, the bot looks for an earlier post by the same creator whose feed date matches to the second. A match is handled like a renamed account, whatever the new title or image, and needs no request to itch. The same `true` override skips it.
 - Conditional requests keep unchanged feeds cheap, and a `304 Not Modified` response is not an error. URLs are normalized, and items stay queued after they leave every feed.
+- The discovery summary shows successful, failed and skipped feeds, last successful reads, and the classification and publishing queues. The database keeps each feed's latest result and the latest discovery totals in `scan_health`. Partial coverage appears in the summary. A scan with no successful feeds, or a feed without a successful read for three hours, makes the workflow fail after safe publishing has had a chance to finish.
 - A failed item waits before its next attempt, starting at 5 minutes and doubling up to 24 hours. An HTTP 429 from itch.io gets one retry after the wait in its `Retry-After` header, or 30 seconds without one; a second 429, or a requested wait over 60 seconds, ends the current loop and logs the requested wait. An HTTP 429 from Bluesky ends the loop at once.
 - A rate limit delays an item but does not count as a failed attempt. After 10 failed publish attempts, a release is marked rejected with the error as its reason and listed in the run summary. Setting it to `true` in `config/overrides.json` requeues it.
 - A rejection stands until an override or a reset decision changes it. Rejected pages are not rechecked.

@@ -10,6 +10,7 @@ import re
 import sqlite3
 import time
 import warnings
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -37,6 +38,7 @@ MAX_POSTS_LIMIT = 25
 PUBLISH_ATTEMPTS = 10
 MAX_CLASSIFICATIONS_LIMIT = 200
 FETCH_SECONDS = 120
+FEED_STALE_SECONDS = 3 * 3600
 # One wait per request; a longer Retry-After ends the run's fetching instead of stalling it.
 RATE_LIMIT_WAIT = 60
 RATE_LIMIT_DEFAULT_WAIT = 30
@@ -147,8 +149,8 @@ def redirects_to(old,new):
 
 def rss_items(body):
     feed=feedparser.parse(body)
-    if not feed.version or (feed.bozo and not feed.entries):
-        raise RuntimeError("Invalid RSS response")
+    if not feed.version or feed.bozo:
+        raise RuntimeError("Invalid or incomplete RSS response")
     raws={}
     for raw in re.findall(r"<item>.*?</item>",body.decode("utf-8","replace") if isinstance(body,bytes) else body,re.S):
         link=re.search(r"<link>(.*?)</link>",raw,re.S)
@@ -174,36 +176,89 @@ def rss_items(body):
                    published=calendar.timegm(stamp) if stamp else None,
                    excerpt=clean(summary),image=next((u for u in candidates if cdn(u)),None),raw=raws.get(url))
 
-def scan(db):
-    failures=0
-    for url in CONFIG.joinpath("feeds.txt").read_text().splitlines():
-        if not url.strip() or url.startswith("#"):
+def scan(db,deadline):
+    bootstrap_days=int(os.getenv("BOOTSTRAP_DAYS","90"))
+    feeds=list(dict.fromkeys(url for line in CONFIG.joinpath("feeds.txt").read_text().splitlines()
+                            if (url:=line.strip()) and not url.startswith("#")))
+    with db:
+        db.executemany("""INSERT INTO feeds(url,tracked_at) VALUES (?,?)
+            ON CONFLICT(url) DO UPDATE SET tracked_at=COALESCE(feeds.tracked_at,excluded.tracked_at)
+            WHERE feeds.tracked_at IS NULL""",((url,int(time.time())) for url in feeds))
+    old={row["url"]:row for row in db.execute("SELECT * FROM feeds")}
+    priority={"skipped_rate_limit":0,"skipped_budget":1}
+    feeds.sort(key=lambda url:priority.get(old[url]["last_result"],2))
+    skipped=None
+    for url in feeds:
+        if skipped is None and time.monotonic()>deadline:
+            skipped="skipped_budget"
+        if skipped:
+            with db:
+                db.execute("UPDATE feeds SET last_result=? WHERE url=?",(skipped,url))
             continue
-        old=db.execute("SELECT * FROM feeds WHERE url=?",(url,)).fetchone()
-        headers={}
-        if old:
-            if old["etag"]: headers["If-None-Match"]=old["etag"]
-            if old["modified"]: headers["If-Modified-Since"]=old["modified"]
+        prior=old[url]
+        headers={key:prior[column] for key,column in (("If-None-Match","etag"),("If-Modified-Since","modified"))
+                 if prior[column]}
         try:
             status,h,body=get(url,8_000_000,headers)
             if status==304:
-                if old is None or old["last_success"] is None:
+                if not headers or not prior["baselined"] or prior["last_success"] is None:
                     raise RuntimeError("Unexpected 304 on initial scan")
-                with db:
-                    db.execute("UPDATE feeds SET last_success=?,last_error=NULL WHERE url=?",(int(time.time()),url))
             else:
                 items=list(rss_items(body))
-                count=storage.discover(db,url,items,h.get("ETag"),h.get("Last-Modified"),
-                                       int(os.getenv("BOOTSTRAP_DAYS","90")))
-                print("Feed",url,"new",count,flush=True)
-        except Exception as e:
-            failures+=1
+        except (RateLimited, requests.RequestException, RuntimeError, ValueError) as e:
+            limited=isinstance(e,RateLimited)
             with db:
-                db.execute("""INSERT INTO feeds(url,last_error) VALUES (?,?)
-                  ON CONFLICT(url) DO UPDATE SET last_error=excluded.last_error""",(url,str(e)[:500]))
+                db.execute("UPDATE feeds SET last_error=?,last_result=? WHERE url=?",
+                           (str(e)[:500],"rate_limited" if limited else "error",url))
             print("Feed error",url,str(e)[:500],flush=True)
-            if isinstance(e,RateLimited): break
-    return failures
+            if limited:
+                skipped="skipped_rate_limit"
+            continue
+        if status!=304:
+            count=storage.discover(db,url,items,h.get("ETag"),h.get("Last-Modified"),
+                                   bootstrap_days)
+            print("Feed",url,"new",count,flush=True)
+        else:
+            with db:
+                db.execute("UPDATE feeds SET last_success=?,last_error=NULL,last_result='ok' WHERE url=?",
+                           (int(time.time()),url))
+    return feeds
+
+def discovery_health(db,feeds,rules_errors):
+    now=int(time.time())
+    tracked={row["url"]:row for row in db.execute("SELECT * FROM feeds")}
+    rows=[tracked[url] for url in feeds]
+    counts=Counter(row["last_result"] for row in rows)
+    ok=counts["ok"]
+    failed=counts["error"]+counts["rate_limited"]
+    skipped=counts["skipped_rate_limit"]+counts["skipped_budget"]
+    stale=[row for row in rows if now-(row["last_success"] or row["tracked_at"])>=FEED_STALE_SECONDS]
+    unseen=sum(row["last_success"] is None for row in rows)
+    status="failed" if not ok else "partial" if failed or skipped else "healthy"
+    pending_rules,pending_model,oldest=db.execute("""SELECT count(*) FILTER (WHERE needs_model=0),
+        count(*) FILTER (WHERE needs_model=1), min(first_seen) FROM releases WHERE status='pending'""").fetchone()
+    accepted=db.execute("SELECT count(*) FROM releases WHERE status='accepted'").fetchone()[0]
+    oldest_age=None if oldest is None else max(0,now-oldest)
+    with db:
+        db.execute("INSERT OR REPLACE INTO scan_health VALUES (1,?,?,?,?,?,?,?,?,?,?,?)",
+                   (now,status,ok,failed,skipped,len(stale),unseen,pending_rules,pending_model,accepted,oldest_age))
+    report=["## Discovery health","",f"**{status.title()}** · {ok}/{len(rows)} feeds read or unchanged",
+            "",f"- Failed: {failed} ({counts['rate_limited']} throttled). Skipped: {skipped} "
+            f"({counts['skipped_rate_limit']} after throttling, {counts['skipped_budget']} after the time budget).",
+            f"- Stale: {len(stale)} (3 hours without a successful read). Never read successfully: {unseen}.",
+            f"- Queue: {pending_rules} for rules, {pending_model} for the model, {accepted} accepted.",
+            f"- Rules attempts deferred: {rules_errors}."]
+    if oldest_age is not None:
+        report.append(f"- Oldest pending release first seen {oldest_age//60} minutes ago.")
+    problems=[row for row in rows if row["last_result"]!="ok"]
+    for row in problems[:10]:
+        label=urlsplit(row["url"]).path.rsplit("/",1)[-1]
+        result=row["last_result"].replace("_"," ")
+        last=row["last_success"]
+        success="never" if last is None else datetime.fromtimestamp(last,timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        report.append(f"- `{label}` · {result} · last success {success}.")
+    write_summary("\n".join(report))
+    return status, status=="failed" or bool(stale)
 
 WEB_BUILD_HOST="html-classic.itch.zone"
 WEB_BUILD=re.compile(r"https://html-classic\.itch\.zone/html/\d+/[\w./-]*")
@@ -465,7 +520,8 @@ def main():
     if mode not in ("local","rules"): raise ValueError("Unknown classifier mode")
     errors=0
     if phase in ("all","discover"):
-        errors+=scan(db)
+        discovery_deadline=time.monotonic()+seconds
+        feeds=scan(db,discovery_deadline)
         with db:
             for url,verdict in overrides.items():
                 row=db.execute("SELECT r.status,d.provider,d.verdict FROM releases r LEFT JOIN decisions d ON r.url=d.release_url WHERE r.url=?",(url,)).fetchone()
@@ -480,9 +536,10 @@ def main():
             if verdict and storage.add_requested(db,url):
                 print("Queued from overrides",url,flush=True)
         save()
-    def process(model=None):
+    def process(model=None,deadline=None):
         nonlocal errors
-        deadline=time.monotonic()+seconds
+        if deadline is None:
+            deadline=time.monotonic()+seconds
         # Pending releases first. Then archived games that a feed lists and that were never classified: they
         # get an observation for the statistics and stay archived.
         skip=list(overrides)
@@ -554,7 +611,12 @@ def main():
         output("checkpoint_ok",True)
 
     if phase in ("all","discover"):
-        process()
+        process(deadline=discovery_deadline)
+        status,alert=discovery_health(db,feeds,errors)
+        output("discovery_status",status)
+        output("discovery_alert",alert)
+        if phase=="all" and alert:
+            errors+=1
         output("needs_model",mode=="local" and model_needed())
         print("Discovery/rules errors",errors,flush=True)
     if phase in ("all","classify"):

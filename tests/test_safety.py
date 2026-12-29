@@ -405,10 +405,14 @@ class PublishGuardTests(unittest.TestCase):
             self.assertEqual(self.run_bot(PUBLISH="false",TIME_BUDGET_SECONDS="1"),0)
 
 def downgrade_to_v3(db):
-    """Undo the v4, v5 and v7 schema changes so the next open runs those migrations."""
+    """Undo later schema changes so the next open runs those migrations."""
     with db:
         db.execute("DROP TABLE baseline_skipped")
         db.execute("ALTER TABLE feeds DROP COLUMN baselined")
+        db.execute("DROP TABLE IF EXISTS scan_health")
+        for column in ("tracked_at","last_result"):
+            if column in [r[1] for r in db.execute("PRAGMA table_info(feeds)")]:
+                db.execute(f"ALTER TABLE feeds DROP COLUMN {column}")
         if "listing" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
             db.execute("ALTER TABLE releases DROP COLUMN listing")
         if "raw_item" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
@@ -431,7 +435,7 @@ class DatabaseTests(unittest.TestCase):
         statuses=raw.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
         raw.close()
         db=storage.connect(self.path)
-        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],7)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],storage.SCHEMA_VERSION)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE etag IS NOT NULL OR modified IS NOT NULL").fetchone()[0],0)
         titles=[r[0] for r in db.execute("SELECT title FROM releases WHERE status NOT IN ('posted','archived')")]

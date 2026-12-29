@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 # itch RSS <title> appends "[price] [genre] [platform]..."; <plainTitle> does not.
 LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
+SCHEMA_VERSION = 8
 
 def canonical(url):
     p = urlsplit(url.strip())
@@ -42,7 +43,7 @@ def connect(path):
         db.close()
         raise RuntimeError("Database failed integrity check; restore the last good checkpoint")
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 7:
+    if version > SCHEMA_VERSION:
         db.close()
         raise RuntimeError("Database schema newer than application")
     if version == 0:
@@ -145,6 +146,19 @@ def connect(path):
         UPDATE feeds SET etag=NULL,modified=NULL;
         PRAGMA user_version=7;
         COMMIT;""")
+    if version < 8:
+        db.executescript("""BEGIN;
+        ALTER TABLE feeds ADD COLUMN tracked_at INTEGER;
+        ALTER TABLE feeds ADD COLUMN last_result TEXT;
+        CREATE TABLE scan_health (
+            id INTEGER PRIMARY KEY CHECK(id=1), recorded_at INTEGER NOT NULL,
+            status TEXT NOT NULL, feeds_ok INTEGER NOT NULL, feeds_failed INTEGER NOT NULL,
+            feeds_skipped INTEGER NOT NULL, feeds_stale INTEGER NOT NULL, feeds_unseen INTEGER NOT NULL,
+            pending_rules INTEGER NOT NULL, pending_model INTEGER NOT NULL, accepted INTEGER NOT NULL,
+            oldest_pending_seconds INTEGER
+        );
+        PRAGMA user_version=8;
+        COMMIT;""")
     return db
 
 def archive_verified(db):
@@ -183,7 +197,7 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
             (url,item["title"],item.get("listing",""),item.get("published"),now,now,item.get("excerpt",""),item.get("image"),item.get("raw")))
             db.execute("INSERT OR IGNORE INTO release_feeds VALUES (?,?)", (url,feed))
             count += int(not existing)
-        db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,baselined=1,last_error=NULL WHERE url=?",
+        db.execute("UPDATE feeds SET etag=?,modified=?,last_success=?,baselined=1,last_error=NULL,last_result='ok' WHERE url=?",
                    (etag,modified,now,feed))
     return count
 

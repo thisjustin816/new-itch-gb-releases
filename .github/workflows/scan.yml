@@ -179,7 +179,9 @@ jobs:
           path: review-output/
           retention-days: 30
       - name: Report deferred scan work
-        if: ${{ !cancelled() && (steps.discover.outputs.phase_degraded == 'true' || steps.inference.outputs.phase_degraded == 'true') }}
+        if: >-
+          ${{ !cancelled() && (steps.discover.outputs.discovery_alert == 'true' ||
+            steps.discover.outputs.phase_degraded == 'true' || steps.inference.outputs.phase_degraded == 'true') }}
         run: |
           echo "::error::Scan finished with deferred work. See the discovery and classification summaries."
           exit 1

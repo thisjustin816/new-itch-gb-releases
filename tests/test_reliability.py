@@ -109,3 +109,57 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 self.run_bot(BOT_PHASE="publish")
         self.auth.assert_not_called()
+
+
+EMPTY_RSS = b"<rss version='2.0'><channel><title>Test</title><link>https://itch.io</link></channel></rss>"
+
+
+class FeedHealthTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = storage.connect(self.root / "db.sqlite3")
+        self.addCleanup(self.db.close)
+        self.a, self.b, self.c = [FEED.replace("gameboy", name) for name in ("a", "b", "c")]
+        (self.root / "feeds.txt").write_text("\n".join((self.a, self.b, self.c, self.a)))
+        config = patch.object(bot, "CONFIG", self.root)
+        config.start()
+        self.addCleanup(config.stop)
+
+    def test_rate_limit_rotates_skipped_feeds_and_keeps_conditional_requests(self):
+        first = (200, {"ETag": '"rss-a"'}, EMPTY_RSS)
+        with patch.object(bot, "get", side_effect=[first, bot.RateLimited("retry later")]) as get:
+            feeds = bot.scan(self.db, float("inf"))
+        self.assertEqual([call.args[0] for call in get.call_args_list], [self.a, self.b])
+        self.assertEqual(bot.discovery_health(self.db, feeds, 0), ("partial", False))
+        self.assertEqual(self.db.execute("SELECT last_result FROM feeds WHERE url=?", (self.c,)).fetchone()[0],
+                         "skipped_rate_limit")
+        unchanged = (304, {}, b"")
+        with patch.object(bot, "get", side_effect=[first, unchanged, first]) as get:
+            feeds = bot.scan(self.db, float("inf"))
+        self.assertEqual([call.args[0] for call in get.call_args_list], [self.c, self.a, self.b])
+        self.assertEqual(get.call_args_list[1].args[2], {"If-None-Match": '"rss-a"'})
+        self.assertEqual(bot.discovery_health(self.db, feeds, 0), ("healthy", False))
+        self.assertEqual(self.db.execute("SELECT status,feeds_ok FROM scan_health").fetchone()[:], ("healthy", 3))
+
+    def test_malformed_feed_keeps_validators_and_stale_alert_reports_backlog(self):
+        storage.discover(self.db, self.a, [dict(url=ACCEPTED, title="Game")], etag='"good"', now=100)
+        with self.db:
+            self.db.execute("UPDATE releases SET needs_model=1")
+        partial_rss = EMPTY_RSS.replace(b"</channel></rss>", b"<item><link>https://maker.itch.io/broken</link>")
+        with patch.object(bot, "get", side_effect=[(200, {"ETag": '"bad"'}, partial_rss),
+                                                   (304, {}, b""), RuntimeError("HTTP 503")]):
+            feeds = bot.scan(self.db, float("inf"))
+        self.assertEqual(bot.discovery_health(self.db, feeds, 0), ("failed", True))
+        self.assertEqual(self.db.execute("SELECT last_success,etag,last_result FROM feeds WHERE url=?",
+                                         (self.a,)).fetchone()[:], (100, '"good"', "error"))
+        self.assertEqual(self.db.execute("SELECT feeds_failed,feeds_stale,pending_model FROM scan_health")
+                         .fetchone()[:], (3, 1, 1))
+
+    def test_exhausted_budget_defers_without_any_requests(self):
+        with patch.object(bot, "get") as get:
+            feeds = bot.scan(self.db, -1)
+        get.assert_not_called()
+        self.assertEqual(bot.discovery_health(self.db, feeds, 0), ("failed", True))
+        self.assertEqual(self.db.execute("SELECT feeds_skipped FROM scan_health").fetchone()[0], 3)
