@@ -12,6 +12,7 @@ import time
 import warnings
 from collections import Counter
 from datetime import datetime, timezone
+from itertools import chain
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -34,6 +35,8 @@ HTTP = requests.Session()
 HTTP.headers["User-Agent"] = "GB-release-bot/1.0 (+https://github.com/thisjustin816/new-itch-gb-releases)"
 Image.MAX_IMAGE_PIXELS = 30_000_000
 IMAGE_FORMATS = ("PNG","JPEG","GIF","WEBP")
+PAGE_ARTWORK_LIMIT = 4
+ARTWORK_ATTEMPTS = 3
 MAX_POSTS_LIMIT = 25
 PUBLISH_ATTEMPTS = 10
 MAX_CLASSIFICATIONS_LIMIT = 200
@@ -47,6 +50,12 @@ RATE_LIMIT_DEFAULT_WAIT = 30
 BIDI_CONTROLS = dict.fromkeys(map(ord,"\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 
 class RateLimited(RuntimeError):
+    pass
+
+class ArtworkRateLimited(RateLimited):
+    pass
+
+class ArtworkUnavailable(RuntimeError):
     pass
 
 class InferenceFailed(RuntimeError):
@@ -66,8 +75,14 @@ def clean(html):
     return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
 
 def cdn(url):
-    p=urlsplit(url or "")
-    return p.scheme=="https" and p.hostname=="img.itch.zone" and not p.username and not p.password and p.port in (None,443)
+    if not isinstance(url,str):
+        return False
+    try:
+        p=urlsplit(url)
+        return (p.scheme=="https" and p.hostname=="img.itch.zone" and p.username is None
+                and p.password is None and p.port in (None,443))
+    except ValueError:
+        return False
 
 def safe_redirect(original, target):
     src,dst=urlsplit(original),urlsplit(target)
@@ -84,7 +99,7 @@ def safe_redirect(original, target):
     if src.hostname=="itch.io":
         return dst.path.startswith("/games/") and dst.path.endswith(".xml")
     if src.hostname=="img.itch.zone":
-        return True
+        return cdn(target)
     if src.hostname==WEB_BUILD_HOST:
         return dst.path.startswith("/html/")
     try:
@@ -311,17 +326,21 @@ def page_data(url):
     if released_at and released_at<=time.time(): published_at=released_at
     files=[n.get_text(" ",strip=True) for n in uploads]
     panel_text=panel.get_text("\n",strip=True) if panel else ""
-    image_candidates=[]
-    for selector in ('meta[property="og:image"]','meta[name="twitter:image"]'):
-        node=soup.select_one(selector)
-        if node: image_candidates.append(node.get("content",""))
-    for node in soup.select(".screenshot_list img, .screenshot_list a, .formatted_description img"):
-        image_candidates.extend([node.get("data-lazy_src",""),node.get("src",""),node.get("href","")])
-    image=next((u for u in image_candidates if cdn(u)),None)
+    images=page_artwork(soup)
     # Only explicit itch metadata disclosure, not a mention in a game description.
     ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
     # The classifier adds the title, install notes, exact file flags and numbered evidence.
-    return classifier.extract(body,dict(meta=meta,image=image,ai=ai,files=files,web_emulator=web_build(body),published_at=published_at))
+    return classifier.extract(body,dict(meta=meta,image=images[0] if images else None,images=images,ai=ai,
+                                        files=files,web_emulator=web_build(body),published_at=published_at))
+
+def page_artwork(soup):
+    candidates=[]
+    for selector in ('meta[property="og:image"]','meta[name="twitter:image"]'):
+        node=soup.select_one(selector)
+        if node: candidates.append(node.get("content",""))
+    for node in soup.select(".screenshot_list img, .screenshot_list a, .formatted_description img"):
+        candidates.extend([node.get("data-lazy_src",""),node.get("src",""),node.get("href","")])
+    return list(dict.fromkeys(url for url in candidates if cdn(url)))[:PAGE_ARTWORK_LIMIT]
 
 
 def fit(text,n,bytes_limit=3000):
@@ -388,9 +407,10 @@ def creator_mention(url):
     if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?",handle) or not did.startswith("did:"): return None
     return handle,did
 
-def post_image(row):
-    # The page's Open Graph image is the uncropped original; the RSS image is a 315x250 crop.
-    return row["image_url"] or row["rss_image"]
+def artwork_candidates(row):
+    # Prefer the uncropped page image, then other page artwork, then the RSS crop.
+    alternates=json.loads(row["artwork_urls"] or "[]") if "artwork_urls" in row.keys() else []
+    return list(dict.fromkeys(url for url in [row["image_url"],*alternates[:PAGE_ARTWORK_LIMIT],row["rss_image"]] if cdn(url)))
 
 def image_data(url):
     if not cdn(url): raise ValueError("Unexpected image host")
@@ -417,6 +437,45 @@ def image_data(url):
             if out.tell()<=900_000: return out.getvalue(),"image/jpeg",im.size
         im.thumbnail((max(1,int(im.width*.75)),max(1,int(im.height*.75))),Image.Resampling.LANCZOS)
     raise RuntimeError("Cannot fit image")
+
+def read_artwork(url):
+    try:
+        return image_data(url)
+    except RateLimited as e:
+        raise ArtworkRateLimited(str(e)) from e
+    except (requests.RequestException,OSError,ValueError,RuntimeError,SyntaxError,
+            Image.DecompressionBombError,Image.DecompressionBombWarning) as e:
+        raise ArtworkUnavailable(type(e).__name__) from e
+
+def legacy_artwork(row,known):
+    # Previously queued releases kept only one page URL. Refresh just the artwork
+    # once per attempt when those candidates fail.
+    if "artwork_urls" not in row.keys() or row["artwork_urls"] is not None:
+        return
+    try:
+        _,_,body=get(row["url"],5_000_000)
+        yield from (url for url in page_artwork(BeautifulSoup(body,"html.parser")) if url not in known)
+    except RateLimited as e:
+        raise ArtworkRateLimited(str(e)) from e
+    except (requests.RequestException,RuntimeError,ValueError) as e:
+        raise ArtworkUnavailable("page artwork lookup: "+type(e).__name__) from e
+
+def prepare_artwork(row,upload=None):
+    """Return a validated candidate and prepared image, or raise after all candidates fail."""
+    candidates=artwork_candidates(row)
+    if not candidates:
+        return None,None
+    failures=[]
+    for url in chain(candidates,legacy_artwork(row,set(candidates))):
+        try:
+            data,mime,size=read_artwork(url)
+            return url,(upload(data,mime) if upload else data,size)
+        except ArtworkUnavailable as e:
+            failures.append(str(e))
+    raise ArtworkUnavailable(f"Artwork unavailable ({', '.join(failures)})")
+
+def can_omit_artwork(row):
+    return "artwork_retries" in row.keys() and row["artwork_retries"]>=ARTWORK_ATTEMPTS-1
 
 class Bluesky:
     def __init__(self):
@@ -459,9 +518,27 @@ class Bluesky:
             json={"repo":self.did,"collection":COLLECTION,"rkey":m[3]},timeout=30,allow_redirects=False)
         check(r)
         return "deleted"
+    def upload_artwork(self,data,mime):
+        r=self.http.post(self.base+"/xrpc/com.atproto.repo.uploadBlob",data=data,
+                         headers={"Content-Type":mime},timeout=60,allow_redirects=False)
+        if r.status_code in (413,415):
+            raise ArtworkUnavailable("upload HTTP "+str(r.status_code))
+        if r.status_code==429:
+            raise ArtworkRateLimited("Bluesky rate limit reached during artwork upload")
+        check(r)
+        return r.json()["blob"]
+
     def publish(self,row):
         existing=self.find(row["url"])
         if existing: return existing
+        omitted=False
+        try:
+            _,image=prepare_artwork(row,self.upload_artwork)
+        except ArtworkUnavailable:
+            if not can_omit_artwork(row):
+                raise
+            omitted=True
+            image=None
         try:
             mention=creator_mention(row["url"])
         except Exception as error:
@@ -471,20 +548,19 @@ class Bluesky:
         text,facets=post_text(row,mention)
         record={"$type":COLLECTION,"text":text,"facets":facets,
                 "createdAt":datetime.now(timezone.utc).isoformat().replace("+00:00","Z")}
-        image=post_image(row)
         if image:
-            blob,mime,size=image_data(image)
-            r=self.http.post(self.base+"/xrpc/com.atproto.repo.uploadBlob",data=blob,
-                 headers={"Content-Type":mime},timeout=60,allow_redirects=False)
-            check(r)
+            blob,size=image
             record["embed"]={"$type":"app.bsky.embed.images","images":[
-                {"image":r.json()["blob"],"alt":"Release artwork for "+shorten(row["title"],160),
+                {"image":blob,"alt":"Release artwork for "+shorten(row["title"],160),
                  "aspectRatio":{"width":size[0],"height":size[1]}}]}
         r=self.http.post(self.base+"/xrpc/com.atproto.repo.createRecord",json={
             "repo":self.did,"collection":COLLECTION,"rkey":storage.record_key(row["url"]),"record":record},
             timeout=60,allow_redirects=False)
         check(r)
-        return r.json()
+        result=r.json()
+        if omitted:
+            result["artwork_omitted"]=True
+        return result
 
 def check(r):
     if r.status_code==429: raise RateLimited("Bluesky rate limit reached")
@@ -551,7 +627,8 @@ def classify_release(db,row,page,overrides,model):
     if row["status"]=="archived":
         storage.observe(db,url,verdict,reason,provider,digest,page["ai"],evidence,prompt_hash)
     else:
-        storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash)
+        storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash,
+                         artwork=page.get("images"))
     print("Decision",url,verdict,reason,flush=True)
 
 def main():
@@ -740,24 +817,34 @@ def main():
                 summary.append("Not posted, already posted at its earlier address "+earlier+": "+row["url"])
             elif preview:
                 text,_=post_text(row)
-                image=post_image(row)
-                if image: image_data(image)
-                summary.append(text+("\nImage: "+image if image else "\nNo image"))
+                try:
+                    image,_=prepare_artwork(row)
+                except ArtworkUnavailable:
+                    if not can_omit_artwork(row):
+                        raise
+                    summary.append(text+"\nText only after repeated artwork failures")
+                else:
+                    summary.append(text+("\nImage: "+image if image else "\nNo image"))
             else:
                 result=bsky.publish(row)
                 storage.posted(db,row["url"],result["uri"],result.get("cid"))
-                summary.append(row["title"]+": "+result["uri"])
+                suffix=" (text only after repeated artwork failures)" if result.get("artwork_omitted") else ""
+                summary.append(row["title"]+": "+result["uri"]+suffix)
         except sqlite3.Error:
             raise
         except Exception as e:
+            artwork_error=isinstance(e,(ArtworkUnavailable,ArtworkRateLimited))
+            rate_limited=isinstance(e,RateLimited)
             if not preview:
-                retries=storage.fail(db,row["url"],"publish",str(e),not isinstance(e,RateLimited))
-                if retries>=PUBLISH_ATTEMPTS and not isinstance(e,RateLimited):
+                retries=storage.fail(db,row["url"],"artwork" if artwork_error else "publish",str(e),not rate_limited)
+                if retries>=PUBLISH_ATTEMPTS and not artwork_error and not rate_limited:
                     storage.hold(db,row["url"],e)
                     summary.append("Held after "+str(retries)+" failed attempts; mark it true in config/overrides.json to retry: "+row["url"])
             errors+=1
-            print("Post deferred",row["url"],str(e)[:300],flush=True)
-            if isinstance(e,RateLimited):
+            if artwork_error:
+                summary.append("Artwork deferred: "+row["url"])
+            print("Artwork deferred" if artwork_error else "Post deferred",row["url"],str(e)[:300],flush=True)
+            if rate_limited:
                 save()
                 break
         save()

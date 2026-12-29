@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 # itch RSS <title> appends "[price] [genre] [platform]..."; <plainTitle> does not.
 LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 RECHECK_WINDOW_SECONDS = 30 * 86400
 RECHECK_INTERVAL_SECONDS = 86400
 RECHECK_PROBES = 3
@@ -168,6 +168,12 @@ def connect(path):
         ALTER TABLE releases ADD COLUMN recheck_after INTEGER NOT NULL DEFAULT 0;
         PRAGMA user_version=9;
         COMMIT;""")
+    if version < 10:
+        db.executescript("""BEGIN;
+        ALTER TABLE releases ADD COLUMN artwork_urls TEXT;
+        ALTER TABLE releases ADD COLUMN artwork_retries INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version=10;
+        COMMIT;""")
     return db
 
 def archive_verified(db):
@@ -210,7 +216,7 @@ def discover(db, feed, items, etag=None, modified=None, bootstrap_days=90, now=N
                    (etag,modified,now,feed))
     return count
 
-def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=False,rom=False,evidence=None,prompt_hash=None):
+def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=False,rom=False,evidence=None,prompt_hash=None,artwork=None):
     with db:
         if provider != "override":
             db.execute("""INSERT INTO classification_observations(release_url,verdict,reason,provider,content_hash,prompt_hash,evidence,decided_at)
@@ -220,9 +226,9 @@ def decision(db,url,verdict,reason,provider,content_hash=None,image=None,ai=Fals
             ON CONFLICT(release_url) DO UPDATE SET verdict=excluded.verdict,reason=excluded.reason,
             provider=excluded.provider,content_hash=excluded.content_hash,decided_at=excluded.decided_at""",
             (url,int(verdict),reason[:1000],provider,content_hash,int(time.time())))
-        db.execute("""UPDATE releases SET status=?,retries=0,next_retry=0,
-            image_url=COALESCE(?,image_url),ai_assisted=?,rom=?,needs_model=0 WHERE url=?""",
-            ("accepted" if verdict else "rejected",image,int(ai),int(rom),url))
+        db.execute("""UPDATE releases SET status=?,retries=0,next_retry=0,artwork_retries=0,
+            image_url=COALESCE(?,image_url),artwork_urls=COALESCE(?,artwork_urls),ai_assisted=?,rom=?,needs_model=0 WHERE url=?""",
+            ("accepted" if verdict else "rejected",image,None if artwork is None else json.dumps(artwork),int(ai),int(rom),url))
 
 def observe(db,url,verdict,reason,provider,content_hash,ai,evidence=None,prompt_hash=None):
     """Record what the classifier thinks of an archived game. Its status, decision and posts stay as they are."""
@@ -232,11 +238,12 @@ def observe(db,url,verdict,reason,provider,content_hash,ai,evidence=None,prompt_
         db.execute("UPDATE releases SET ai_assisted=?,needs_model=0,retries=0,next_retry=0 WHERE url=?",(int(ai),url))
 
 def fail(db,url,stage,error,count=True):
-    """Log a failure and delay the next attempt. count=False, for a rate limit, leaves the number of failed attempts as it is."""
+    """Back off the failure, keeping the artwork retry count independent of publish errors."""
+    column="artwork_retries" if stage=="artwork" else "retries"
     with db:
-        retries=db.execute("SELECT retries FROM releases WHERE url=?",(url,)).fetchone()[0]+int(count)
+        retries=db.execute(f"SELECT {column} FROM releases WHERE url=?",(url,)).fetchone()[0]+int(count)
         now=int(time.time())
-        db.execute("UPDATE releases SET retries=?,next_retry=? WHERE url=?",
+        db.execute(f"UPDATE releases SET {column}=?,next_retry=? WHERE url=?",
                    (retries,now+min(86400,300*2**min(max(retries-1,0),10)),url))
         db.execute("INSERT INTO attempts(release_url,stage,error,attempted_at) VALUES (?,?,?,?)",
                    (url,stage,str(error)[:500],now))
@@ -285,7 +292,7 @@ def hold(db,url,error):
 def posted(db,url,uri,cid):
     with db:
         db.execute("INSERT OR REPLACE INTO posts VALUES (?,?,?,?)",(url,uri,cid,int(time.time())))
-        db.execute("UPDATE releases SET status='posted',retries=0,next_retry=0 WHERE url=?",(url,))
+        db.execute("UPDATE releases SET status='posted',retries=0,artwork_retries=0,next_retry=0 WHERE url=?",(url,))
         # A repost reuses the record key, so a deletion logged for the same URI would hide the live post from a later override.
         db.execute("DELETE FROM deleted_posts WHERE release_url=?",(url,))
 
