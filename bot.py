@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import sqlite3
 import time
 import warnings
 from datetime import datetime, timezone
@@ -43,6 +44,9 @@ RATE_LIMIT_DEFAULT_WAIT = 30
 BIDI_CONTROLS = dict.fromkeys(map(ord,"\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 
 class RateLimited(RuntimeError):
+    pass
+
+class InferenceFailed(RuntimeError):
     pass
 
 def flag(name, default=False):
@@ -433,6 +437,12 @@ def output(key,value):
         with open(os.environ["GITHUB_OUTPUT"],"a") as f:
             f.write(key+"="+str(value).lower()+"\n")
 
+def write_summary(report):
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+            f.write(report+"\n")
+    print(report,flush=True)
+
 def main():
     phase=os.getenv("BOT_PHASE","all")
     if phase not in ("all","discover","classify","publish"): raise ValueError("Unknown phase")
@@ -502,7 +512,11 @@ def main():
                 else:
                     result,provider=classifier.rule(page),"rules"
                 if result is None and model is not None:
-                    result,provider=model.classify(page),model.identity
+                    try:
+                        result=model.classify(page)
+                    except Exception as e:
+                        raise InferenceFailed(type(e).__name__) from e
+                    provider=model.identity
                 if result is None:
                     with db:
                         db.execute("UPDATE releases SET needs_model=1 WHERE url=?",(url,))
@@ -518,6 +532,12 @@ def main():
                     else:
                         storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash)
                     print("Decision",url,verdict,reason,flush=True)
+            except InferenceFailed as e:
+                storage.fail(db,url,"model",str(e))
+                errors+=1
+                print("Model inference deferred",url,e,flush=True)
+            except sqlite3.Error:
+                raise
             except Exception as e:
                 storage.fail(db,url,"classify",str(e),not isinstance(e,RateLimited))
                 errors+=1
@@ -528,20 +548,44 @@ def main():
             save()
     def model_needed():
         return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status IN ('pending','archived') AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone())
+    def phase_complete():
+        save()
+        output("phase_degraded",errors>0)
+        output("checkpoint_ok",True)
+
     if phase in ("all","discover"):
         process()
         output("needs_model",mode=="local" and model_needed())
         print("Discovery/rules errors",errors,flush=True)
-    if phase in ("all","classify") and mode=="local" and model_needed():
-        model=classifier.Classifier()
-        try:
-            model.ensure()
-            output("model_ready",True)
-            process(model)
-        finally:
-            model.close()
-        print("Classification errors",errors,flush=True)
+    if phase in ("all","classify"):
+        previous_errors=errors
+        model_problem=None
+        if mode=="local" and model_needed():
+            classification_deadline=time.monotonic()+seconds
+            model=None
+            try:
+                try:
+                    model=classifier.Classifier()
+                    model.ensure()
+                except Exception as e:
+                    errors+=1
+                    model_problem="Model setup deferred ("+type(e).__name__+")."
+                    print(model_problem,flush=True)
+                else:
+                    output("model_ready",True)
+                    process(model,deadline=classification_deadline)
+            finally:
+                if model is not None:
+                    try:
+                        model.close()
+                    except Exception as e:
+                        errors+=1
+                        print("Model cleanup deferred",type(e).__name__,flush=True)
+        if errors>previous_errors:
+            write_summary("## Local classification\n\n"+(model_problem or
+                f"{errors-previous_errors} classification attempts deferred. See the classification log."))
     if phase not in ("all","publish"):
+        phase_complete()
         return 0
     # A game whose post was deleted stays unposted unless the owner now marks it true.
     reposts=[u for u,v in overrides.items() if v]
@@ -551,6 +595,10 @@ def main():
         (int(time.time()),*reposts,max_posts)).fetchall()
     due=storage.pending_deletions(db,overrides)
     todo=due[:max_deletes]
+    if not preview:
+        save()
+        if push:
+            storage.verify_checkpoint()
     bsky=Bluesky() if (rows or todo) and not preview else None
     summary=[]
     corrections=[]
@@ -568,6 +616,8 @@ def main():
                 outcome=bsky.delete(uri)
                 storage.record_deletion(db,url,uri,outcome)
                 corrections.append(("Deleted " if outcome=="deleted" else "Already gone: ")+uri+" for "+url+(" ("+note+")" if note else ""))
+        except sqlite3.Error:
+            raise
         except Exception as e:
             if not preview: storage.fail(db,url,"delete",str(e),not isinstance(e,RateLimited))
             errors+=1
@@ -603,6 +653,8 @@ def main():
                 result=bsky.publish(row)
                 storage.posted(db,row["url"],result["uri"],result.get("cid"))
                 summary.append(row["title"]+": "+result["uri"])
+        except sqlite3.Error:
+            raise
         except Exception as e:
             if not preview:
                 retries=storage.fail(db,row["url"],"publish",str(e),not isinstance(e,RateLimited))
@@ -619,9 +671,8 @@ def main():
     report="## Release bot\n\n"+("Preview only" if preview else "Live publishing")+"\n\n"+"\n".join("- "+x[0]+": "+str(x[1]) for x in counts)+"\n- Errors/deferred: "+str(errors)+"\n\n"
     if corrections: report+="### Corrections\n\n"+"\n".join("- "+c for c in corrections)+"\n\n"
     report+="\n\n".join("\n".join("    "+line for line in s.splitlines()) for s in summary)
-    if os.getenv("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write(report+"\n")
-    print(report,flush=True)
+    write_summary(report)
+    phase_complete()
     return 1 if errors else 0
 
 if __name__=="__main__":

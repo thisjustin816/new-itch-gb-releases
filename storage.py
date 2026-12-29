@@ -275,6 +275,15 @@ def checkpoint(db,path,push=False):
     if push:
         commit_file(path,"Checkpoint release database")
 
+def verify_checkpoint():
+    """Require the local checkout to match main before external writes."""
+    local = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    remote = subprocess.check_output(
+        ["git", "ls-remote", "--exit-code", "origin", "refs/heads/main"], text=True
+    ).split()
+    if not remote or local != remote[0]:
+        raise RuntimeError("Database checkpoint cannot be verified against origin/main")
+
 NOTE_LIMIT = 200
 
 class _Pairs(list):

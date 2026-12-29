@@ -73,7 +73,7 @@ The **Scan releases** workflow runs every hour. An external cron service (cron-j
 3. **Ask the model.** Pages the rules cannot decide go to the local model, which only starts when such pages are queued. The model reads numbered excerpts from the page (title, distribution subtitle, metadata, downloads, install instructions and description) and returns a verdict with the numbers of up to four excerpts that support it. The recorded reason is those excerpts quoted from the page, so the model cannot write its own explanation.
 4. **Post.** Accepted releases are posted oldest first, up to `MAX_POSTS` per run.
 
-The bot commits the database to `main` after discovery and after each processed item. If a checkpoint push fails, the run stops before publishing.
+The bot commits the database to `main` after discovery and after each processed item. Before signing in to Bluesky, a live Actions run checks that the local checkpoint matches `main`. A failed database write, integrity check or checkpoint blocks publishing.
 
 ## What a post looks like
 
@@ -186,7 +186,7 @@ Before the bot went live, a one-time import recorded every game the account had 
 
 The model is set up only when a run has pages for it to classify. The workflow restores the model from the Actions cache, installs Ollama v0.40.21 after checking its SHA-256 digest, and verifies the model's digest (`845dbda0ea48` for the default). Cache keys include the OS, architecture, model and digest. Model weights are never committed, and the database is never cached.
 
-Ollama runs with cloud features disabled, one loaded model, one request at a time, four threads, an 8K context and a 100-token response limit. Responses must match a JSON schema and cite only excerpt numbers that exist, and the bot logs the time of each request. The model receives page text only, with no tools or credentials. If model setup fails, the run stops and queued items wait for the next one.
+Ollama runs with cloud features disabled, one loaded model, one request at a time, four threads, an 8K context and a 100-token response limit. Responses must match a JSON schema and cite only excerpt numbers that exist, and the bot logs the time of each request. The model receives page text only, with no tools or credentials. If model setup or inference fails, the run reports deferred classification. Already accepted releases can still publish after a verified checkpoint, and releases awaiting a verdict stay queued.
 
 GitHub gives each repository 10 GB of cache and evicts caches unused for seven days, so cache misses are expected.
 

@@ -104,6 +104,7 @@ jobs:
       - name: Restore model weights only when needed
         if: steps.discover.outputs.needs_model == 'true'
         id: model-cache
+        continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ollama-models
@@ -121,13 +122,13 @@ jobs:
           OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
           MAX_CLASSIFICATIONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python bot.py
-      - name: Save verified model weights
-        if: always() && steps.inference.outputs.model_ready == 'true' && steps.model-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/ollama-models
-          key: ${{ steps.model-cache.outputs.cache-primary-key }}
       - name: Preview or publish accepted releases
+        id: publish
+        if: >-
+          ${{ !cancelled() && steps.discover.outcome == 'success' &&
+            steps.discover.outputs.checkpoint_ok == 'true' &&
+            (steps.discover.outputs.needs_model == 'false' ||
+             (steps.inference.outcome == 'success' && steps.inference.outputs.checkpoint_ok == 'true')) }}
         env:
           BOT_PHASE: publish
           TIME_BUDGET_SECONDS: '300'
@@ -140,8 +141,15 @@ jobs:
           BLUESKY_HANDLE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (env.AUTOMATED == 'true' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_HANDLE || '' }}
           BLUESKY_APP_PASSWORD: ${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || (env.AUTOMATED == 'true' && vars.PUBLISH_ENABLED == 'true')) && secrets.BLUESKY_APP_PASSWORD || '' }}
         run: python bot.py
+      - name: Save verified model weights
+        if: ${{ !cancelled() && steps.inference.outcome == 'success' && steps.inference.outputs.model_ready == 'true' && steps.model-cache.outputs.cache-primary-key != '' && steps.model-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ollama-models
+          key: ${{ steps.model-cache.outputs.cache-primary-key }}
       - name: Add decision markers to earlier observations
-        if: always() && steps.discover.outcome == 'success'
+        if: ${{ !cancelled() && steps.publish.outputs.checkpoint_ok == 'true' }}
         continue-on-error: true
         env:
           TIME_BUDGET_SECONDS: '600'
@@ -149,24 +157,29 @@ jobs:
           MAX_CLASSIFICATIONS: ${{ (github.event_name == 'workflow_dispatch' && inputs.max_classifications) || vars.MAX_CLASSIFICATIONS || '15' }}
         run: python backfill_markers.py
       - name: Refresh README statistics
-        if: always() && steps.discover.outcome == 'success'
+        if: ${{ !cancelled() && steps.publish.outputs.checkpoint_ok == 'true' }}
         continue-on-error: true
         env:
           CHECKPOINT_GIT: 'true'
         run: python stats.py
       - name: Refresh release feed
-        if: always() && steps.discover.outcome == 'success'
+        if: ${{ !cancelled() && steps.publish.outputs.checkpoint_ok == 'true' }}
         continue-on-error: true
         env:
           CHECKPOINT_GIT: 'true'
         run: python feed.py
       - name: Generate classification review
-        if: always() && steps.discover.outcome == 'success'
+        if: ${{ !cancelled() && steps.publish.outputs.checkpoint_ok == 'true' }}
         run: python review_report.py
       - name: Upload review reports
-        if: always() && steps.discover.outcome == 'success'
+        if: ${{ !cancelled() && steps.publish.outputs.checkpoint_ok == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: classification-review
           path: review-output/
           retention-days: 30
+      - name: Report deferred scan work
+        if: ${{ !cancelled() && (steps.discover.outputs.phase_degraded == 'true' || steps.inference.outputs.phase_degraded == 'true') }}
+        run: |
+          echo "::error::Scan finished with deferred work. See the discovery and classification summaries."
+          exit 1
