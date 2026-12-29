@@ -101,6 +101,25 @@ class ReportTests(unittest.TestCase):
         text,_=self.run_report({"https://a.itch.io/labeled-one":False})
         for word in ("precision","accuracy:","recall"):
             self.assertNotIn(word,text.lower().replace("not accuracy",""))
+    def test_held_recheck_is_listed_with_prior_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=self.build(tmp,{})
+            url="https://a.itch.io/accepted-one"
+            with storage.connect(root/"state/releases.sqlite3") as db:
+                storage.decision(db,url,False,"Prior rejection","model","old")
+                storage.observe_recheck_candidate(db,url,"Suggested yes","model","new",
+                                                  '{"review_required":true}',"prompt")
+                answer=metrics.release_answers(db,{},0)[url]
+                self.assertFalse(answer["answer"])
+                self.assertFalse(answer["corrected"])
+            with patch.object(review_report,"ROOT",root),patch.dict(os.environ,{"GITHUB_STEP_SUMMARY":""}):
+                review_report.main()
+            report=(root/"review-output/review.md").read_text()
+            held=report.split("## Rechecks awaiting approval")[1].split("## Needs a look")[0]
+            self.assertIn("accepted-one",held)
+            self.assertIn("rejected",held)
+            self.assertIn("Suggested yes without new concrete Game Boy evidence",held)
+
     def test_feed_csv_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=self.build(tmp,{})

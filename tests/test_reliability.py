@@ -84,19 +84,72 @@ class PipelineTests(unittest.TestCase):
             "SELECT verdict FROM classification_observations WHERE release_url=? ORDER BY id", (AMBIGUOUS,)
         )], [0, 1])
 
-    def test_changed_ambiguous_recheck_stays_rejected_until_verdict(self):
+    def test_model_flip_queues_review_and_cannot_publish_through_normal_phases(self):
         self.reject_ambiguous()
-        updated = dict(AMBIGUOUS_PAGE, content="Title: Game\nDescription: updated instructions")
+        updated = dict(AMBIGUOUS_PAGE, meta={"tags":"gameboy"}, content="Title: Game\nDescription: Thanks for 100 downloads!")
         self.run_bot(page=updated, BOT_PHASE="discover")
         self.assertEqual(self.db.execute("SELECT status,needs_model FROM releases WHERE url=?",
                                          (AMBIGUOUS,)).fetchone()[:], ("rejected", 1))
         self.assertIn("needs_model=true", self.output.read_text())
         model = Mock(identity="model", last_evidence=[])
         model.classify.return_value = (True, "updated instructions")
+        self.output.unlink()
         with patch.object(bot.classifier, "Classifier", return_value=model):
-            self.run_bot(page=updated, BOT_PHASE="classify")
+            self.assertEqual(self.run_bot(page=updated, BOT_PHASE="classify"),0)
+        self.assertIn("checkpoint_ok=true",self.output.read_text())
+        self.assertIn("phase_degraded=false",self.output.read_text())
         self.assertEqual(self.db.execute("SELECT status,needs_model FROM releases WHERE url=?",
-                                         (AMBIGUOUS,)).fetchone()[:], ("accepted", 0))
+                                         (AMBIGUOUS,)).fetchone()[:], ("rejected", 0))
+        self.assertEqual(self.db.execute("SELECT verdict,reason FROM decisions WHERE release_url=?",
+                                         (AMBIGUOUS,)).fetchone()[:],(0,"Jam tag only"))
+        observations=self.db.execute("SELECT verdict,evidence FROM classification_observations WHERE release_url=? ORDER BY id",
+                                     (AMBIGUOUS,)).fetchall()
+        self.assertEqual([r["verdict"] for r in observations],[0,1])
+        self.assertTrue(json.loads(observations[-1]["evidence"])["review_required"])
+        self.assertEqual(self.run_bot(BOT_PHASE="publish"),0)
+        self.assertEqual([call.args[0]["url"] for call in self.pds.publish.call_args_list],[ACCEPTED])
+        (self.config/"overrides.json").write_text(json.dumps({AMBIGUOUS:True}))
+        self.assertEqual(self.run_bot(page=updated,BOT_PHASE="all"),0)
+        self.assertEqual(self.pds.publish.call_args.args[0]["url"],AMBIGUOUS)
+
+    def test_stable_rom_with_text_edit_does_not_reopen_rejection(self):
+        old=dict(AMBIGUOUS_PAGE,files=["game.gb"],gb=True,content="Title: Game\nDownload: game.gb")
+        storage.decision(self.db,AMBIGUOUS,False,"Previous rejection","model",
+                         hashlib.sha256(old["content"].encode()).hexdigest(),
+                         evidence=json.dumps({"concrete_evidence":["rom"],"gb_extension_detected":True}))
+        self.run_bot(page=dict(old,content=old["content"]+"\nDescription: Thanks!"),BOT_PHASE="discover")
+        self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?", (AMBIGUOUS,)).fetchone()[0],"rejected")
+        evidence=self.db.execute("SELECT evidence FROM classification_observations WHERE release_url=? ORDER BY id DESC",
+                                 (AMBIGUOUS,)).fetchone()[0]
+        self.assertTrue(json.loads(evidence)["review_required"])
+
+    def test_new_browser_build_or_explicit_install_rule_reopens_rejection(self):
+        for page in (dict(AMBIGUOUS_PAGE,web_emulator=True),
+                     dict(AMBIGUOUS_PAGE,install=["Run this game on SameBoy."],content="Install: Run this game on SameBoy.")):
+            with self.subTest(page=page):
+                storage.decision(self.db,AMBIGUOUS,False,"Previous rejection","rules",
+                                 hashlib.sha256(AMBIGUOUS_PAGE["content"].encode()).hexdigest(),
+                                 evidence=json.dumps({"concrete_evidence":[]}))
+                with self.db:
+                    self.db.execute("UPDATE releases SET recheck_after=0 WHERE url=?",(AMBIGUOUS,))
+                self.run_bot(page=page,BOT_PHASE="discover")
+                self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?", (AMBIGUOUS,)).fetchone()[0],"accepted")
+
+    def test_new_rom_cannot_bypass_false_override_or_deletion(self):
+        rom=dict(AMBIGUOUS_PAGE,files=["game.gb"],gb=True,content="Download: game.gb")
+        self.reject_ambiguous("override")
+        (self.config/"overrides.json").write_text(json.dumps({AMBIGUOUS:False}))
+        self.run_bot(page=rom,BOT_PHASE="discover")
+        self.fetch.assert_not_called()
+        self.reject_ambiguous()
+        (self.config/"overrides.json").write_text("{}")
+        with self.db:
+            self.db.execute("INSERT INTO deleted_posts VALUES ('at://gone',?,1,'deleted')",(AMBIGUOUS,))
+        self.run_bot(page=rom,BOT_PHASE="discover")
+        self.fetch.assert_not_called()
+        self.run_bot(BOT_PHASE="publish")
+        self.assertEqual([call.args[0]["url"] for call in self.pds.publish.call_args_list],[ACCEPTED])
+        self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?", (AMBIGUOUS,)).fetchone()[0],"rejected")
 
     def test_recheck_ignores_manual_rejections_and_post_history(self):
         self.reject_ambiguous("override")

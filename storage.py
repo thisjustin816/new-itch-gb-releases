@@ -242,6 +242,19 @@ def observe(db,url,verdict,reason,provider,content_hash,ai,evidence=None,prompt_
             VALUES (?,?,?,?,?,?,?,?)""",(url,int(verdict),reason[:1000],provider,content_hash,prompt_hash,evidence,int(time.time())))
         db.execute("UPDATE releases SET ai_assisted=?,needs_model=0,retries=0,next_retry=0 WHERE url=?",(int(ai),url))
 
+def observe_recheck_candidate(db,url,reason,provider,content_hash,evidence,prompt_hash):
+    """Keep a suggested yes in the audit history while leaving the rejection in force."""
+    with db:
+        db.execute("""INSERT INTO classification_observations(release_url,verdict,reason,provider,
+            content_hash,prompt_hash,evidence,decided_at)
+            SELECT ?,1,?,?,?,?,?,? WHERE NOT EXISTS (
+                SELECT 1 FROM classification_observations WHERE id=(
+                    SELECT max(id) FROM classification_observations WHERE release_url=?)
+                AND verdict=1 AND provider=? AND content_hash=? AND evidence=?)""",
+            (url,reason[:1000],provider,content_hash,prompt_hash,evidence,int(time.time()),
+             url,provider,content_hash,evidence))
+        db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
+
 def fail(db,url,stage,error,count=True):
     """Back off the failure, keeping the artwork retry count independent of publish errors."""
     column="artwork_retries" if stage=="artwork" else "retries"
@@ -262,7 +275,9 @@ def recheck_candidates(db, overrides, needs_model, limit):
     candidates = db.execute("""SELECT r.*,d.content_hash AS previous_hash,o.evidence AS previous_evidence
         FROM releases r JOIN decisions d ON d.release_url=r.url
         LEFT JOIN classification_observations o ON o.id=(
-            SELECT max(o2.id) FROM classification_observations o2 WHERE o2.release_url=r.url)
+            SELECT max(o2.id) FROM classification_observations o2
+            WHERE o2.release_url=r.url AND o2.verdict=d.verdict AND o2.provider=d.provider
+            AND o2.content_hash=d.content_hash)
         WHERE r.status='rejected' AND d.verdict=0 AND d.content_hash IS NOT NULL
         AND d.provider NOT IN ('override','publish-failure') AND r.first_seen>=?
         AND r.needs_model=? AND r.next_retry<=?

@@ -29,13 +29,19 @@ def evidence_text(raw):
     fields=[k+": "+metadata[k] for k in ("made with","platforms","tags","ai disclosure") if metadata.get(k)]
     if value.get("download_listing"):
         fields.append("Downloads: "+"; ".join(value["download_listing"]))
+    if value.get("review_required"):
+        fields.append("Recheck awaiting approval")
     return " / ".join(fields) or "No relevant metadata parsed; inspect itch page."
+
+RECHECK_REVIEW_FLAG="Suggested yes without new concrete Game Boy evidence. The release remains rejected until approved."
 
 def audit_flags(row):
     """Flag decisions whose stored evidence warrants a human check."""
     if row["provider"]=="override" or not row["evidence"]:
         return []
     value=json.loads(row["evidence"])
+    if value.get("review_required"):
+        return [RECHECK_REVIEW_FLAG]
     flags=[]
     markers=value.get("markers") or {}
     if row["provider"]=="rules":
@@ -113,11 +119,20 @@ def main():
                     row["status"],row["prompt_hash"],row["content_hash"],row["decided_at"],"; ".join(audit_flags(row))]
             writer.writerow(["'"+v if isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")) else v for v in values])
     report=["# Classification review","","True means eligible GB/GBC; False means excluded. Open the source before changing a decision. The explanation is the model's claim, not independently verified evidence.",
-            "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false. Only a wrong decision needs a change; a decision left alone stands. A flagged decision you have read and agree with can be recorded with its current answer (true or false) and a note such as \"Reviewed and confirmed\", which removes it from the list. Use {\"verdict\": false, \"note\": \"why\"} to keep a reason. A false on a posted game deletes its Bluesky post on the next run; a true on a rejected or unknown game posts it. The original verdict remains in the audit history.",""]
+            "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false. A recheck can approve a rejected game automatically when it finds new concrete Game Boy evidence. Approve a held suggestion with true after checking the source. A flagged decision you have read and agree with can be recorded with its current answer (true or false) and a note such as \"Reviewed and confirmed\", which removes it from the list. Use {\"verdict\": false, \"note\": \"why\"} to keep a reason. A false on a posted game deletes its Bluesky post on the next run; a true on a rejected or unknown game posts it. The original verdict remains in the audit history.",""]
     report+=[f"Skipped override entry: {md(p)}" for p in problems]
     now=int(time.time())
     flagged=[(r,audit_flags(r)) for r in latest.values() if r["release_url"] not in labels]
     flagged=[item for item in flagged if item[1]]
+    held=[(row,[*flags,row["reason"]]) for row,flags in flagged
+          if RECHECK_REVIEW_FLAG in flags and row["status"]=="rejected"]
+    held.sort(key=lambda item:-item[0]["id"])
+    report+=["## Rechecks awaiting approval","",
+             f"{len(held)} suggested approvals are still rejected. Review the source before setting an override to true.",""]
+    report+=audit_table(held[:30])
+    if len(held)>30:
+        report+=["Remaining rows are in the CSV artifact, column audit_flags.",""]
+    flagged=[item for item in flagged if RECHECK_REVIEW_FLAG not in item[1]]
     model_flags=sorted((item for item in flagged if item[0]["provider"]!="rules"),
                        key=lambda item:(item[0]["status"]!="posted",-item[0]["id"]))
     report += ["## Needs a look","",f"{len(model_flags)} unreviewed model decisions rest on weak or contradictory evidence. Posted releases come first. Open each page, then record the answer in overrides.json.",""]

@@ -612,17 +612,17 @@ def classify_release(db,row,page,overrides,model):
     except (KeyError,AttributeError,UnicodeError) as e:
         raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
     recheck=row["status"]=="rejected"
-    if recheck and digest==row["previous_hash"]:
-        evidence=json.loads(row["previous_evidence"] or "{}")
-        previous=evidence.get("markers") or {}
-        emulator=page.get("web_emulator")
-        # A resolved browser build can change a rule without changing any extracted text.
-        build_changed=(previous.get("source")=="decision" and emulator is not None
-                       and emulator!=previous.get("web_emulator"))
-        if not build_changed:
-            with db:
-                db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
-            return
+    previous=json.loads(row["previous_evidence"] or "{}") if recheck else {}
+    try:
+        found=markers.compute(page,"decision")
+        concrete=markers.concrete_evidence(page,found)
+    except (KeyError,TypeError,ValueError) as e:
+        raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
+    new_evidence=markers.new_recheck_evidence(concrete,previous) if recheck else set()
+    if recheck and digest==row["previous_hash"] and not new_evidence:
+        with db:
+            db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
+        return
     rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
     # An archive in the ROM tag feed counts toward the hashtag; an arbitrary archive does not.
     try:
@@ -646,12 +646,15 @@ def classify_release(db,row,page,overrides,model):
         verdict,reason=result
         from_model=provider not in ("rules","override")
         cited=[e["section"] for e in model.last_evidence] if from_model else None
+        review_required=recheck and verdict and provider!="override" and not markers.can_reopen(provider,reason,new_evidence)
+        if cited is not None:
+            found["cited_sections"]=sorted(set(cited))
         try:
             evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},
                                  "download_listing":[x[:300] for x in page["files"][:20]],
                                  "gb_extension_detected":page["gb"], "gba_extension_detected":page["gba"],
-                                 "rom_feed_or_file":rom or rom_feed, "markers":markers.compute(page,"decision",cited),
-                                 "recheck":recheck},ensure_ascii=False)
+                                 "rom_feed_or_file":rom or rom_feed, "markers":found,
+                                 "concrete_evidence":concrete,"recheck":recheck,"review_required":review_required},ensure_ascii=False)
             image,ai=page["image"],page["ai"]
         except (KeyError,TypeError,ValueError,OverflowError) as e:
             raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
@@ -665,6 +668,10 @@ def classify_release(db,row,page,overrides,model):
         with db:
             db.execute("UPDATE releases SET needs_model=1 WHERE url=?",(url,))
         print("Queued for model",url,flush=True)
+        return
+    if review_required:
+        storage.observe_recheck_candidate(db,url,reason,provider,digest,evidence,prompt_hash)
+        print("Recheck awaiting approval",url,flush=True)
         return
     if row["status"]=="archived":
         storage.observe(db,url,verdict,reason,provider,digest,ai,evidence,prompt_hash)

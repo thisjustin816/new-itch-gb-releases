@@ -31,6 +31,7 @@ OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*E
 PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
 # Any wording that hints at a Game Boy build, wider than GB: "GB" alone unless it is a storage size, and common non-English names.
 GB_HINT=r"(?<![A-Za-z])(?<!\d)(?<!\d )GB(?![A-Za-z])|ゲームボーイ|게임\s*보이|гейм\s*бой"
+INSTALL_COMPATIBILITY=r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b"
 def match(p,s):return re.search(p,s,re.I)
 
 def tag_key(tag):return re.sub(r"[^a-z0-9]","",tag.lower())
@@ -160,7 +161,7 @@ def rule(page):
     # Strong installation evidence is scoped to the actual release.
     if match(GB_EMU,install) and not gba_title:
         return True,"Installation instructions name a GB/GBC emulator"
-    if match(GB,install) and match(r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b",install):
+    if match(GB,install) and match(INSTALL_COMPATIBILITY,install):
         if not gba_title:return True,"Installation instructions specify GB/GBC hardware or emulator"
     if match(GB_DEV,engine) and not mixed_engine and not gba_title:
         return True,"Made with: "+engine

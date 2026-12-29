@@ -58,6 +58,59 @@ def compute(page, source, cited=None):
         out["cited_sections"] = sorted(set(cited))
     return out
 
+# Rule evidence eligible to reopen an earlier rejection. Generic tags and
+# description mentions are deliberately absent from this list.
+RECHECK_RULE_EVIDENCE = {
+    "Installation instructions name a GB/GBC emulator": "install_emulator",
+    "Installation instructions specify GB/GBC hardware or emulator": "install_hardware",
+    "Description says it was made with a Game Boy development tool": "description_tool",
+    "Description says it runs on GB/GBC hardware or emulators": "description_hardware",
+}
+
+def concrete_evidence(page, found):
+    install=" ".join(page["install"])
+    description=[e["text"] for e in page["evidence"] if e["section"]=="Description"]
+    signals={
+        "rom": page["gb"],
+        "emulator": page.get("web_emulator") is True,
+        "made_with": found.get("made_with_field")=="gb_tool",
+        "install_emulator": match(classifier.GB_EMU,install),
+        "install_hardware": match(GB,install) and match(classifier.INSTALL_COMPATIBILITY,install),
+        "description_tool": any(match(MADE_WITH_GB_DEV,b) and not match(ENGINE,b)
+                                and not match(MOVED_ON,b) for b in description),
+        "description_hardware": any(match(GB,b) and match(classifier.HARDWARE,b)
+                                    and not match(GBA,b) for b in description),
+    }
+    return sorted(key for key,present in signals.items() if present)
+
+def new_recheck_evidence(current, previous):
+    if "concrete_evidence" in previous:
+        return set(current)-set(previous["concrete_evidence"])
+    # Legacy snapshots did not record every signal. Require affirmative evidence
+    # of previous absence and ignore markers made from a later refetch.
+    old_markers=previous.get("markers") or {}
+    absent=set()
+    if previous.get("gb_extension_detected") is False or previous.get("download_listing")==[]:
+        absent.add("rom")
+    if "metadata" in previous and not match(GB_DEV,previous["metadata"].get("made with","")):
+        absent.add("made_with")
+    if old_markers.get("source")=="decision":
+        if "web_emulator" in old_markers and old_markers["web_emulator"] is not True:
+            absent.add("emulator")
+        if old_markers.get("made_with_phrase") is False:
+            absent.add("description_tool")
+        if old_markers.get("description_mentions_gb") is False:
+            absent.add("description_hardware")
+    return set(current)&absent
+
+def can_reopen(provider, reason, new_evidence):
+    if new_evidence & {"rom","emulator"}:
+        return True
+    if provider=="rules":
+        signal="made_with" if reason.startswith("Made with: ") else RECHECK_RULE_EVIDENCE.get(reason)
+        return signal in new_evidence
+    return False
+
 def unavailable(source, reason):
     """Stands in for markers when a page can no longer be read, so it is not tried again."""
     return dict(version=VERSION, source=source, unavailable=reason)

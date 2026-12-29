@@ -19,7 +19,9 @@ def release_answers(db, verdicts, since):
     for r in db.execute("""SELECT r.url,r.status,r.first_seen,r.ai_assisted,d.verdict,
             (SELECT 1 FROM deleted_posts p WHERE p.release_url=r.url LIMIT 1) AS deleted,
             (SELECT provider||'|'||verdict||'|'||reason FROM classification_observations o
-               WHERE o.release_url=r.url AND o.provider<>'override' ORDER BY o.id DESC LIMIT 1) AS observed
+               WHERE o.release_url=r.url AND o.provider<>'override'
+               AND CASE WHEN json_valid(o.evidence)
+                        THEN COALESCE(json_extract(o.evidence,'$.review_required'),0)=0 ELSE 1 END ORDER BY o.id DESC LIMIT 1) AS observed
             FROM releases r LEFT JOIN decisions d ON d.release_url=r.url WHERE r.first_seen>=?""", (since,)):
         url = r["url"]
         if url in verdicts:
