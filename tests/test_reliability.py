@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 import sqlite3
 import subprocess
@@ -24,7 +26,7 @@ class PipelineTests(unittest.TestCase):
         self.path = root / "db.sqlite3"
         self.config = root / "config"
         self.config.mkdir()
-        (self.config / "feeds.txt").write_text("")
+        (self.config / "feeds.txt").write_text(FEED)
         (self.config / "overrides.json").write_text("{}")
         (self.config / "prompt.md").write_text("prompt")
         self.output = root / "output"
@@ -47,12 +49,73 @@ class PipelineTests(unittest.TestCase):
         self.pds = Mock()
         self.pds.publish.return_value = {"uri": "at://did:plc:test/app.bsky.feed.post/test"}
 
-    def run_bot(self, **env):
+    def run_bot(self, page=AMBIGUOUS_PAGE, **env):
         with patch.dict(os.environ, self.env | env, clear=True), patch.object(bot, "DB", self.path), \
                 patch.object(bot, "CONFIG", self.config), patch.object(bot, "Bluesky", return_value=self.pds) as auth, \
-                patch.object(bot, "page_data", return_value=AMBIGUOUS_PAGE):
+                patch.object(bot, "get", return_value=(200, {}, EMPTY_RSS)), \
+                patch.object(bot, "page_data", return_value=page) as fetch:
             self.auth = auth
+            self.fetch = fetch
             return bot.main()
+
+    def reject_ambiguous(self, provider="rules"):
+        digest = hashlib.sha256(AMBIGUOUS_PAGE["content"].encode()).hexdigest()
+        storage.decision(self.db, AMBIGUOUS, False, "Jam tag only", provider, digest,
+                         evidence=json.dumps({"download_listing": []}))
+
+    def test_recheck_changes_only_on_material_change_and_keeps_old_observation(self):
+        self.reject_ambiguous()
+        self.run_bot(BOT_PHASE="discover")
+        self.fetch.assert_called_once_with(AMBIGUOUS)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM classification_observations WHERE release_url=?",
+                                         (AMBIGUOUS,)).fetchone()[0], 1)
+        self.run_bot(BOT_PHASE="discover")
+        self.fetch.assert_not_called()
+        with self.db:
+            self.db.execute("UPDATE releases SET recheck_after=0 WHERE url=?", (AMBIGUOUS,))
+        rom = dict(AMBIGUOUS_PAGE, files=["game.gb"], gb=True, content="Title: Game\nDownload: game.gb")
+        self.run_bot(page=rom, BOT_PHASE="discover")
+        self.auth.assert_not_called()
+        self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?", (AMBIGUOUS,)).fetchone()[0],
+                         "accepted")
+        self.assertEqual([row[0] for row in self.db.execute(
+            "SELECT verdict FROM classification_observations WHERE release_url=? ORDER BY id", (AMBIGUOUS,)
+        )], [0, 1])
+
+    def test_changed_ambiguous_recheck_stays_rejected_until_verdict(self):
+        self.reject_ambiguous()
+        updated = dict(AMBIGUOUS_PAGE, content="Title: Game\nDescription: updated instructions")
+        self.run_bot(page=updated, BOT_PHASE="discover")
+        self.assertEqual(self.db.execute("SELECT status,needs_model FROM releases WHERE url=?",
+                                         (AMBIGUOUS,)).fetchone()[:], ("rejected", 1))
+        self.assertIn("needs_model=true", self.output.read_text())
+        model = Mock(identity="model", last_evidence=[])
+        model.classify.return_value = (True, "updated instructions")
+        with patch.object(bot.classifier, "Classifier", return_value=model):
+            self.run_bot(page=updated, BOT_PHASE="classify")
+        self.assertEqual(self.db.execute("SELECT status,needs_model FROM releases WHERE url=?",
+                                         (AMBIGUOUS,)).fetchone()[:], ("accepted", 0))
+
+    def test_recheck_ignores_manual_rejections_and_post_history(self):
+        self.reject_ambiguous("override")
+        self.assertEqual(storage.recheck_candidates(self.db, {}, False, 2), [])
+        self.reject_ambiguous()
+        self.assertEqual(storage.recheck_candidates(self.db, {AMBIGUOUS: False}, False, 2), [])
+        with self.db:
+            self.db.execute("CREATE TABLE historical_posts(release_url TEXT, uri TEXT)")
+            self.db.execute("INSERT INTO historical_posts VALUES (?, 'at://old')", (AMBIGUOUS,))
+        self.assertEqual(storage.recheck_candidates(self.db, {}, False, 2), [])
+
+    def test_recheck_respects_probe_cap_and_regular_queue_budget(self):
+        self.reject_ambiguous()
+        pending = "https://maker.itch.io/new"
+        storage.discover(self.db, FEED, [dict(url=pending, title="Game")])
+        self.run_bot(BOT_PHASE="discover", MAX_CLASSIFICATIONS="1")
+        self.fetch.assert_called_once_with(pending)
+        with self.db:
+            self.db.execute("UPDATE releases SET recheck_probes=? WHERE url=?", (storage.RECHECK_PROBES, AMBIGUOUS))
+        self.run_bot(BOT_PHASE="discover")
+        self.fetch.assert_not_called()
 
     def test_model_setup_failure_still_publishes_accepted_release(self):
         model = Mock()

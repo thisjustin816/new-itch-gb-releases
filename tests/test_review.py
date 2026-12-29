@@ -10,7 +10,7 @@ import review_report
 import storage
 
 def row(verdict,provider="qwen",**evidence):
-    return dict(verdict=verdict,provider=provider,evidence=json.dumps(evidence))
+    return dict(verdict=verdict,provider=provider,evidence=json.dumps(evidence),reason="Made with: GB Studio")
 
 class AuditFlagTests(unittest.TestCase):
     def test_model_yes_without_file_or_rom_tag_is_flagged(self):
@@ -34,10 +34,26 @@ class AuditFlagTests(unittest.TestCase):
         self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(description_mentions_gb=False,tag_tier="trusted")))),[])
         self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(error="KeyError")))),[])
         self.assertEqual(review_report.audit_flags(row(0,rom_feed_or_file=False,markers=dict(description_mentions_gb=False,tag_tier="neutral"))),[])
-    def test_rules_overrides_and_missing_evidence_are_not_flagged(self):
-        self.assertEqual(review_report.audit_flags(row(1,"rules",gb_extension_detected=False,rom_feed_or_file=False)),[])
+    def test_rule_yes_with_indirect_evidence_and_rule_no_with_rom_are_flagged(self):
+        self.assertEqual(len(review_report.audit_flags(row(1,"rules",download_listing=[],gb_extension_detected=False))),1)
+        self.assertEqual(len(review_report.audit_flags(row(0,"rules",rom_feed_or_file=True))),1)
+        self.assertEqual(review_report.audit_flags(row(1,"rules",download_listing=["x.gb"],gb_extension_detected=True)),[])
+        self.assertEqual(review_report.audit_flags(row(1,"rules",download_listing=[],markers={"web_emulator":True})),[])
+
+    def test_overrides_and_missing_evidence_are_not_flagged(self):
         self.assertEqual(review_report.audit_flags(row(1,"override",gb_extension_detected=False,rom_feed_or_file=False)),[])
         self.assertEqual(review_report.audit_flags(dict(verdict=1,provider="qwen",evidence=None)),[])
+
+    def test_rule_sample_is_bounded_stable_and_recent(self):
+        now=4_000_000
+        rows=[(dict(provider="rules", release_url=f"https://x.itch.io/{i}", verdict=i%2,
+                    decided_at=now),["flag"]) for i in range(20)]
+        rows.append((dict(provider="rules", release_url="https://x.itch.io/old", verdict=1,
+                          decided_at=0),["flag"]))
+        sample=review_report.rule_sample(rows,now)
+        self.assertEqual(sample,review_report.rule_sample(reversed(rows),now))
+        self.assertEqual([r["verdict"] for r,_ in sample],[1,1,0,0])
+        self.assertNotIn(rows[-1],sample)
 
 class ReportTests(unittest.TestCase):
     def build(self,tmp,labels):

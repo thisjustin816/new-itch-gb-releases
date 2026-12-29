@@ -404,6 +404,8 @@ class MigrationTests(unittest.TestCase):
             db.execute("DROP TABLE scan_health")
             db.execute("ALTER TABLE feeds DROP COLUMN tracked_at")
             db.execute("ALTER TABLE feeds DROP COLUMN last_result")
+            db.execute("ALTER TABLE releases DROP COLUMN recheck_probes")
+            db.execute("ALTER TABLE releases DROP COLUMN recheck_after")
             db.execute("PRAGMA user_version=5")
             db.commit()
             db.close()

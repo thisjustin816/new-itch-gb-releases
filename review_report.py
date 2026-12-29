@@ -1,5 +1,6 @@
 """Mobile-readable review summary and full CSV from the persistent classification history."""
 import csv
+import hashlib
 import json
 import os
 import time
@@ -9,6 +10,8 @@ import metrics
 import storage
 
 ROOT=Path(__file__).resolve().parent
+RULE_SAMPLE_PER_VERDICT=2
+RULE_SAMPLE_DAYS=30
 
 def md(value):
     s=" ".join(str(value or "").split())
@@ -29,20 +32,48 @@ def evidence_text(raw):
     return " / ".join(fields) or "No relevant metadata parsed; inspect itch page."
 
 def audit_flags(row):
-    """Reasons a model decision rests on weak or contradictory evidence; rules and overrides are not flagged."""
-    if row["provider"] in ("rules","override") or not row["evidence"]:
+    """Flag decisions whose stored evidence warrants a human check."""
+    if row["provider"]=="override" or not row["evidence"]:
         return []
     value=json.loads(row["evidence"])
     flags=[]
+    markers=value.get("markers") or {}
+    if row["provider"]=="rules":
+        if (row["verdict"] and "download_listing" in value and not value.get("gb_extension_detected")
+                and markers.get("web_emulator") is not True
+                and not row["reason"].startswith(("Browser build","Installation instructions"))):
+            flags.append("Rule yes based on indirect evidence, with no GB/GBC file or verified browser emulator")
+        if not row["verdict"] and value.get("rom_feed_or_file"):
+            flags.append("Rule no, but the release carries the Game Boy ROM tag or lists a ROM file")
+        if not row["verdict"] and value.get("download_listing")==[]:
+            flags.append("Rule no on a page with no downloads")
+        if not row["verdict"] and row["reason"].startswith(("Jam tag only","Game Boy tag only")):
+            flags.append("Rule no based on a tag with no supporting Game Boy evidence")
+        return flags
     if row["verdict"] and not value.get("gb_extension_detected") and not value.get("rom_feed_or_file"):
         flags.append("Model yes with no .gb or .gbc file and no Game Boy ROM tag; rests on page text alone"
                      +(", and a .gba file is listed" if value.get("gba_extension_detected") else ""))
-    markers=value.get("markers") or {}
     if row["verdict"] and markers and not markers.get("error") and not markers.get("description_mentions_gb") and markers.get("tag_tier")!="trusted":
         flags.append("Model yes, but the description never mentions Game Boy and no trusted Game Boy tag is present")
     if not row["verdict"] and value.get("rom_feed_or_file"):
         flags.append("Model no, but the release carries the Game Boy ROM tag or lists a ROM file")
     return flags
+
+def rule_sample(flagged,now):
+    """Give each rule verdict a small, stable sample of recent unreviewed decisions."""
+    recent=[(row,flags) for row,flags in flagged
+            if row["provider"]=="rules" and row["decided_at"]>=now-RULE_SAMPLE_DAYS*86400]
+    ranked=sorted(recent,key=lambda item:hashlib.sha256(item[0]["release_url"].encode()).digest())
+    accepted=[item for item in ranked if item[0]["verdict"]]
+    rejected=[item for item in ranked if not item[0]["verdict"]]
+    return accepted[:RULE_SAMPLE_PER_VERDICT]+rejected[:RULE_SAMPLE_PER_VERDICT]
+
+def audit_table(rows):
+    if not rows:
+        return []
+    return ["| Game | Status | Automated | Why flagged |","|---|---|---|---|"] + [
+        f'| [{md(r["title"])}]({r["release_url"]}) | {md(r["status"])} | {verdict(r["verdict"])} | {md("; ".join(f))} |'
+        for r,f in rows]+[""]
 
 def corrections_section(db,labels,notes,latest):
     """Every override with its note and what the bot has done about it."""
@@ -83,16 +114,20 @@ def main():
     report=["# Classification review","","True means eligible GB/GBC; False means excluded. Open the source before changing a decision. The explanation is the model's claim, not independently verified evidence.",
             "", "Record your review by editing [config/overrides.json](https://github.com/thisjustin816/new-itch-gb-releases/edit/main/config/overrides.json): map the canonical game URL to true or false. Only a wrong decision needs a change; a decision left alone stands. A flagged decision you have read and agree with can be recorded with its current answer (true or false) and a note such as \"Reviewed and confirmed\", which removes it from the list. Use {\"verdict\": false, \"note\": \"why\"} to keep a reason. A false on a posted game deletes its Bluesky post on the next run; a true on a rejected or unknown game posts it. The original verdict remains in the audit history.",""]
     report+=[f"Skipped override entry: {md(p)}" for p in problems]
-    flagged=[(r,audit_flags(r)) for r in latest.values() if r["release_url"] not in labels]
-    flagged=sorted((x for x in flagged if x[1]),key=lambda x:(x[0]["status"]!="posted",-x[0]["id"]))
-    report += ["## Needs a look","",f"{len(flagged)} unreviewed model decisions rest on weak or contradictory evidence. Posted releases come first. Open each page, then record the answer in overrides.json.",""]
-    if flagged:
-        report += ["| Game | Status | Automated | Why flagged |","|---|---|---|---|"]
-        report += [f'| [{md(r["title"])}]({r["release_url"]}) | {md(r["status"])} | {verdict(r["verdict"])} | {md("; ".join(f))} |' for r,f in flagged[:30]]
-        if len(flagged)>30: report.append("\nRemaining rows are in the CSV artifact, column audit_flags.")
-    report.append("")
-    report+=corrections_section(db,labels,notes,latest)
     now=int(time.time())
+    flagged=[(r,audit_flags(r)) for r in latest.values() if r["release_url"] not in labels]
+    flagged=[item for item in flagged if item[1]]
+    model_flags=sorted((item for item in flagged if item[0]["provider"]!="rules"),
+                       key=lambda item:(item[0]["status"]!="posted",-item[0]["id"]))
+    report += ["## Needs a look","",f"{len(model_flags)} unreviewed model decisions rest on weak or contradictory evidence. Posted releases come first. Open each page, then record the answer in overrides.json.",""]
+    report+=audit_table(model_flags[:30])
+    if len(model_flags)>30:
+        report+=["Remaining rows are in the CSV artifact, column audit_flags.",""]
+    sample=rule_sample(flagged,now)
+    report += ["## Rule decisions to spot-check","",
+               f"{len(sample)} sampled. Shows up to {RULE_SAMPLE_PER_VERDICT} unreviewed yes and no decisions with risk flags from the last {RULE_SAMPLE_DAYS} days.",""]
+    report+=audit_table(sample)
+    report+=corrections_section(db,labels,notes,latest)
     feeds=metrics.feed_rows(db,labels,now)
     with (out/"feeds.csv").open("w",encoding="utf-8-sig",newline="") as f:
         writer=csv.writer(f)

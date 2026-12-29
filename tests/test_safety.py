@@ -417,6 +417,9 @@ def downgrade_to_v3(db):
             db.execute("ALTER TABLE releases DROP COLUMN listing")
         if "raw_item" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
             db.execute("ALTER TABLE releases DROP COLUMN raw_item")
+        for column in ("recheck_probes","recheck_after"):
+            if column in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
+                db.execute(f"ALTER TABLE releases DROP COLUMN {column}")
         db.execute("PRAGMA user_version=3")
 
 class DatabaseTests(unittest.TestCase):

@@ -10,7 +10,10 @@ from urllib.parse import urlsplit
 
 # itch RSS <title> appends "[price] [genre] [platform]..."; <plainTitle> does not.
 LISTING_SUFFIX = re.compile(r"\s+\[(?:Free|Name your own price|[^\[\]]*\d[^\[\]]*)\](?:\s+\[[^\[\]]*\])*$")
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
+RECHECK_WINDOW_SECONDS = 30 * 86400
+RECHECK_INTERVAL_SECONDS = 86400
+RECHECK_PROBES = 3
 
 def canonical(url):
     p = urlsplit(url.strip())
@@ -159,6 +162,12 @@ def connect(path):
         );
         PRAGMA user_version=8;
         COMMIT;""")
+    if version < 9:
+        db.executescript("""BEGIN;
+        ALTER TABLE releases ADD COLUMN recheck_probes INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE releases ADD COLUMN recheck_after INTEGER NOT NULL DEFAULT 0;
+        PRAGMA user_version=9;
+        COMMIT;""")
     return db
 
 def archive_verified(db):
@@ -232,6 +241,39 @@ def fail(db,url,stage,error,count=True):
         db.execute("INSERT INTO attempts(release_url,stage,error,attempted_at) VALUES (?,?,?,?)",
                    (url,stage,str(error)[:500],now))
     return retries
+
+def recheck_candidates(db, overrides, needs_model, limit):
+    """Find recent automated rejections. A decision stays rejected while being examined."""
+    if not limit:
+        return []
+    now = int(time.time())
+    candidates = db.execute("""SELECT r.*,d.content_hash AS previous_hash,o.evidence AS previous_evidence
+        FROM releases r JOIN decisions d ON d.release_url=r.url
+        LEFT JOIN classification_observations o ON o.id=(
+            SELECT max(o2.id) FROM classification_observations o2 WHERE o2.release_url=r.url)
+        WHERE r.status='rejected' AND d.verdict=0 AND d.content_hash IS NOT NULL
+        AND d.provider NOT IN ('override','publish-failure') AND r.first_seen>=?
+        AND r.needs_model=? AND r.next_retry<=?
+        AND (? OR (r.recheck_after<=? AND r.recheck_probes<?))
+        AND r.url NOT IN (SELECT release_url FROM posts)
+        AND r.url NOT IN (SELECT release_url FROM deleted_posts)
+        ORDER BY r.recheck_probes,
+            CASE WHEN json_valid(o.evidence)
+                 THEN COALESCE(json_array_length(o.evidence,'$.download_listing'),1)=0 ELSE 0 END DESC,
+            r.first_seen DESC,r.url""",
+        (now-RECHECK_WINDOW_SECONDS,int(needs_model),now,int(needs_model),now,RECHECK_PROBES))
+    eligible=[]
+    for row in candidates:
+        if row["url"] not in overrides and not post_uris(db,row["url"]):
+            eligible.append(row)
+            if len(eligible)==limit:
+                break
+    return eligible
+
+def record_recheck(db,url):
+    with db:
+        db.execute("UPDATE releases SET recheck_probes=recheck_probes+1,recheck_after=? WHERE url=?",
+                   (int(time.time())+RECHECK_INTERVAL_SECONDS,url))
 
 def hold(db,url,error):
     # A held release is rejected until config/overrides.json marks it true, which requeues it.

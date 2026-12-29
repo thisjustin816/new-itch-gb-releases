@@ -37,6 +37,7 @@ IMAGE_FORMATS = ("PNG","JPEG","GIF","WEBP")
 MAX_POSTS_LIMIT = 25
 PUBLISH_ATTEMPTS = 10
 MAX_CLASSIFICATIONS_LIMIT = 200
+RECHECKS_PER_PHASE = 2
 FETCH_SECONDS = 120
 FEED_STALE_SECONDS = 3 * 3600
 # One wait per request; a longer Retry-After ends the run's fetching instead of stalling it.
@@ -236,7 +237,9 @@ def discovery_health(db,feeds,rules_errors):
     unseen=sum(row["last_success"] is None for row in rows)
     status="failed" if not ok else "partial" if failed or skipped else "healthy"
     pending_rules,pending_model,oldest=db.execute("""SELECT count(*) FILTER (WHERE needs_model=0),
-        count(*) FILTER (WHERE needs_model=1), min(first_seen) FROM releases WHERE status='pending'""").fetchone()
+        count(*) FILTER (WHERE needs_model=1), min(first_seen) FROM releases WHERE status='pending'
+        OR (status='rejected' AND needs_model=1 AND first_seen>=?)""",
+        (now-storage.RECHECK_WINDOW_SECONDS,)).fetchone()
     accepted=db.execute("SELECT count(*) FROM releases WHERE status='accepted'").fetchone()[0]
     oldest_age=None if oldest is None else max(0,now-oldest)
     with db:
@@ -498,6 +501,59 @@ def write_summary(report):
             f.write(report+"\n")
     print(report,flush=True)
 
+def classify_release(db,row,page,overrides,model):
+    url=row["url"]
+    digest=hashlib.sha256(page["content"].encode()).hexdigest()
+    recheck=row["status"]=="rejected"
+    if recheck and digest==row["previous_hash"]:
+        evidence=json.loads(row["previous_evidence"] or "{}")
+        previous=evidence.get("markers") or {}
+        emulator=page.get("web_emulator")
+        # A resolved browser build can change a rule without changing any extracted text.
+        build_changed=(previous.get("source")=="decision" and emulator is not None
+                       and emulator!=previous.get("web_emulator"))
+        if not build_changed:
+            with db:
+                db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
+            return
+    if row["title"]==url or row["published"] is None:
+        with db:
+            db.execute("""UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,
+                published=COALESCE(published,?) WHERE url=?""",
+                       (page["title"],page["title"],page.get("published_at"),url))
+    rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
+    # An archive in the ROM tag feed counts toward the hashtag; an arbitrary archive does not.
+    rom=page["gb"] or (rom_feed and any(re.search(r"\.(?:zip|7z|rar)(?![\w.])",f,re.I) for f in page["files"]))
+    if url in overrides:
+        result,provider=(overrides[url],"Manual override"),"override"
+    else:
+        result,provider=classifier.rule(page),"rules"
+    if result is None and model is not None:
+        try:
+            result=model.classify(page)
+        except Exception as e:
+            raise InferenceFailed(type(e).__name__) from e
+        provider=model.identity
+    if result is None:
+        with db:
+            db.execute("UPDATE releases SET needs_model=1 WHERE url=?",(url,))
+        print("Queued for model",url,flush=True)
+        return
+    verdict,reason=result
+    from_model=provider not in ("rules","override")
+    cited=[e["section"] for e in model.last_evidence] if from_model else None
+    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},
+                         "download_listing":[x[:300] for x in page["files"][:20]],
+                         "gb_extension_detected":page["gb"], "gba_extension_detected":page["gba"],
+                         "rom_feed_or_file":rom or rom_feed, "markers":markers.compute(page,"decision",cited),
+                         "recheck":recheck},ensure_ascii=False)
+    prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if from_model else None
+    if row["status"]=="archived":
+        storage.observe(db,url,verdict,reason,provider,digest,page["ai"],evidence,prompt_hash)
+    else:
+        storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash)
+    print("Decision",url,verdict,reason,flush=True)
+
 def main():
     phase=os.getenv("BOT_PHASE","all")
     if phase not in ("all","discover","classify","publish"): raise ValueError("Unknown phase")
@@ -549,62 +605,38 @@ def main():
                 AND url NOT IN (SELECT release_url FROM deleted_posts) AND url NOT IN (%s)))
                 ORDER BY status<>'pending',COALESCE(published,first_seen),url LIMIT ?"""%",".join("?"*len(skip)),
                 (int(model is not None),int(time.time()),*skip,budget)).fetchall()
+        rows+=storage.recheck_candidates(db,overrides,model is not None,min(RECHECKS_PER_PHASE,budget-len(rows)))
         for row in rows:
             url=row["url"]
             if time.monotonic()>deadline:
                 print("Time budget reached; remaining items stay queued",flush=True)
                 break
+            recheck=row["status"]=="rejected"
             try:
                 page=page_data(url)
-                if row["title"]==url or row["published"] is None:
-                    with db:
-                        db.execute("UPDATE releases SET title=CASE WHEN title=url AND ?<>'' THEN ? ELSE title END,published=COALESCE(published,?) WHERE url=?",
-                                   (page["title"],page["title"],page.get("published_at"),url))
-                rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
-                # The #GameBoyROM hashtag needs a .gb or .gbc file in the download list, or an archive on a page in the ROM tag feed,
-                # since an archive name does not show what it holds.
-                rom=page["gb"] or (rom_feed and any(re.search(r"\.(?:zip|7z|rar)(?![\w.])",f,re.I) for f in page["files"]))
-                if url in overrides:
-                    result,provider=(overrides[url],"Manual override"),"override"
-                else:
-                    result,provider=classifier.rule(page),"rules"
-                if result is None and model is not None:
-                    try:
-                        result=model.classify(page)
-                    except Exception as e:
-                        raise InferenceFailed(type(e).__name__) from e
-                    provider=model.identity
-                if result is None:
-                    with db:
-                        db.execute("UPDATE releases SET needs_model=1 WHERE url=?",(url,))
-                    print("Queued for model",url,flush=True)
-                else:
-                    verdict,reason=result
-                    cited=[e["section"] for e in model.last_evidence] if provider not in ("rules","override") else None
-                    evidence=json.dumps({"metadata":{k:v[:500] for k,v in page["meta"].items()},"download_listing":[x[:300] for x in page["files"][:20]],"gb_extension_detected":page["gb"],"gba_extension_detected":page["gba"],"rom_feed_or_file":rom or rom_feed,"markers":markers.compute(page,"decision",cited)},ensure_ascii=False)
-                    prompt_hash=hashlib.sha256(CONFIG.joinpath("prompt.md").read_bytes()).hexdigest() if provider not in ("rules","override") else None
-                    digest=hashlib.sha256(page["content"].encode()).hexdigest()
-                    if row["status"]=="archived":
-                        storage.observe(db,url,verdict,reason,provider,digest,page["ai"],evidence,prompt_hash)
-                    else:
-                        storage.decision(db,url,verdict,reason,provider,digest,page["image"],page["ai"],rom,evidence,prompt_hash)
-                    print("Decision",url,verdict,reason,flush=True)
+            except (RateLimited, requests.RequestException, RuntimeError, ValueError) as e:
+                limited=isinstance(e,RateLimited)
+                if recheck and model is None and not limited:
+                    storage.record_recheck(db,url)
+                storage.fail(db,url,"classify",str(e),not limited)
+                errors+=1
+                print("Classification deferred",url,str(e)[:300],flush=True)
+                save()
+                if limited:
+                    break
+                continue
+            if recheck and model is None:
+                storage.record_recheck(db,url)
+            try:
+                classify_release(db,row,page,overrides,model)
             except InferenceFailed as e:
                 storage.fail(db,url,"model",str(e))
                 errors+=1
                 print("Model inference deferred",url,e,flush=True)
-            except sqlite3.Error:
-                raise
-            except Exception as e:
-                storage.fail(db,url,"classify",str(e),not isinstance(e,RateLimited))
-                errors+=1
-                print("Classification deferred",url,str(e)[:300],flush=True)
-                if isinstance(e,RateLimited):
-                    save()
-                    break
             save()
     def model_needed():
-        return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status IN ('pending','archived') AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone())
+        return budget>0 and bool(db.execute("SELECT 1 FROM releases WHERE status IN ('pending','archived') AND needs_model=1 AND next_retry<=?",(int(time.time()),)).fetchone()
+                                 or storage.recheck_candidates(db,overrides,True,1))
     def phase_complete():
         save()
         output("phase_degraded",errors>0)
