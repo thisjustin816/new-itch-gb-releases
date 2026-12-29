@@ -255,6 +255,23 @@ def observe_recheck_candidate(db,url,reason,provider,content_hash,evidence,promp
              url,provider,content_hash,evidence))
         db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
 
+def finish_unchanged_recheck(db,url):
+    """Withdraw a stale suggestion when the page returns to its rejected snapshot."""
+    with db:
+        db.execute("""INSERT INTO classification_observations(release_url,verdict,reason,provider,
+            content_hash,prompt_hash,evidence,decided_at)
+            SELECT d.release_url,d.verdict,d.reason,d.provider,d.content_hash,o.prompt_hash,
+                   json_set(COALESCE(o.evidence,'{}'),'$.review_withdrawn',json('true')),?
+            FROM decisions d
+            LEFT JOIN classification_observations o ON o.id=(
+                SELECT max(prior.id) FROM classification_observations prior WHERE prior.release_url=d.release_url
+                  AND prior.verdict=d.verdict AND prior.provider=d.provider AND prior.content_hash=d.content_hash)
+            WHERE d.release_url=? AND d.verdict=0 AND (
+                SELECT json_extract(latest.evidence,'$.review_required') FROM classification_observations latest
+                WHERE latest.release_url=d.release_url ORDER BY latest.id DESC LIMIT 1)=1""",
+            (int(time.time()),url))
+        db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
+
 def fail(db,url,stage,error,count=True):
     """Back off the failure, keeping the artwork retry count independent of publish errors."""
     column="artwork_retries" if stage=="artwork" else "retries"
@@ -322,13 +339,13 @@ def posted(db,url,uri,cid):
         db.execute("INSERT OR REPLACE INTO posts VALUES (?,?,?,?)",(url,uri,cid,int(time.time())))
         db.execute("UPDATE releases SET status='posted',retries=0,artwork_retries=0,next_retry=0 WHERE url=?",(url,))
         # A repost reuses the record key, so a deletion logged for the same URI would hide the live post from a later override.
-        db.execute("DELETE FROM deleted_posts WHERE release_url=?",(url,))
+        db.execute("DELETE FROM deleted_posts WHERE release_url=? OR uri=?",(url,uri))
 
 def posted_with_same_slug(db,url):
     """Other addresses with this game's page name that already have a post. Different games can share a name."""
     slug="/"+url.rsplit("/",1)[1]
     rows=db.execute("SELECT url FROM releases WHERE status IN ('posted','archived') AND url<>? ORDER BY url",(url,)).fetchall()
-    return [r[0] for r in rows if r[0].endswith(slug) and post_uris(db,r[0])]
+    return [r[0] for r in rows if r[0].endswith(slug) and live_post_uris(db,r[0])]
 
 def posted_same_page(db,url):
     """Other addresses of this game's page that already have a post, latest seen first.
@@ -341,7 +358,7 @@ def posted_same_page(db,url):
     rows=db.execute("""SELECT o.url FROM releases o JOIN releases n ON n.published=o.published
         WHERE n.url=? AND o.url<>n.url AND substr(o.url,1,?)=? AND o.status IN ('posted','archived')
         AND o.raw_item IS NOT NULL AND n.raw_item IS NOT NULL ORDER BY o.last_seen DESC,o.url""",(url,len(host),host)).fetchall()
-    return [r[0] for r in rows if post_uris(db,r[0])]
+    return [r[0] for r in rows if live_post_uris(db,r[0])]
 
 def excluded_rename_candidates(db,url,overrides):
     """Earlier exclusions and whether the established same-creator/feed-date match applies."""
@@ -350,12 +367,17 @@ def excluded_rename_candidates(db,url,overrides):
         SELECT release_url FROM decisions WHERE provider='moved-excluded'""")}
     excluded.update(earlier for earlier,allowed in overrides.items() if not allowed)
     candidates={earlier:False for earlier in excluded if earlier!=url and earlier.endswith("/"+slug)}
-    if excluded:
-        for earlier, in db.execute("""SELECT o.url FROM releases o JOIN releases n ON n.url=?
-            AND o.published=n.published WHERE o.url<>n.url AND substr(o.url,1,length(?))=?
-            AND o.raw_item IS NOT NULL AND n.raw_item IS NOT NULL""",(url,host+"/",host+"/")):
-            if earlier in excluded:
-                candidates[earlier]=True
+    rows=db.execute("""SELECT o.url,o.status,
+           (substr(o.url,1,length(?))=? AND o.published=n.published
+            AND o.raw_item IS NOT NULL AND n.raw_item IS NOT NULL) AS same_page
+        FROM releases o JOIN releases n ON n.url=?
+        WHERE o.url<>n.url AND (o.published=n.published OR substr(o.url,-length(?))=?)""",
+        (host+"/",host+"/",url,"/"+slug,"/"+slug))
+    for earlier,status,same_page in rows:
+        if not same_page and not earlier.endswith("/"+slug):
+            continue
+        if earlier in excluded or (status=="archived" and post_uris(db,earlier) and not live_post_uris(db,earlier)):
+            candidates[earlier]=bool(same_page)
     return sorted(candidates.items(),key=lambda item:(not item[1],item[0]))
 
 def mark_excluded_move(db,url,earlier):
@@ -369,7 +391,7 @@ def mark_moved(db,url,earlier):
     """Archive a game already posted at an earlier address and link that post, so a false override here deletes it."""
     with db:
         if _has_table(db,"historical_posts"):
-            db.executemany("INSERT OR IGNORE INTO historical_posts(release_url,uri) VALUES (?,?)",[(url,u) for u in post_uris(db,earlier)])
+            db.executemany("INSERT OR IGNORE INTO historical_posts(release_url,uri) VALUES (?,?)",[(url,u) for u in live_post_uris(db,earlier)])
         db.execute("UPDATE releases SET status='archived',retries=0,next_retry=0 WHERE url=?",(url,))
 
 def commit_file(path,message):
@@ -458,6 +480,11 @@ def post_uris(db, url):
     if _has_table(db, "historical_posts"):
         uris += [r[0] for r in db.execute("SELECT uri FROM historical_posts WHERE release_url=? ORDER BY uri", (url,))]
     return list(dict.fromkeys(uris))
+
+def live_post_uris(db,url):
+    """A deletion tombstones a URI even when another address links that same post."""
+    return [uri for uri in post_uris(db,url) if not db.execute(
+        "SELECT 1 FROM deleted_posts WHERE uri=?",(uri,)).fetchone()]
 
 def pending_deletions(db, verdicts, now=None):
     """(game, uri) pairs for posted or archived games marked false whose posts still exist."""

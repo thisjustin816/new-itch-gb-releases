@@ -172,6 +172,19 @@ class WebBuildTests(unittest.TestCase):
             self.assertTrue(c.web_emulator(entry),entry)
         for entry in ['<script src="three.min.js">','<script src="godot.js">',"EJS_core = 'gba';"]:
             self.assertFalse(c.web_emulator(entry),entry)
+    def test_verified_runtime_requires_structured_script_or_configured_loader(self):
+        for entry,expected in (
+            ("<script>c.gb=2</script>",(False,False)),
+            ("<script>c.gbc=2</script>",(False,False)),
+            ('<script>loadRom("rom/game.gbc")</script>',(True,False)),
+            ('<p>binjgb and SameBoy</p>',(False,False)),
+            ('<script src="js/binjgb.js"></script>',(True,True)),
+            ("<script>EJS_core = 'gb';</script><script src='loader.js'></script>",(True,True)),
+            ("<script>EJS_core = 'gba';</script><script src='loader.js'></script>",(False,False)),
+        ):
+            with self.subTest(entry=entry):
+                self.assertEqual(c.web_emulator_evidence(entry),expected)
+
     def test_gb_emulator_build_is_positive(self):
         page=self.page('<script src="binjgb.js"></script>')
         self.assertEqual(c.rule(page),(True,"Browser build runs a GB/GBC emulator"))

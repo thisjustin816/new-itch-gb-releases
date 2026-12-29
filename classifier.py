@@ -2,6 +2,7 @@
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 from local_model import LocalModel
 
@@ -24,8 +25,10 @@ DESKTOP={"windows","macos","linux","android"}
 LARGE_UPLOAD_MB=16
 SIZE=r"(\d+(?:\.\d+)?)\s*(kB|MB|GB)\b"
 ROM_UPLOAD_MB=8
-# Emulators and ROM references that a GB/GBC browser build loads from its entry page.
-WEB_GB_EMU=r"binjgb|wasmboy|gameboy\.js|gbc\.js|gameboycore|gambatte|sameboy|EJS_core\s*=\s*[\"'](?:gb|gbc|gambatte|sameboy)[\"']|[\w/-]+\.gbc?\b"
+# Recognized GB/GBC runtime scripts and structured EmulatorJS configuration.
+GB_RUNTIME=re.compile(r"(?:binjgb|wasmboy|gameboy|gbc|gameboycore|gambatte|sameboy)(?:[._-](?:min|[0-9.]+))?\.js$",re.I)
+EJS_CORE=re.compile(r"""\bEJS_core\s*=\s*(['"])(?:gb|gbc|gambatte|sameboy)\1""",re.I)
+QUOTED_ROM=re.compile(r"""(['"])(?:[\w./% -]+)\.gbc?(?:\?[^'"\s]*)?\1""",re.I)
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 # An edition for the Playdate, which can list a Game Boy tool it was first made with. "Playdate" alone is also an ordinary title word.
 PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
@@ -62,8 +65,27 @@ def text(n):
 def unique(items):
     return list(dict.fromkeys(x for x in items if x))
 
+def web_emulator_evidence(entry_page):
+    """Return a classifier hint and stronger evidence of a declared runtime."""
+    soup=BeautifulSoup(entry_page,"html.parser")
+    scripts=[script for script in soup.find_all("script")
+             if script.get("type","").lower() in ("","module","text/javascript","application/javascript")]
+    sources=[]
+    for script in scripts:
+        try:
+            source=urlsplit(script.get("src",""))
+            if source.scheme in ("","https"):
+                sources.append(source.path.rsplit("/",1)[-1])
+        except ValueError:
+            continue
+    inline="\n".join(script.get_text() for script in scripts) if scripts else entry_page
+    core=bool(EJS_CORE.search(inline))
+    runtime=any(GB_RUNTIME.fullmatch(src) for src in sources)
+    verified=runtime or (core and any(src.lower()=="loader.js" for src in sources))
+    return verified or core or bool(QUOTED_ROM.search(inline)),verified
+
 def web_emulator(entry_page):
-    return bool(match(WEB_GB_EMU,entry_page))
+    return web_emulator_evidence(entry_page)[0]
 
 def extract(raw,base):
     soup=BeautifulSoup(raw,"html.parser")
@@ -115,7 +137,8 @@ def extract(raw,base):
         if total+len(value)>12000:break
         evidence.append({"id":len(evidence)+1,"section":section,"text":value})
         total+=len(value)+len(section)+12
-    data=dict(base,title=title,subtitle=subtitle,install=install,files=names,evidence=evidence)
+    data=dict(base,title=title,subtitle=subtitle,install=install,files=names,evidence=evidence,
+              description_blocks=blocks)
     # Exact visible file extension only. ZIP names are not proof of contained files.
     data["gb"]=bool(match(r"\.gbc?(?![\w.])"," ".join(names)))
     data["gba"]=bool(match(r"\.gba(?![\w.])"," ".join(names)))

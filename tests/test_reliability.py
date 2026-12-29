@@ -123,17 +123,106 @@ class PipelineTests(unittest.TestCase):
                                  (AMBIGUOUS,)).fetchone()[0]
         self.assertTrue(json.loads(evidence)["review_required"])
 
-    def test_new_browser_build_or_explicit_install_rule_reopens_rejection(self):
-        for page in (dict(AMBIGUOUS_PAGE,web_emulator=True),
-                     dict(AMBIGUOUS_PAGE,install=["Run this game on SameBoy."],content="Install: Run this game on SameBoy.")):
-            with self.subTest(page=page):
-                storage.decision(self.db,AMBIGUOUS,False,"Previous rejection","rules",
-                                 hashlib.sha256(AMBIGUOUS_PAGE["content"].encode()).hexdigest(),
-                                 evidence=json.dumps({"concrete_evidence":[]}))
-                with self.db:
-                    self.db.execute("UPDATE releases SET recheck_after=0 WHERE url=?",(AMBIGUOUS,))
-                self.run_bot(page=page,BOT_PHASE="discover")
-                self.assertEqual(self.db.execute("SELECT status FROM releases WHERE url=?", (AMBIGUOUS,)).fetchone()[0],"accepted")
+    def seed_rejected_snapshot(self):
+        storage.decision(self.db,AMBIGUOUS,False,"Previous rejection","rules",
+                         hashlib.sha256(AMBIGUOUS_PAGE["content"].encode()).hexdigest(),
+                         evidence=json.dumps({"concrete_evidence":[]}))
+        with self.db:
+            self.db.execute("UPDATE releases SET recheck_after=0,recheck_probes=0 WHERE url=?",(AMBIGUOUS,))
+
+    def last_recheck(self):
+        return self.db.execute("""SELECT r.status,o.verdict,o.evidence FROM releases r
+            JOIN classification_observations o ON o.release_url=r.url
+            WHERE r.url=? ORDER BY o.id DESC LIMIT 1""",(AMBIGUOUS,)).fetchone()
+
+    def test_free_form_rule_positives_and_zips_remain_review_only(self):
+        cases=[
+            ("install_instructions","This is a PC game and does not run on a Game Boy.","quest.exe"),
+            ("install_instructions","Press play and enjoy the Game Boy style graphics.","quest.exe"),
+            ("formatted_description","A Game Boy style platformer. It is a PC game and will not run on real hardware.","quest.exe"),
+            ("formatted_description","Inspired by the lovely games made with GB Studio.","quest.exe"),
+            ("formatted_description","The music was made with GB Studio, the game is a PC build.","quest.exe"),
+            ("install_instructions","Run this game on SameBoy.","quest.exe"),
+            ("formatted_description","A Game Boy puzzle game.","Quest Game Boy ROM.zip 1 MB"),
+        ]
+        for section,line,filename in cases:
+            with self.subTest(line=line):
+                self.seed_rejected_snapshot()
+                html=(f'<h1>Quest</h1><div class="{section}"><p>{line}</p></div>'
+                      f'<div class="upload_list_widget"><span class="upload_name">{filename}</span></div>').encode()
+                def reply(url,*args,**kwargs):
+                    return 200,{},EMPTY_RSS if url==FEED else html
+                self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+                status,verdict,evidence=self.last_recheck()
+                self.assertEqual((status,verdict),("rejected",1))
+                self.assertTrue(json.loads(evidence)["review_required"])
+                self.auth.assert_not_called()
+        self.run_bot(BOT_PHASE="publish")
+        self.assertEqual([call.args[0]["url"] for call in self.pds.publish.call_args_list],[ACCEPTED])
+
+    def test_browser_recheck_requires_embedded_emulator_runtime(self):
+        host="https://html-classic.itch.zone/html/123/index.html"
+        for frame,script,expected in (
+            (f'<iframe src="{host}"></iframe>',"<script>c.gb=2</script>",("rejected",0)),
+            (f'<iframe src="{host}"></iframe>','<script>loadRom("rom/game.gb")</script>',("rejected",1)),
+            (f'<p>{host}</p>','<script src="binjgb.js"></script>',("rejected",1)),
+            (f'<iframe src="{host}"></iframe>','<script src="js/binjgb.js"></script>',("accepted",1)),
+        ):
+            with self.subTest(frame=frame,script=script):
+                self.seed_rejected_snapshot()
+                html=(f'<h1>Quest</h1>{frame}<table class="game_info_panel_widget">'
+                      '<tr><td>Platforms</td><td>HTML5</td></tr></table>').encode()
+                def reply(url,*args,**kwargs):
+                    return 200,{}, {FEED:EMPTY_RSS, AMBIGUOUS:html, host:script.encode()}[url]
+                self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+                status,verdict,evidence=self.last_recheck()
+                self.assertEqual((status,verdict),expected)
+                self.assertEqual(json.loads(evidence)["review_required"],expected==("rejected",1))
+
+    def test_structured_gb_studio_field_must_be_new_and_uncontradicted(self):
+        for extra,description,expected in (
+            ("","","accepted"),
+            ('<tr><td>Platforms</td><td>Windows</td></tr>',"","rejected"),
+            ("","The music was made with GB Studio, the game is a PC build.","rejected"),
+            ("","This does not run on a Game Boy.","rejected"),
+        ):
+            with self.subTest(extra=extra,description=description):
+                self.seed_rejected_snapshot()
+                html=(f'<h1>Quest</h1><div class="formatted_description"><p>{description}</p></div>'
+                      f'<table class="game_info_panel_widget"><tr><td>Made with</td><td>GB Studio</td></tr>{extra}</table>').encode()
+                def reply(url,*args,**kwargs):
+                    return 200,{},EMPTY_RSS if url==FEED else html
+                self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+                status,verdict,evidence=self.last_recheck()
+                self.assertEqual((status,verdict),(expected,1))
+                self.assertEqual(json.loads(evidence)["review_required"],expected=="rejected")
+
+    def test_restoring_rejected_page_withdraws_suggestion_but_preserves_history(self):
+        self.seed_rejected_snapshot()
+        changed=dict(AMBIGUOUS_PAGE,install=["Run this on SameBoy."],content="Install: Run this on SameBoy.")
+        self.run_bot(page=changed,BOT_PHASE="discover")
+        self.assertTrue(json.loads(self.last_recheck()["evidence"])["review_required"])
+        with self.db:
+            self.db.execute("UPDATE releases SET recheck_after=0 WHERE url=?",(AMBIGUOUS,))
+        self.run_bot(BOT_PHASE="discover")
+        self.assertEqual(self.last_recheck()[:2],("rejected",0))
+        self.assertTrue(json.loads(self.last_recheck()["evidence"])["review_withdrawn"])
+        rows=self.db.execute("SELECT verdict,evidence FROM classification_observations WHERE release_url=? ORDER BY id",(AMBIGUOUS,)).fetchall()
+        self.assertEqual([row["verdict"] for row in rows],[0,1,0])
+        self.assertTrue(json.loads(rows[1]["evidence"])["review_required"])
+        self.assertEqual(self.db.execute("SELECT verdict,reason FROM decisions WHERE release_url=?",(AMBIGUOUS,)).fetchone()[:],
+                         (0,"Previous rejection"))
+
+    def test_recheck_withdrawal_database_failure_stops_before_authentication(self):
+        self.seed_rejected_snapshot()
+        storage.observe_recheck_candidate(self.db,AMBIGUOUS,"Suggested yes","model","new",
+                                         '{"review_required":true}',"prompt")
+        with patch.object(storage,"finish_unchanged_recheck",side_effect=sqlite3.OperationalError("disk I/O error")):
+            with self.assertRaises(sqlite3.OperationalError):
+                self.run_bot()
+        self.auth.assert_not_called()
+        self.assertFalse(self.output.exists())
+        self.assertTrue(json.loads(self.last_recheck()["evidence"])["review_required"])
 
     def test_new_rom_cannot_bypass_false_override_or_deletion(self):
         rom=dict(AMBIGUOUS_PAGE,files=["game.gb"],gb=True,content="Download: game.gb")
@@ -342,19 +431,27 @@ class FeedHealthTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT last_result FROM feeds WHERE url=?", (self.c,)).fetchone()[0],
                          "skipped_rate_limit")
         unchanged = (304, {}, b"")
-        with patch.object(bot, "get", side_effect=[first, unchanged, first]) as get:
+        with patch.object(bot, "get", side_effect=[first, first, unchanged]) as get:
             feeds = bot.scan(self.db, float("inf"))
-        self.assertEqual([call.args[0] for call in get.call_args_list], [self.c, self.a, self.b])
-        self.assertEqual(get.call_args_list[1].args[2], {"If-None-Match": '"rss-a"'})
+        self.assertEqual([call.args[0] for call in get.call_args_list], [self.c, self.b, self.a])
+        self.assertEqual(get.call_args_list[2].args[2], {"If-None-Match": '"rss-a"'})
         self.assertEqual(bot.discovery_health(self.db, feeds, 0), ("healthy", False))
         self.assertEqual(self.db.execute("SELECT status,feeds_ok FROM scan_health").fetchone()[:], ("healthy", 3))
+
+    def test_first_throttled_feed_gets_one_scan_cooldown(self):
+        first=(200,{},EMPTY_RSS)
+        with patch.object(bot,"get",side_effect=bot.RateLimited("retry later")):
+            bot.scan(self.db,float("inf"))
+        with patch.object(bot,"get",return_value=first) as get:
+            bot.scan(self.db,float("inf"))
+        self.assertEqual([call.args[0] for call in get.call_args_list],[self.b,self.c,self.a])
 
     def test_every_feed_gets_a_turn_across_240_throttled_hourly_scans(self):
         feeds=[FEED.replace("gameboy",str(i)) for i in range(23)]
         (self.root/"feeds.txt").write_text("\n".join(feeds))
         db=storage.connect(":memory:")
         self.addCleanup(db.close)
-        for capacity in (1,3,5,8):
+        for capacity in (1,3,5,8,22):
             with self.subTest(capacity=capacity), redirect_stdout(StringIO()):
                 with db:
                     db.execute("DELETE FROM feeds")

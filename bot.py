@@ -219,11 +219,12 @@ def scan(db,deadline):
             ON CONFLICT(url) DO UPDATE SET tracked_at=COALESCE(feeds.tracked_at,excluded.tracked_at)
             WHERE feeds.tracked_at IS NULL""",((url,int(time.time())) for url in feeds))
     old={row["url"]:row for row in db.execute("SELECT * FROM feeds")}
-    # Give the last throttled feed one scan at the back. It then competes
-    # for the oldest success again, with attempts breaking ties for unread feeds.
-    feeds.sort(key=lambda url:(old[url]["last_result"]=="rate_limited",
+    # Only cool down a feed that throttled before any feed succeeded.
+    # Cooling down the last feed after a partial scan can starve it indefinitely.
+    feeds.sort(key=lambda url:(old[url]["last_result"]=="rate_limited_first",
                               old[url]["last_success"] or -1,old[url]["last_attempt"] or -1))
     skipped=None
+    succeeded=False
     for url in feeds:
         if skipped is None and time.monotonic()>deadline:
             skipped="skipped_budget"
@@ -251,7 +252,10 @@ def scan(db,deadline):
                 skipped="skipped_rate_limit"
             elif isinstance(e,FetchBudgetExpired):
                 skipped="skipped_budget"
-            result="rate_limited" if limited else (skipped or "error")
+            if limited:
+                result="rate_limited" if succeeded else "rate_limited_first"
+            else:
+                result=skipped or "error"
             with db:
                 db.execute("UPDATE feeds SET last_error=?,last_result=? WHERE url=?",
                            (f"{type(e).__name__}: {e}"[:500],result,url))
@@ -265,6 +269,7 @@ def scan(db,deadline):
             with db:
                 db.execute("UPDATE feeds SET last_success=?,last_error=NULL,last_result='ok' WHERE url=?",
                            (int(time.time()),url))
+        succeeded=True
     return feeds
 
 def discovery_health(db,feeds,rules_errors,recheck_deferrals=0):
@@ -273,7 +278,8 @@ def discovery_health(db,feeds,rules_errors,recheck_deferrals=0):
     rows=[tracked[url] for url in feeds]
     counts=Counter(row["last_result"] for row in rows)
     ok=counts["ok"]
-    failed=counts["error"]+counts["rate_limited"]
+    throttled=counts["rate_limited"]+counts["rate_limited_first"]
+    failed=counts["error"]+throttled
     skipped=counts["skipped_rate_limit"]+counts["skipped_budget"]
     stale=[row for row in rows if now-(row["last_success"] or row["tracked_at"])>=FEED_STALE_SECONDS]
     unseen=sum(row["last_success"] is None for row in rows)
@@ -288,7 +294,7 @@ def discovery_health(db,feeds,rules_errors,recheck_deferrals=0):
         db.execute("INSERT OR REPLACE INTO scan_health VALUES (1,?,?,?,?,?,?,?,?,?,?,?)",
                    (now,status,ok,failed,skipped,len(stale),unseen,pending_rules,pending_model,accepted,oldest_age))
     report=["## Discovery health","",f"**{status.title()}** · {ok}/{len(rows)} feeds read or unchanged",
-            "",f"- Failed: {failed} ({counts['rate_limited']} throttled). Skipped: {skipped} "
+            "",f"- Failed: {failed} ({throttled} throttled). Skipped: {skipped} "
             f"({counts['skipped_rate_limit']} after throttling, {counts['skipped_budget']} after the time budget).",
             f"- Stale: {len(stale)} (3 hours without a successful read). Never read successfully: {unseen}.",
             f"- Queue: {pending_rules} for rules, {pending_model} for the model, {accepted} accepted.",
@@ -309,18 +315,28 @@ def discovery_health(db,feeds,rules_errors,recheck_deferrals=0):
 WEB_BUILD_HOST="html-classic.itch.zone"
 WEB_BUILD=re.compile(r"https://html-classic\.itch\.zone/html/\d+/[\w./-]*")
 
-def web_build(raw):
-    # Only the build's entry page is read, as text: enough to see which emulator it loads.
+def web_build(raw,soup):
+    # Confirm that the entry page is embedded outside the creator's description.
+    frames=soup.select("iframe[src]")
+    for holder in soup.select(".iframe_placeholder[data-iframe]"):
+        if not holder.find_parent(class_="formatted_description"):
+            frames.extend(BeautifulSoup(holder["data-iframe"],"html.parser").select("iframe[src]"))
+    embedded=next((frame["src"] for frame in frames
+                   if not frame.find_parent(class_="formatted_description")
+                   and WEB_BUILD.fullmatch(frame["src"])),None)
     page=raw.decode("utf-8","replace").replace("&quot;",'"').replace("\\/","/")
-    m=WEB_BUILD.search(page)
-    if not m: return None
+    match=WEB_BUILD.search(page)
+    url=embedded or (match.group(0) if match else None)
+    if url is None:
+        return None,False
     try:
-        _,_,body=get(m.group(0),1_000_000)
+        _,_,body=get(url,1_000_000)
     except RateLimited:
         raise
     except Exception:
-        return None
-    return classifier.web_emulator(body.decode("utf-8","replace") if isinstance(body,bytes) else body)
+        return None,False
+    hint,runtime=classifier.web_emulator_evidence(body.decode("utf-8","replace") if isinstance(body,bytes) else body)
+    return hint, bool(embedded and runtime)
 
 def parse_itch_date(text):
     # itch shows the exact time in the title of the info panel's <abbr>, such as "01 December 2026 @ 15:27 UTC".
@@ -358,8 +374,10 @@ def page_data(url):
     # Only explicit itch metadata disclosure, not a mention in a game description.
     ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
     # The classifier adds the title, install notes, exact file flags and numbered evidence.
+    emulator,verified_emulator=web_build(body,soup)
     return classifier.extract(body,dict(meta=meta,image=images[0] if images else None,images=images,ai=ai,
-                                        files=files,web_emulator=web_build(body),published_at=published_at))
+                                        files=files,web_emulator=emulator,verified_emulator=verified_emulator,
+                                        published_at=published_at))
 
 def page_artwork(soup):
     candidates=[]
@@ -615,13 +633,12 @@ def classify_release(db,row,page,overrides,model):
     previous=json.loads(row["previous_evidence"] or "{}") if recheck else {}
     try:
         found=markers.compute(page,"decision")
-        concrete=markers.concrete_evidence(page,found)
+        concrete=markers.concrete_evidence(page)
     except (KeyError,TypeError,ValueError) as e:
         raise ClassificationInputError(f"{type(e).__name__}: {e}") from e
     new_evidence=markers.new_recheck_evidence(concrete,previous) if recheck else set()
     if recheck and digest==row["previous_hash"] and not new_evidence:
-        with db:
-            db.execute("UPDATE releases SET needs_model=0,retries=0,next_retry=0 WHERE url=?",(url,))
+        storage.finish_unchanged_recheck(db,url)
         return
     rom_feed=bool(db.execute("SELECT 1 FROM release_feeds WHERE release_url=? AND feed_url LIKE '%/tag-gameboy-rom.xml'",(url,)).fetchone())
     # An archive in the ROM tag feed counts toward the hashtag; an arbitrary archive does not.
@@ -646,7 +663,7 @@ def classify_release(db,row,page,overrides,model):
         verdict,reason=result
         from_model=provider not in ("rules","override")
         cited=[e["section"] for e in model.last_evidence] if from_model else None
-        review_required=recheck and verdict and provider!="override" and not markers.can_reopen(provider,reason,new_evidence)
+        review_required=recheck and verdict and provider!="override" and not markers.can_reopen(page,provider,reason,new_evidence)
         if cited is not None:
             found["cited_sections"]=sorted(set(cited))
         try:
@@ -877,11 +894,12 @@ def main():
             # The owner's true posts a game whatever its history.
             earlier=excluded=None
             if row["url"] not in reposts:
-                excluded=next((url for url,same_page in storage.excluded_rename_candidates(db,row["url"],overrides)
-                               if same_page or redirects_to(url,row["url"])),None)
-                if excluded is None:
-                    earlier=next(iter(storage.posted_same_page(db,row["url"])),None) or next(
-                        (u for u in storage.posted_with_same_slug(db,row["url"]) if redirects_to(u,row["url"])),None)
+                earlier=next((u for u in storage.posted_same_page(db,row["url"]) if overrides.get(u) is not False),None) or next(
+                    (u for u in storage.posted_with_same_slug(db,row["url"])
+                     if overrides.get(u) is not False and redirects_to(u,row["url"])),None)
+                if earlier is None:
+                    excluded=next((url for url,same_page in storage.excluded_rename_candidates(db,row["url"],overrides)
+                                   if same_page or redirects_to(url,row["url"])),None)
             if excluded:
                 if not preview:
                     storage.mark_excluded_move(db,row["url"],excluded)

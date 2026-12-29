@@ -120,6 +120,22 @@ class ReportTests(unittest.TestCase):
             self.assertIn("rejected",held)
             self.assertIn("Suggested yes without new concrete Game Boy evidence",held)
 
+    def test_withdrawn_recheck_leaves_review_queue_but_remains_in_csv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=self.build(tmp,{})
+            url="https://a.itch.io/accepted-one"
+            with storage.connect(root/"state/releases.sqlite3") as db:
+                storage.decision(db,url,False,"Prior rejection","model","old")
+                storage.observe_recheck_candidate(db,url,"Suggested yes","model","new",
+                                                  '{"review_required":true}',"prompt")
+                storage.finish_unchanged_recheck(db,url)
+            with patch.object(review_report,"ROOT",root),patch.dict(os.environ,{"GITHUB_STEP_SUMMARY":""}):
+                review_report.main()
+            report=(root/"review-output/review.md").read_text()
+            held=report.split("## Rechecks awaiting approval")[1].split("## Needs a look")[0]
+            self.assertIn("0 suggested approvals",held)
+            self.assertIn("Suggested yes",(root/"review-output/classifications.csv").read_text())
+
     def test_feed_csv_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=self.build(tmp,{})

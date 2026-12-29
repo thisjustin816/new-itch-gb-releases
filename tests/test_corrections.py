@@ -260,6 +260,34 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(fake.published,[unrelated])
         self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",renamed),[("rejected",)])
 
+    def test_live_rename_wins_over_deleted_duplicate(self):
+        deleted_uri=BASE+"3aaaaaaaaaaaa"
+        live_uri=BASE+"3bbbbbbbbbbbb"
+        old=self.seed_page("https://lqpr.itch.io/deleted","Old duplicate",1797988518,deleted_uri)
+        self.seed_page("https://lqpr.itch.io/live","Live page",1797988518,live_uri)
+        self.write_overrides({old:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        newest=self.seed_page("https://lqpr.itch.io/new","Renamed",1797988518)
+        self.run_bot(fake)
+        self.assertEqual(fake.deleted,[deleted_uri])
+        self.assertEqual(fake.published,[])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",newest),[("archived",)])
+        self.assertEqual(self.query("SELECT uri FROM historical_posts WHERE release_url=?",newest),[(live_uri,)])
+
+    def test_rename_of_archived_alias_with_only_deleted_post_stays_excluded(self):
+        uri=BASE+"3aaaaaaaaaaaa"
+        original=self.seed_page("https://original.itch.io/old","Original",1797988518,uri)
+        alias=self.seed("maker","archived",(uri,))
+        self.write_overrides({original:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        newest=self.seed("renamed","accepted")
+        self.moves={(alias,newest)}
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",newest),[("rejected",)])
+
     def test_false_override_follows_confirmed_creator_rename(self):
         old=self.seed("old","rejected")
         new=self.seed("new","accepted")
