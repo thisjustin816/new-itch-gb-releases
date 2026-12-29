@@ -172,6 +172,55 @@ class WebBuildTests(unittest.TestCase):
             self.assertTrue(c.web_emulator(entry),entry)
         for entry in ['<script src="three.min.js">','<script src="godot.js">',"EJS_core = 'gba';"]:
             self.assertFalse(c.web_emulator(entry),entry)
+    def test_verified_runtime_requires_structured_script_or_configured_loader(self):
+        for entry,expected in (
+            ("<script>c.gb=2</script>",(False,False)),
+            ("<script>c.gbc=2</script>",(False,False)),
+            ('<script>loadRom("rom/game.gbc")</script>',(True,False)),
+            ('<p>binjgb and SameBoy</p>',(False,False)),
+            ('<script src="js/binjgb.js"></script>',(True,True)),
+            ("<script>EJS_core = 'gb';</script><script src='loader.js'></script>",(True,True)),
+            ("<script>EJS_core = 'gba';</script><script src='loader.js'></script>",(False,False)),
+        ):
+            with self.subTest(entry=entry):
+                self.assertEqual(c.web_emulator_evidence(entry),expected)
+
+    def test_first_pass_distinguishes_players_from_unverified_rom_references(self):
+        for entry,expected in (
+            ('<script src="dist/wasmboy.wasm.umd.js"></script>',True),
+            ('<script type="module">import { WasmBoy } from "./wasmboy.esm.js";</script>',True),
+            ('<div data-rom="rom/game.gb"></div><script src="player.js"></script>',None),
+            ('<script>fetch(`rom/game.gb`)</script>',None),
+            ('<iframe src="gambatte/index.html?rom=game.gb"></iframe>',True),
+            ('<script>c.gb=2</script>',False),
+            ('<p>binjgb and SameBoy</p>',False),
+        ):
+            with self.subTest(entry=entry):
+                page=self.page(entry)
+                verdict=c.rule(page)
+                self.assertIs(verdict[0] if verdict else None,expected)
+                self.assertIs(page["verified_emulator"],expected is True)
+                if expected is None:
+                    self.assertIn("runtime is unverified",page["content"])
+
+    def test_build_url_preserves_query_and_rejects_unapproved_authorities_and_paths(self):
+        valid="https://html-classic.itch.zone/html/123/index.html?v=1700000000"
+        self.assertEqual(bot.web_build_url(valid+"#play"),valid)
+        for url in (
+            "https://evil.example/html/123/index.html?v=1",
+            "https://html-classic.itch.zone.evil.example/html/123/index.html",
+            "https://html-classic.itch.zone:444/html/123/index.html",
+            "https://user@html-classic.itch.zone/html/123/index.html",
+            "https://html-classic.itch.zone/html/123/../../other",
+            "https://html-classic.itch.zone/html/123/%2e%2e/other",
+        ):
+            with self.subTest(url=url):
+                self.assertIsNone(bot.web_build_url(url))
+                raw=f'<iframe src="{url}"></iframe>'.encode()
+                with patch.object(bot,"get") as get:
+                    self.assertEqual(bot.web_build(raw,bot.BeautifulSoup(raw,"html.parser")),(None,False))
+                get.assert_not_called()
+
     def test_gb_emulator_build_is_positive(self):
         page=self.page('<script src="binjgb.js"></script>')
         self.assertEqual(c.rule(page),(True,"Browser build runs a GB/GBC emulator"))

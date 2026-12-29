@@ -8,7 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import bot
 import storage
@@ -197,8 +197,50 @@ class ImageTests(unittest.TestCase):
     def test_page_image_is_preferred_over_rss_crop(self):
         page="https://img.itch.zone/aW1n/original/a.png"
         crop="https://img.itch.zone/aW1n/315x250%23c/a.png"
-        self.assertEqual(bot.post_image(row(image_url=page,rss_image=crop)),page)
-        self.assertEqual(bot.post_image(row(image_url=None,rss_image=crop)),crop)
+        self.assertEqual(bot.artwork_candidates(row(image_url=page,rss_image=crop)),[page,crop])
+        self.assertEqual(bot.artwork_candidates(row(image_url=None,rss_image=crop)),[crop])
+
+    def test_invalid_artwork_falls_back_to_validated_rss_image(self):
+        page="https://img.itch.zone/broken.png"
+        rss="https://img.itch.zone/valid.png"
+        png=self.encode(Image.new("RGB",(8,8)),"PNG")
+        with patch.object(bot,"get",side_effect=[(200,{},b"not art"),(200,{},png)]) as get:
+            selected,(data,size)=bot.prepare_artwork(row(image_url=page,rss_image=rss,
+                artwork_urls='["https://not-itch.example/bad","https://img.itch.zone/broken.png"]'))
+        self.assertEqual((selected,size),(rss,(8,8)))
+        self.assertTrue(data.startswith(b"\x89PNG"))
+        self.assertEqual([call.args[0] for call in get.call_args_list],[page,rss])
+
+    def test_legacy_candidate_refreshes_page_artwork_without_browser_fetch(self):
+        page="https://img.itch.zone/broken.png"
+        shot="https://img.itch.zone/shot.png"
+        png=self.encode(Image.new("RGB",(8,8)),"PNG")
+        html=f'<meta property="og:image" content="{page}"><ul class="screenshot_list"><img src="{shot}"></ul>'
+        with patch.object(bot,"get",side_effect=[(200,{},b"not art"),(200,{},html.encode()),(200,{},png)]) as get:
+            selected,_=bot.prepare_artwork(row(image_url=page,artwork_urls=None))
+        self.assertEqual(selected,shot)
+        self.assertEqual([call.args[0] for call in get.call_args_list],[page,row()["url"],shot])
+
+    def test_upload_rejecting_oversized_blob_can_try_next_candidate(self):
+        pds=Mock()
+        pds.post.side_effect=[Response(413),Response(payload={"blob":"second"}),Response(payload={"uri":"u"})]
+        game=row(image_url="https://img.itch.zone/one.png",rss_image="https://img.itch.zone/two.png")
+        with patch.object(bot,"image_data",return_value=(b"img","image/png",(8,8))), \
+                patch.object(bot,"creator_mention",return_value=None),patch.object(BLUESKY,"find",return_value=None):
+            self.assertEqual(client(pds).publish(game),{"uri":"u"})
+        self.assertEqual(pds.post.call_args.kwargs["json"]["record"]["embed"]["images"][0]["image"],"second")
+
+    def test_upload_auth_and_record_errors_do_not_send_text_only(self):
+        game=row(image_url="https://img.itch.zone/one.png",artwork_retries=bot.ARTWORK_ATTEMPTS)
+        for responses in ([Response(401)],[Response(payload={"blob":"one"}),Response(503)]):
+            with self.subTest(status=responses[-1].status_code):
+                pds=Mock()
+                pds.post.side_effect=responses
+                with patch.object(bot,"image_data",return_value=(b"img","image/png",(8,8))), \
+                        patch.object(bot,"creator_mention",return_value=None),patch.object(BLUESKY,"find",return_value=None):
+                    with self.assertRaisesRegex(RuntimeError,"HTTP"):
+                        client(pds).publish(game)
+                self.assertEqual(pds.post.call_count,len(responses))
 
     def test_non_cdn_host_is_refused(self):
         with self.assertRaises(ValueError):
@@ -343,6 +385,47 @@ class PublishGuardTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT count(*) FROM posts").fetchone()[0],2)
         db.close()
 
+    def test_artwork_failures_are_separate_and_eventually_publish_text(self):
+        self.mark_archive_imported()
+        pds=FakePds()
+        url="https://test.itch.io/game0"
+        path="https://img.itch.zone/invalid.png"
+        db=storage.connect(self.path)
+        self.addCleanup(db.close)
+        with db:
+            db.execute("UPDATE releases SET image_url=?,artwork_urls='[]' WHERE url=?",(path,url))
+        opts=dict(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true",MAX_POSTS="1")
+        with patch.object(bot,"Bluesky",lambda: client(pds)),patch.object(bot,"creator_mention",return_value=None), \
+                patch.object(bot,"get",return_value=(200,{},b"broken image")):
+            for failures in range(1,bot.ARTWORK_ATTEMPTS):
+                self.assertEqual(self.run_bot(**opts),1)
+                self.assertEqual(db.execute("SELECT status,retries,artwork_retries FROM releases WHERE url=?",
+                                            (url,)).fetchone()[:],("accepted",0,failures))
+                self.assertEqual(pds.creates,0)
+                with db: db.execute("UPDATE releases SET next_retry=0 WHERE url=?",(url,))
+            with patch.object(pds,"post",wraps=pds.post) as send:
+                self.assertEqual(self.run_bot(**opts),0)
+            self.assertNotIn("embed",send.call_args.kwargs["json"]["record"])
+        self.assertEqual(pds.creates,1)
+        self.assertEqual([r[0] for r in db.execute("SELECT stage FROM attempts")],
+                         ["artwork"]*(bot.ARTWORK_ATTEMPTS-1))
+
+    def test_artwork_rate_limit_never_counts_or_tries_other_images(self):
+        self.mark_archive_imported()
+        pds=FakePds()
+        db=storage.connect(self.path)
+        self.addCleanup(db.close)
+        with db:
+            db.execute("""UPDATE releases SET image_url='https://img.itch.zone/one',
+                        rss_image='https://img.itch.zone/two',artwork_retries=2""")
+        with patch.object(bot,"Bluesky",lambda: client(pds)), \
+                patch.object(bot,"get",side_effect=bot.RateLimited("CDN 429")) as get:
+            self.assertEqual(self.run_bot(PUBLISH="true",ARCHIVE_READY="true",PUBLISH_ENABLED="true"),1)
+        get.assert_called_once()
+        self.assertEqual(pds.creates,0)
+        self.assertEqual(db.execute("SELECT artwork_retries FROM releases WHERE url LIKE '%game0'").fetchone()[0],2)
+        self.assertEqual(db.execute("SELECT stage FROM attempts").fetchone()[0],"artwork")
+
     def test_repeated_publish_failures_are_held_until_overridden(self):
         self.mark_archive_imported()
         class Broken:
@@ -405,14 +488,21 @@ class PublishGuardTests(unittest.TestCase):
             self.assertEqual(self.run_bot(PUBLISH="false",TIME_BUDGET_SECONDS="1"),0)
 
 def downgrade_to_v3(db):
-    """Undo the v4, v5 and v7 schema changes so the next open runs those migrations."""
+    """Undo later schema changes so the next open runs those migrations."""
     with db:
         db.execute("DROP TABLE baseline_skipped")
         db.execute("ALTER TABLE feeds DROP COLUMN baselined")
+        db.execute("DROP TABLE IF EXISTS scan_health")
+        for column in ("tracked_at","last_result","last_attempt"):
+            if column in [r[1] for r in db.execute("PRAGMA table_info(feeds)")]:
+                db.execute(f"ALTER TABLE feeds DROP COLUMN {column}")
         if "listing" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
             db.execute("ALTER TABLE releases DROP COLUMN listing")
         if "raw_item" in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
             db.execute("ALTER TABLE releases DROP COLUMN raw_item")
+        for column in ("recheck_probes","recheck_after","artwork_urls","artwork_retries"):
+            if column in [r[1] for r in db.execute("PRAGMA table_info(releases)")]:
+                db.execute(f"ALTER TABLE releases DROP COLUMN {column}")
         db.execute("PRAGMA user_version=3")
 
 class DatabaseTests(unittest.TestCase):
@@ -431,7 +521,7 @@ class DatabaseTests(unittest.TestCase):
         statuses=raw.execute("SELECT status,count(*) FROM releases GROUP BY status").fetchall()
         raw.close()
         db=storage.connect(self.path)
-        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],7)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],storage.SCHEMA_VERSION)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE baselined=1").fetchone()[0],0)
         self.assertEqual(db.execute("SELECT count(*) FROM feeds WHERE etag IS NOT NULL OR modified IS NOT NULL").fetchone()[0],0)
         titles=[r[0] for r in db.execute("SELECT title FROM releases WHERE status NOT IN ('posted','archived')")]

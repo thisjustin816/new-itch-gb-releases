@@ -2,6 +2,7 @@
 import json
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 from local_model import LocalModel
 
@@ -24,13 +25,19 @@ DESKTOP={"windows","macos","linux","android"}
 LARGE_UPLOAD_MB=16
 SIZE=r"(\d+(?:\.\d+)?)\s*(kB|MB|GB)\b"
 ROM_UPLOAD_MB=8
-# Emulators and ROM references that a GB/GBC browser build loads from its entry page.
-WEB_GB_EMU=r"binjgb|wasmboy|gameboy\.js|gbc\.js|gameboycore|gambatte|sameboy|EJS_core\s*=\s*[\"'](?:gb|gbc|gambatte|sameboy)[\"']|[\w/-]+\.gbc?\b"
+# Recognized GB/GBC runtime scripts and structured EmulatorJS configuration.
+GB_RUNTIME=re.compile(r"(?:binjgb|wasmboy|gameboy|gbc|gameboycore|gambatte|sameboy)"
+                      r"(?:[._-](?:min|wasm|umd|esm|[0-9]+))*\.js$",re.I)
+MODULE_IMPORT=re.compile(r"""(?:^|[;\n])\s*import\s+(?:[\w\s{},*]+\s+from\s*)?(['"])([^'"\s]+)\1""")
+EJS_CORE=re.compile(r"""\bEJS_core\s*=\s*(['"])(?:gb|gbc|gambatte|sameboy)\1""",re.I)
+ROM_PATH=r"""[\w./% -]+\.gbc?(?:\?[^'"`\s]*)?"""
+QUOTED_ROM=re.compile(r"""(['"`])("""+ROM_PATH+r""")\1""",re.I)
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 # An edition for the Playdate, which can list a Game Boy tool it was first made with. "Playdate" alone is also an ordinary title word.
 PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
 # Any wording that hints at a Game Boy build, wider than GB: "GB" alone unless it is a storage size, and common non-English names.
 GB_HINT=r"(?<![A-Za-z])(?<!\d)(?<!\d )GB(?![A-Za-z])|ゲームボーイ|게임\s*보이|гейм\s*бой"
+INSTALL_COMPATIBILITY=r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b"
 def match(p,s):return re.search(p,s,re.I)
 
 def tag_key(tag):return re.sub(r"[^a-z0-9]","",tag.lower())
@@ -61,8 +68,45 @@ def text(n):
 def unique(items):
     return list(dict.fromkeys(x for x in items if x))
 
+def web_emulator_evidence(entry_page):
+    """Return a classifier hint and stronger evidence of a declared runtime."""
+    soup=BeautifulSoup(entry_page,"html.parser")
+    scripts=[script for script in soup.find_all("script")
+             if script.get("type","").lower() in ("","module","text/javascript","application/javascript")]
+    script_urls=[script.get("src","") for script in scripts]
+    for script in scripts:
+        if script.get("type","").lower()=="module":
+            script_urls.extend(path for _,path in MODULE_IMPORT.findall(script.get_text()))
+    sources=[]
+    for url in script_urls:
+        try:
+            source=urlsplit(url)
+            if source.scheme in ("","https"):
+                sources.append(source.path.rsplit("/",1)[-1])
+        except ValueError:
+            continue
+    inline="\n".join(script.get_text() for script in scripts)
+    if not scripts and soup.find() is None:
+        inline=entry_page  # Some entry responses contain standalone JavaScript.
+    core=bool(EJS_CORE.search(inline))
+    rom_hint=bool(QUOTED_ROM.search(inline) and (scripts or match(r"\b(?:loadRom|fetch)\s*\(",inline)))
+    gambatte=False
+    for frame in soup.select("iframe[src]"):
+        try:
+            source=urlsplit(frame["src"])
+            if source.scheme in ("","https") and "gambatte" in source.path.lower().split("/"):
+                gambatte=any(match(r"^"+ROM_PATH+r"$",rom) for rom in parse_qs(source.query).get("rom",[]))
+                if gambatte:
+                    break
+        except ValueError:
+            continue
+    data_rom=any(match(r"^"+ROM_PATH+r"$",node["data-rom"]) for node in soup.select("[data-rom]"))
+    runtime=gambatte or any(GB_RUNTIME.fullmatch(src) for src in sources)
+    verified=runtime or (core and any(src.lower()=="loader.js" for src in sources))
+    return verified or core or data_rom or rom_hint,verified
+
 def web_emulator(entry_page):
-    return bool(match(WEB_GB_EMU,entry_page))
+    return web_emulator_evidence(entry_page)[0]
 
 def extract(raw,base):
     soup=BeautifulSoup(raw,"html.parser")
@@ -107,6 +151,8 @@ def extract(raw,base):
         if base["meta"].get(k):add("Metadata "+k,base["meta"][k])
     for item in names[:25]:add("Download",item)
     for item in install[:8]:add("Install",item)
+    if base.get("weak_web_emulator_hint"):
+        add("Browser build","GB/GBC ROM or emulator reference in the entry page. The runtime is unverified.")
     for item in chosen[:45]:add("Description",item)
     evidence=[]
     total=0
@@ -114,7 +160,8 @@ def extract(raw,base):
         if total+len(value)>12000:break
         evidence.append({"id":len(evidence)+1,"section":section,"text":value})
         total+=len(value)+len(section)+12
-    data=dict(base,title=title,subtitle=subtitle,install=install,files=names,evidence=evidence)
+    data=dict(base,title=title,subtitle=subtitle,install=install,files=names,evidence=evidence,
+              description_blocks=blocks)
     # Exact visible file extension only. ZIP names are not proof of contained files.
     data["gb"]=bool(match(r"\.gbc?(?![\w.])"," ".join(names)))
     data["gba"]=bool(match(r"\.gba(?![\w.])"," ".join(names)))
@@ -160,7 +207,7 @@ def rule(page):
     # Strong installation evidence is scoped to the actual release.
     if match(GB_EMU,install) and not gba_title:
         return True,"Installation instructions name a GB/GBC emulator"
-    if match(GB,install) and match(r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b",install):
+    if match(GB,install) and match(INSTALL_COMPATIBILITY,install):
         if not gba_title:return True,"Installation instructions specify GB/GBC hardware or emulator"
     if match(GB_DEV,engine) and not mixed_engine and not gba_title:
         return True,"Made with: "+engine
@@ -185,8 +232,8 @@ def rule(page):
     # A browser-only release whose build loads no GB/GBC emulator. A failed build fetch is None, not False.
     if page.get("web_emulator") is False and platforms=={"html5"} and not page["files"]:
         return False,"Browser-only build without a GB/GBC emulator"
-    # A strict tag, such as a jam, marks the Game Boy look as often as a Game Boy release, so the model alone cannot approve it.
-    if strict_page(page["meta"].get("tags","")) and not gb_text:
+    # A jam tag alone is insufficient. A ROM or emulator reference in the build warrants model review.
+    if strict_page(page["meta"].get("tags","")) and not gb_text and not page.get("weak_web_emulator_hint"):
         return False,"Jam tag only, with no Game Boy evidence"
     # Downloads are listed, but only a page tag suggests the Game Boy. A page with no downloads may still get its ROM, and a browser build that could not be read may be one, so those stay with the model.
     tags={tag_key(t) for t in page["meta"].get("tags","").split(",")}-{""}

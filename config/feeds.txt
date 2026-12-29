@@ -1,4 +1,4 @@
-# Largest first, by items in the last 90 days. A 429 response stops the scan, so the sparsest feeds are the ones skipped.
+# Default tie order is largest first by items in the last 90 days. Scans start with the least recently served feeds.
 https://itch.io/games/newest/tag-gameboy-rom.xml
 https://itch.io/games/newest/tag-gameboy-color.xml
 https://itch.io/games/newest/tag-gbc.xml

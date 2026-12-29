@@ -10,7 +10,7 @@ import review_report
 import storage
 
 def row(verdict,provider="qwen",**evidence):
-    return dict(verdict=verdict,provider=provider,evidence=json.dumps(evidence))
+    return dict(verdict=verdict,provider=provider,evidence=json.dumps(evidence),reason="Made with: GB Studio")
 
 class AuditFlagTests(unittest.TestCase):
     def test_model_yes_without_file_or_rom_tag_is_flagged(self):
@@ -34,10 +34,27 @@ class AuditFlagTests(unittest.TestCase):
         self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(description_mentions_gb=False,tag_tier="trusted")))),[])
         self.assertEqual(review_report.audit_flags(row(1,**dict(weak,markers=dict(error="KeyError")))),[])
         self.assertEqual(review_report.audit_flags(row(0,rom_feed_or_file=False,markers=dict(description_mentions_gb=False,tag_tier="neutral"))),[])
-    def test_rules_overrides_and_missing_evidence_are_not_flagged(self):
-        self.assertEqual(review_report.audit_flags(row(1,"rules",gb_extension_detected=False,rom_feed_or_file=False)),[])
+    def test_rule_yes_with_indirect_evidence_and_rule_no_with_rom_are_flagged(self):
+        self.assertEqual(len(review_report.audit_flags(row(1,"rules",download_listing=[],gb_extension_detected=False))),1)
+        self.assertEqual(len(review_report.audit_flags(row(0,"rules",rom_feed_or_file=True))),1)
+        self.assertEqual(review_report.audit_flags(row(1,"rules",download_listing=["x.gb"],gb_extension_detected=True)),[])
+        self.assertEqual(review_report.audit_flags(row(1,"rules",download_listing=[],markers={"web_emulator":True})),[])
+
+    def test_overrides_and_missing_evidence_are_not_flagged(self):
         self.assertEqual(review_report.audit_flags(row(1,"override",gb_extension_detected=False,rom_feed_or_file=False)),[])
         self.assertEqual(review_report.audit_flags(dict(verdict=1,provider="qwen",evidence=None)),[])
+
+    def test_rule_sample_is_bounded_stable_and_recent(self):
+        now=4_000_000
+        rows=[(dict(provider="rules", release_url=f"https://x.itch.io/{i}", verdict=i%2,
+                    decided_at=now),["flag"]) for i in range(20)]
+        rows.append((dict(provider="rules", release_url="https://x.itch.io/old", verdict=1,
+                          decided_at=0),["flag"]))
+        sample=review_report.rule_sample(rows,now)
+        self.assertEqual(sample,review_report.rule_sample(reversed(rows),now))
+        self.assertNotEqual(sample,review_report.rule_sample(rows,now+7*86400))
+        self.assertEqual([r["verdict"] for r,_ in sample],[1,1,0,0])
+        self.assertNotIn(rows[-1],sample)
 
 class ReportTests(unittest.TestCase):
     def build(self,tmp,labels):
@@ -84,6 +101,41 @@ class ReportTests(unittest.TestCase):
         text,_=self.run_report({"https://a.itch.io/labeled-one":False})
         for word in ("precision","accuracy:","recall"):
             self.assertNotIn(word,text.lower().replace("not accuracy",""))
+    def test_held_recheck_is_listed_with_prior_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=self.build(tmp,{})
+            url="https://a.itch.io/accepted-one"
+            with storage.connect(root/"state/releases.sqlite3") as db:
+                storage.decision(db,url,False,"Prior rejection","model","old")
+                storage.observe_recheck_candidate(db,url,"Suggested yes","model","new",
+                                                  '{"review_required":true}',"prompt")
+                answer=metrics.release_answers(db,{},0)[url]
+                self.assertFalse(answer["answer"])
+                self.assertFalse(answer["corrected"])
+            with patch.object(review_report,"ROOT",root),patch.dict(os.environ,{"GITHUB_STEP_SUMMARY":""}):
+                review_report.main()
+            report=(root/"review-output/review.md").read_text()
+            held=report.split("## Rechecks awaiting approval")[1].split("## Needs a look")[0]
+            self.assertIn("accepted-one",held)
+            self.assertIn("rejected",held)
+            self.assertIn("Suggested yes without new concrete Game Boy evidence",held)
+
+    def test_withdrawn_recheck_leaves_review_queue_but_remains_in_csv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=self.build(tmp,{})
+            url="https://a.itch.io/accepted-one"
+            with storage.connect(root/"state/releases.sqlite3") as db:
+                storage.decision(db,url,False,"Prior rejection","model","old")
+                storage.observe_recheck_candidate(db,url,"Suggested yes","model","new",
+                                                  '{"review_required":true}',"prompt")
+                storage.finish_unchanged_recheck(db,url)
+            with patch.object(review_report,"ROOT",root),patch.dict(os.environ,{"GITHUB_STEP_SUMMARY":""}):
+                review_report.main()
+            report=(root/"review-output/review.md").read_text()
+            held=report.split("## Rechecks awaiting approval")[1].split("## Needs a look")[0]
+            self.assertIn("0 suggested approvals",held)
+            self.assertIn("Suggested yes",(root/"review-output/classifications.csv").read_text())
+
     def test_feed_csv_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=self.build(tmp,{})

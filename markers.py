@@ -9,7 +9,7 @@ import classifier
 from classifier import DESKTOP, ENGINE, GB, GB_DEV, GBA, MADE_WITH_GB_DEV, MOVED_ON, match
 
 VERSION = 4
-SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Description): ")
+SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Browser build|Description): ")
 
 def tag_tier(tags):
     """trusted, strict or neutral, using the same tiers as the strict-tag rule."""
@@ -57,6 +57,56 @@ def compute(page, source, cited=None):
     if cited is not None:
         out["cited_sections"] = sorted(set(cited))
     return out
+
+def gb_studio_field(value):
+    return bool(re.fullmatch(r"GB[\s._-]*Studio",value.strip(),re.I))
+
+def concrete_evidence(page):
+    """Signals from downloads, the embedded runtime, and itch's structured metadata."""
+    signals={
+        "rom":page["gb"],
+        "emulator":page.get("verified_emulator") is True,
+        "made_with":gb_studio_field(page["meta"].get("made with","")),
+    }
+    return sorted(key for key,present in signals.items() if present)
+
+NON_GB_CLAIM=re.compile(
+    r"\b(?:PC|Windows|macOS|Linux|Android|Playdate|GBA|Game Boy Advance)[ -]+"
+    r"(?:only|build|game|version|edition|port)\b"
+    r"|\b(?:only\s+(?:runs?|plays?|works?)\s+on|built\s+(?:only\s+)?for)\s+"
+    r"(?:a\s+)?(?:PC|Windows|macOS|Linux|Android|Playdate|GBA|Game Boy Advance)\b"
+    r"|\b(?:not|never|cannot|can['’]t|won['’]t|doesn['’]t|don['’]t)\s+(?:(?:run|play|work)\s+on|compatible\s+with)\s+"
+    r"(?:an?\s+)?(?:(?:real|original|actual)\s+hardware|(?:real\s+)?Game\s*Boy)\b"
+    r"|\b(?:is\s+not|isn['’]t)\s+an?\s+Game\s*Boy(?:\s+Colou?r)?\s+game\b",re.I)
+
+def made_with_contradicted(page):
+    platforms={p.strip().lower() for p in page["meta"].get("platforms","").split(",") if p.strip()}
+    text=[page["title"],*page["install"],*page.get("description_blocks",[page["content"]])]
+    return (page["gba"] or bool(platforms and platforms<=DESKTOP)
+            or any(match(r"\.(?:exe|msi|apk|dmg|appimage|deb|rpm|pdx)(?![\w.])",name) for name in page["files"])
+            or any(NON_GB_CLAIM.search(part) for part in text))
+
+def new_recheck_evidence(current, previous):
+    if "concrete_evidence" in previous:
+        return set(current)-set(previous["concrete_evidence"])
+    # Legacy snapshots did not record every signal. Require affirmative evidence
+    # of previous absence and ignore markers made from a later refetch.
+    old_markers=previous.get("markers") or {}
+    absent=set()
+    if previous.get("gb_extension_detected") is False or previous.get("download_listing")==[]:
+        absent.add("rom")
+    if "metadata" in previous and not gb_studio_field(previous["metadata"].get("made with","")):
+        absent.add("made_with")
+    if old_markers.get("source")=="decision":
+        if "web_emulator" in old_markers and old_markers["web_emulator"] is not True:
+            absent.add("emulator")
+    return set(current)&absent
+
+def can_reopen(page, provider, reason, new_evidence):
+    if new_evidence & {"rom","emulator"}:
+        return True
+    return ("made_with" in new_evidence and provider=="rules" and reason.startswith("Made with: ")
+            and not made_with_contradicted(page))
 
 def unavailable(source, reason):
     """Stands in for markers when a page can no longer be read, so it is not tried again."""

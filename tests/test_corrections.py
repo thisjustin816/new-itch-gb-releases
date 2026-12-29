@@ -246,6 +246,58 @@ class CorrectionTests(unittest.TestCase):
         self.run_bot(fake)
         self.assertEqual(fake.deleted,[uri])
 
+    def test_deleted_game_cannot_reappear_under_renamed_slug(self):
+        uri=BASE+"3aaaaaaaaaaaa"
+        old=self.seed_page("https://lqpr.itch.io/cd","Original",1797988518,uri)
+        self.write_overrides({old:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.deleted,[uri])
+        self.write_overrides({})
+        renamed=self.seed_page("https://lqpr.itch.io/cdi","Retitled",1797988518)
+        unrelated=self.seed_page("https://other.itch.io/cd","Original",1797988518)
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[unrelated])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",renamed),[("rejected",)])
+
+    def test_live_rename_wins_over_deleted_duplicate(self):
+        deleted_uri=BASE+"3aaaaaaaaaaaa"
+        live_uri=BASE+"3bbbbbbbbbbbb"
+        old=self.seed_page("https://lqpr.itch.io/deleted","Old duplicate",1797988518,deleted_uri)
+        self.seed_page("https://lqpr.itch.io/live","Live page",1797988518,live_uri)
+        self.write_overrides({old:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        newest=self.seed_page("https://lqpr.itch.io/new","Renamed",1797988518)
+        self.run_bot(fake)
+        self.assertEqual(fake.deleted,[deleted_uri])
+        self.assertEqual(fake.published,[])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",newest),[("archived",)])
+        self.assertEqual(self.query("SELECT uri FROM historical_posts WHERE release_url=?",newest),[(live_uri,)])
+
+    def test_rename_of_archived_alias_with_only_deleted_post_stays_excluded(self):
+        uri=BASE+"3aaaaaaaaaaaa"
+        original=self.seed_page("https://original.itch.io/old","Original",1797988518,uri)
+        alias=self.seed("maker","archived",(uri,))
+        self.write_overrides({original:False})
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        newest=self.seed("renamed","accepted")
+        self.moves={(alias,newest)}
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[])
+        self.assertEqual(self.query("SELECT status FROM releases WHERE url=?",newest),[("rejected",)])
+
+    def test_false_override_follows_confirmed_creator_rename(self):
+        old=self.seed("old","rejected")
+        new=self.seed("new","accepted")
+        same_slug=self.seed("unrelated","accepted")
+        self.write_overrides({old:False})
+        self.moves={(old,new)}
+        fake=FakeBluesky()
+        self.run_bot(fake)
+        self.assertEqual(fake.published,[same_slug])
+
     def test_both_addresses_queued_in_one_run_post_once(self):
         old=self.seed_page("https://lqpr.itch.io/cd","Chadam",1797988518)
         self.seed_page("https://lqpr.itch.io/cdi","Chadam, Round I",1797988518)
@@ -401,11 +453,19 @@ class MigrationTests(unittest.TestCase):
             storage.discover(db,FEED,[dict(url="https://a.itch.io/x",title="X",published=1,excerpt="")],now=2)
             db.execute("DROP TABLE deleted_posts")
             db.execute("ALTER TABLE releases DROP COLUMN raw_item")
+            db.execute("DROP TABLE scan_health")
+            db.execute("ALTER TABLE feeds DROP COLUMN tracked_at")
+            db.execute("ALTER TABLE feeds DROP COLUMN last_result")
+            db.execute("ALTER TABLE feeds DROP COLUMN last_attempt")
+            db.execute("ALTER TABLE releases DROP COLUMN recheck_probes")
+            db.execute("ALTER TABLE releases DROP COLUMN recheck_after")
+            db.execute("ALTER TABLE releases DROP COLUMN artwork_urls")
+            db.execute("ALTER TABLE releases DROP COLUMN artwork_retries")
             db.execute("PRAGMA user_version=5")
             db.commit()
             db.close()
             db=storage.connect(path)
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],7)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],storage.SCHEMA_VERSION)
             self.assertEqual(db.execute("SELECT count(*) FROM releases").fetchone()[0],1)
             self.assertEqual(db.execute("SELECT count(*) FROM deleted_posts").fetchone()[0],0)
             db.close()
