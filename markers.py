@@ -9,7 +9,7 @@ import classifier
 from classifier import DESKTOP, ENGINE, GB, GB_DEV, GBA, MADE_WITH_GB_DEV, MOVED_ON, match
 
 VERSION = 4
-SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Description): ")
+SECTION = re.compile(r"(?:^|; )(Title|Distribution|Metadata [a-z ]+|Download|Install|Browser build|Description): ")
 
 def tag_tier(tags):
     """trusted, strict or neutral, using the same tiers as the strict-tag rule."""
@@ -75,8 +75,9 @@ NON_GB_CLAIM=re.compile(
     r"(?:only|build|game|version|edition|port)\b"
     r"|\b(?:only\s+(?:runs?|plays?|works?)\s+on|built\s+(?:only\s+)?for)\s+"
     r"(?:a\s+)?(?:PC|Windows|macOS|Linux|Android|Playdate|GBA|Game Boy Advance)\b"
-    r"|\b(?:not|never|cannot|can't|won't)\s+(?:(?:run|play|work)\s+on|compatible\s+with)\s+"
-    r"(?:an?\s+)?(?:(?:real|original|actual)\s+hardware|(?:real\s+)?Game\s*Boy)\b",re.I)
+    r"|\b(?:not|never|cannot|can['’]t|won['’]t|doesn['’]t|don['’]t)\s+(?:(?:run|play|work)\s+on|compatible\s+with)\s+"
+    r"(?:an?\s+)?(?:(?:real|original|actual)\s+hardware|(?:real\s+)?Game\s*Boy)\b"
+    r"|\b(?:is\s+not|isn['’]t)\s+an?\s+Game\s*Boy(?:\s+Colou?r)?\s+game\b",re.I)
 
 def made_with_contradicted(page):
     platforms={p.strip().lower() for p in page["meta"].get("platforms","").split(",") if p.strip()}

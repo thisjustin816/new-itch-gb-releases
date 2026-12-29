@@ -112,7 +112,7 @@ def safe_redirect(original, target):
     if src.hostname=="img.itch.zone":
         return cdn(target)
     if src.hostname==WEB_BUILD_HOST:
-        return dst.path.startswith("/html/")
+        return web_build_url(target) is not None
     try:
         storage.canonical(target)
         return True
@@ -313,7 +313,22 @@ def discovery_health(db,feeds,rules_errors,recheck_deferrals=0):
     return status, status=="failed" or bool(stale)
 
 WEB_BUILD_HOST="html-classic.itch.zone"
-WEB_BUILD=re.compile(r"https://html-classic\.itch\.zone/html/\d+/[\w./-]*")
+WEB_BUILD_PATH=re.compile(r"/html/[0-9]+/[\w./-]*")
+WEB_BUILD=re.compile(r"""https://html-classic\.itch\.zone/html/[^"'<>\s#\\]+""")
+
+def web_build_url(url):
+    if any(ord(char)<=32 or char=="\\" for char in url):
+        return None
+    try:
+        parsed=urlsplit(url)
+        if (parsed.scheme!="https" or parsed.hostname!=WEB_BUILD_HOST
+                or parsed.username is not None or parsed.password is not None
+                or parsed.port not in (None,443) or not WEB_BUILD_PATH.fullmatch(parsed.path)
+                or any(part in (".","..") for part in parsed.path.split("/"))):
+            return None
+    except ValueError:
+        return None
+    return parsed._replace(fragment="").geturl()
 
 def web_build(raw,soup):
     # Confirm that the entry page is embedded outside the creator's description.
@@ -321,12 +336,11 @@ def web_build(raw,soup):
     for holder in soup.select(".iframe_placeholder[data-iframe]"):
         if not holder.find_parent(class_="formatted_description"):
             frames.extend(BeautifulSoup(holder["data-iframe"],"html.parser").select("iframe[src]"))
-    embedded=next((frame["src"] for frame in frames
-                   if not frame.find_parent(class_="formatted_description")
-                   and WEB_BUILD.fullmatch(frame["src"])),None)
-    page=raw.decode("utf-8","replace").replace("&quot;",'"').replace("\\/","/")
+    embedded=next((url for frame in frames if not frame.find_parent(class_="formatted_description")
+                   if (url:=web_build_url(frame["src"]))),None)
+    page=html.unescape(raw.decode("utf-8","replace")).replace("\\/","/")
     match=WEB_BUILD.search(page)
-    url=embedded or (match.group(0) if match else None)
+    url=embedded or (web_build_url(match.group(0)) if match else None)
     if url is None:
         return None,False
     try:
@@ -374,9 +388,11 @@ def page_data(url):
     # Only explicit itch metadata disclosure, not a mention in a game description.
     ai=bool(re.search(r"\bAI[- ]Assisted\b",panel_text,re.I))
     # The classifier adds the title, install notes, exact file flags and numbered evidence.
-    emulator,verified_emulator=web_build(body,soup)
+    emulator_hint,verified_emulator=web_build(body,soup)
+    weak_hint=bool(emulator_hint and not verified_emulator)
     return classifier.extract(body,dict(meta=meta,image=images[0] if images else None,images=images,ai=ai,
-                                        files=files,web_emulator=emulator,verified_emulator=verified_emulator,
+                                        files=files,web_emulator=None if weak_hint else emulator_hint,
+                                        verified_emulator=verified_emulator,weak_web_emulator_hint=weak_hint,
                                         published_at=published_at))
 
 def page_artwork(soup):

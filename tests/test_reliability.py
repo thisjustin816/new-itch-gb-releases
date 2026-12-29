@@ -162,11 +162,16 @@ class PipelineTests(unittest.TestCase):
 
     def test_browser_recheck_requires_embedded_emulator_runtime(self):
         host="https://html-classic.itch.zone/html/123/index.html"
-        for frame,script,expected in (
-            (f'<iframe src="{host}"></iframe>',"<script>c.gb=2</script>",("rejected",0)),
-            (f'<iframe src="{host}"></iframe>','<script>loadRom("rom/game.gb")</script>',("rejected",1)),
-            (f'<p>{host}</p>','<script src="binjgb.js"></script>',("rejected",1)),
-            (f'<iframe src="{host}"></iframe>','<script src="js/binjgb.js"></script>',("accepted",1)),
+        embed=f'<iframe src="{host}"></iframe>'
+        for frame,script,expected,needs_model in (
+            (embed,"<script>c.gb=2</script>",("rejected",0),False),
+            (embed,'<script>loadRom("rom/game.gb")</script>',("rejected",1),True),
+            (f'<p>{host}</p>','<script src="binjgb.js"></script>',("rejected",1),True),
+            (embed,'<div data-rom="rom/game.gb"></div><script src="player.js"></script>',("rejected",1),True),
+            (embed,'<script>fetch(`rom/game.gb`)</script>',("rejected",1),True),
+            (embed,'<script src="dist/wasmboy.wasm.umd.js"></script>',("accepted",1),False),
+            (embed,'<script type="module">import { WasmBoy } from "./wasmboy.esm.js";</script>',("accepted",1),False),
+            (embed,'<iframe src="gambatte/index.html?rom=game.gb"></iframe>',("accepted",1),False),
         ):
             with self.subTest(frame=frame,script=script):
                 self.seed_rejected_snapshot()
@@ -175,9 +180,49 @@ class PipelineTests(unittest.TestCase):
                 def reply(url,*args,**kwargs):
                     return 200,{}, {FEED:EMPTY_RSS, AMBIGUOUS:html, host:script.encode()}[url]
                 self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+                queued=self.db.execute("SELECT needs_model FROM releases WHERE url=?",(AMBIGUOUS,)).fetchone()[0]
+                self.assertEqual(queued,int(needs_model))
+                if needs_model:
+                    model=Mock(identity="model",last_evidence=[])
+                    model.classify.return_value=(True,"Browser build hint")
+                    with patch.object(bot.classifier,"Classifier",return_value=model):
+                        self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="classify"),0)
+                    model.classify.assert_called_once()
                 status,verdict,evidence=self.last_recheck()
                 self.assertEqual((status,verdict),expected)
                 self.assertEqual(json.loads(evidence)["review_required"],expected==("rejected",1))
+
+    def test_versioned_builds_classify_and_reopen_through_staged_preview(self):
+        host="https://html-classic.itch.zone/html/123/index.html?v=1700000000&mode=play"
+        for wrapper in ('<iframe src="{}#play"></iframe>',
+                        '<div class="iframe_placeholder" data-iframe="&lt;iframe src=&quot;{}#play&quot;&gt;"></div>'):
+            for status in ("pending","rejected"):
+                with self.subTest(wrapper=wrapper,status=status):
+                    self.seed_rejected_snapshot()
+                    if status=="pending":
+                        with self.db:
+                            self.db.execute("UPDATE releases SET status='pending' WHERE url=?",(AMBIGUOUS,))
+                    # Encode for the outer attribute and once more for the HTML nested in the placeholder.
+                    versioned=host.replace("&","&amp;" if wrapper.startswith("<iframe") else "&amp;amp;")
+                    frame=wrapper.format(versioned)
+                    html=(f'<h1>Versioned Quest</h1>{frame}<table class="game_info_panel_widget">'
+                          '<tr><td>Platforms</td><td>HTML5</td></tr></table>').encode()
+                    fetched=[]
+                    def reply(url,*args,**kwargs):
+                        fetched.append(url)
+                        return 200,{}, {FEED:EMPTY_RSS,AMBIGUOUS:html,host:b'<script src="binjgb.js"></script>'}[url]
+                    self.output.unlink(missing_ok=True)
+                    self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+                    self.assertIn("needs_model=false",self.output.read_text())
+                    self.assertEqual(fetched,[FEED,AMBIGUOUS,host])
+                    with patch.object(bot.classifier,"Classifier") as model:
+                        self.assertEqual(self.run_bot(BOT_PHASE="classify"),0)
+                    model.assert_not_called()
+                    self.assertEqual(self.run_bot(BOT_PHASE="publish",PUBLISH="false"),0)
+                    self.auth.assert_not_called()
+                    self.assertEqual(self.last_recheck()[:2],("accepted",1))
+                    self.assertIn(AMBIGUOUS,self.summary.read_text())
+                    self.assertEqual(self.db.execute("SELECT count(*) FROM posts").fetchone()[0],0)
 
     def test_structured_gb_studio_field_must_be_new_and_uncontradicted(self):
         for extra,description,expected in (
@@ -185,6 +230,8 @@ class PipelineTests(unittest.TestCase):
             ('<tr><td>Platforms</td><td>Windows</td></tr>',"","rejected"),
             ("","The music was made with GB Studio, the game is a PC build.","rejected"),
             ("","This does not run on a Game Boy.","rejected"),
+            ("","It doesn't run on a Game Boy.","rejected"),
+            ("","This isn’t a Game Boy game.","rejected"),
         ):
             with self.subTest(extra=extra,description=description):
                 self.seed_rejected_snapshot()

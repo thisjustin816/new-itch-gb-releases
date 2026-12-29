@@ -2,7 +2,7 @@
 import json
 import re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 from local_model import LocalModel
 
@@ -26,9 +26,12 @@ LARGE_UPLOAD_MB=16
 SIZE=r"(\d+(?:\.\d+)?)\s*(kB|MB|GB)\b"
 ROM_UPLOAD_MB=8
 # Recognized GB/GBC runtime scripts and structured EmulatorJS configuration.
-GB_RUNTIME=re.compile(r"(?:binjgb|wasmboy|gameboy|gbc|gameboycore|gambatte|sameboy)(?:[._-](?:min|[0-9.]+))?\.js$",re.I)
+GB_RUNTIME=re.compile(r"(?:binjgb|wasmboy|gameboy|gbc|gameboycore|gambatte|sameboy)"
+                      r"(?:[._-](?:min|wasm|umd|esm|[0-9]+))*\.js$",re.I)
+MODULE_IMPORT=re.compile(r"""(?:^|[;\n])\s*import\s+(?:[\w\s{},*]+\s+from\s*)?(['"])([^'"\s]+)\1""")
 EJS_CORE=re.compile(r"""\bEJS_core\s*=\s*(['"])(?:gb|gbc|gambatte|sameboy)\1""",re.I)
-QUOTED_ROM=re.compile(r"""(['"])(?:[\w./% -]+)\.gbc?(?:\?[^'"\s]*)?\1""",re.I)
+ROM_PATH=r"""[\w./% -]+\.gbc?(?:\?[^'"`\s]*)?"""
+QUOTED_ROM=re.compile(r"""(['"`])("""+ROM_PATH+r""")\1""",re.I)
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 # An edition for the Playdate, which can list a Game Boy tool it was first made with. "Playdate" alone is also an ordinary title word.
 PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
@@ -70,19 +73,34 @@ def web_emulator_evidence(entry_page):
     soup=BeautifulSoup(entry_page,"html.parser")
     scripts=[script for script in soup.find_all("script")
              if script.get("type","").lower() in ("","module","text/javascript","application/javascript")]
-    sources=[]
+    script_urls=[script.get("src","") for script in scripts]
     for script in scripts:
+        if script.get("type","").lower()=="module":
+            script_urls.extend(path for _,path in MODULE_IMPORT.findall(script.get_text()))
+    sources=[]
+    for url in script_urls:
         try:
-            source=urlsplit(script.get("src",""))
+            source=urlsplit(url)
             if source.scheme in ("","https"):
                 sources.append(source.path.rsplit("/",1)[-1])
         except ValueError:
             continue
     inline="\n".join(script.get_text() for script in scripts) if scripts else entry_page
     core=bool(EJS_CORE.search(inline))
-    runtime=any(GB_RUNTIME.fullmatch(src) for src in sources)
+    gambatte=False
+    for frame in soup.select("iframe[src]"):
+        try:
+            source=urlsplit(frame["src"])
+            if source.scheme in ("","https") and "gambatte" in source.path.lower().split("/"):
+                gambatte=any(match(r"^"+ROM_PATH+r"$",rom) for rom in parse_qs(source.query).get("rom",[]))
+                if gambatte:
+                    break
+        except ValueError:
+            continue
+    data_rom=any(match(r"^"+ROM_PATH+r"$",node["data-rom"]) for node in soup.select("[data-rom]"))
+    runtime=gambatte or any(GB_RUNTIME.fullmatch(src) for src in sources)
     verified=runtime or (core and any(src.lower()=="loader.js" for src in sources))
-    return verified or core or bool(QUOTED_ROM.search(inline)),verified
+    return verified or core or data_rom or bool(QUOTED_ROM.search(inline)),verified
 
 def web_emulator(entry_page):
     return web_emulator_evidence(entry_page)[0]
@@ -130,6 +148,8 @@ def extract(raw,base):
         if base["meta"].get(k):add("Metadata "+k,base["meta"][k])
     for item in names[:25]:add("Download",item)
     for item in install[:8]:add("Install",item)
+    if base.get("weak_web_emulator_hint"):
+        add("Browser build","GB/GBC ROM or emulator reference in the entry page. The runtime is unverified.")
     for item in chosen[:45]:add("Description",item)
     evidence=[]
     total=0
