@@ -129,7 +129,7 @@ Checking whether the evidence is right still means reading the page, since full 
 
 ### Tag tiers
 
-`config/tag_trust.txt` sets how much a page tag counts when the page names no Game Boy file or text. It holds two tiers, `strict` and `trusted`, one `tier tag` pair per line. Case, spaces and hyphens are ignored. A page is strict when it has a strict tag and no trusted tag, and a strict page without Game Boy text or files is a no. Every other tag is neutral, and a neutral tag that is the only sign of the Game Boy on a page with downloads is also a no. Strict tags are the jam tags. Trusted tags are the Game Boy ROM, Game Boy Color, GBC, GB Studio, GBDK, RGBDS and ZGB tags. A trusted tag never approves a game: it only stops these automatic noes, so the model still decides.
+`config/tag_trust.txt` sets how much a page tag counts when the page names no Game Boy file or text. It holds two tiers, `strict` and `trusted`, one `tier tag` pair per line. Case, spaces and hyphens are ignored. A page is strict when it has a strict tag and no trusted tag, and a strict page without Game Boy text, files, or a browser build hint is a no. Every other tag is neutral, and a neutral tag that is the only sign of the Game Boy on a page with downloads is also a no. Strict tags are the jam tags. Trusted tags are the Game Boy ROM, Game Boy Color, GBC, GB Studio, GBDK, RGBDS and ZGB tags. A trusted tag never approves a game: it only stops these automatic noes, so the model still decides.
 
 Tiers change only by editing this file. The Feeds table shows each feed's class next to its yes share and proof share, which is the evidence for a change. Each change is a classifier change: run the development set, then ask for a holdout decision.
 

@@ -229,8 +229,8 @@ def rule(page):
     # A browser-only release whose build loads no GB/GBC emulator. A failed build fetch is None, not False.
     if page.get("web_emulator") is False and platforms=={"html5"} and not page["files"]:
         return False,"Browser-only build without a GB/GBC emulator"
-    # A strict tag, such as a jam, marks the Game Boy look as often as a Game Boy release, so the model alone cannot approve it.
-    if strict_page(page["meta"].get("tags","")) and not gb_text:
+    # A jam tag alone is insufficient. A ROM or emulator reference in the build warrants model review.
+    if strict_page(page["meta"].get("tags","")) and not gb_text and not page.get("weak_web_emulator_hint"):
         return False,"Jam tag only, with no Game Boy evidence"
     # Downloads are listed, but only a page tag suggests the Game Boy. A page with no downloads may still get its ROM, and a browser build that could not be read may be one, so those stay with the model.
     tags={tag_key(t) for t in page["meta"].get("tags","").split(",")}-{""}

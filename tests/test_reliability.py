@@ -192,6 +192,51 @@ class PipelineTests(unittest.TestCase):
                 self.assertEqual((status,verdict),expected)
                 self.assertEqual(json.loads(evidence)["review_required"],expected==("rejected",1))
 
+    def test_jam_tag_with_weak_browser_evidence_reaches_model_but_recheck_stays_held(self):
+        host="https://html-classic.itch.zone/html/123/index.html?v=1700000000"
+        html=(f'<h1>Quest</h1><iframe src="{host}"></iframe><table class="game_info_panel_widget">'
+              '<tr><td>Platforms</td><td>HTML5</td></tr><tr><td>Tags</td><td>gbjam</td></tr></table>').encode()
+        for build,hint in (
+            ('<script>loadRom("rom/game.gb")</script>',True),
+            ('<div data-rom="rom/game.gb"></div><script src="player.js"></script>',True),
+            ('<script>fetch(`rom/game.gb`)</script>',True),
+            ("<script>EJS_core = 'gb';</script>",True),
+            ('<script>c.gb=2</script>',False),
+            ('<p>binjgb and SameBoy</p>',False),
+            ('<script src="three.min.js"></script>',False),
+        ):
+            for previous in ("pending","rejected"):
+                with self.subTest(build=build,previous=previous):
+                    self.seed_rejected_snapshot()
+                    if previous=="pending":
+                        with self.db:
+                            self.db.execute("UPDATE releases SET status='pending' WHERE url=?",(AMBIGUOUS,))
+                    def reply(url,*args,**kwargs):
+                        return 200,{}, {FEED:EMPTY_RSS,AMBIGUOUS:html,host:build.encode()}[url]
+                    self.output.unlink(missing_ok=True)
+                    self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="discover"),0)
+                    self.assertIn(f"needs_model={str(hint).lower()}",self.output.read_text())
+                    model=Mock(identity="model",last_evidence=[])
+                    model.classify.return_value=(True,"Browser build hint")
+                    with patch.object(bot.classifier,"Classifier",return_value=model):
+                        self.assertEqual(self.run_bot(responses=reply,real_page=True,BOT_PHASE="classify"),0)
+                    if hint:
+                        model.classify.assert_called_once()
+                        page=model.classify.call_args.args[0]
+                        self.assertTrue(page["weak_web_emulator_hint"])
+                        self.assertFalse(page["verified_emulator"])
+                    else:
+                        model.classify.assert_not_called()
+                    status,verdict,evidence=self.last_recheck()
+                    self.assertEqual(status,"accepted" if hint and previous=="pending" else "rejected")
+                    self.assertEqual(verdict,int(hint))
+                    self.assertEqual(json.loads(evidence)["review_required"],hint and previous=="rejected")
+                    self.summary.unlink(missing_ok=True)
+                    self.assertEqual(self.run_bot(BOT_PHASE="publish",PUBLISH="false"),0)
+                    self.auth.assert_not_called()
+                    self.assertEqual(AMBIGUOUS in self.summary.read_text(),hint and previous=="pending")
+                    self.assertEqual(self.db.execute("SELECT count(*) FROM posts").fetchone()[0],0)
+
     def test_versioned_builds_classify_and_reopen_through_staged_preview(self):
         host="https://html-classic.itch.zone/html/123/index.html?v=1700000000&mode=play"
         for wrapper in ('<iframe src="{}#play"></iframe>',
