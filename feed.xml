@@ -5,6 +5,8 @@
 <link>https://github.com/thisjustin816/new-itch-gb-releases</link>
 <description>Game Boy and Game Boy Color games on itch.io that the bot judged valid, newest first.</description>
 <atom:link href="https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml" rel="self" type="application/rss+xml"/>
+<ttl>60</ttl>
+<image><url>https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed-icon.png</url><title>New itch GB releases</title><link>https://github.com/thisjustin816/new-itch-gb-releases</link><width>144</width><height>144</height></image>
 <lastBuildDate>Tue, 29 Dec 2026 23:24:40 GMT</lastBuildDate>
 <item><guid>https://lomos-web.itch.io/gb-test</guid><title>GB Test [Free] [Adventure]</title><plainTitle>GB Test</plainTitle><imageurl>https://img.itch.zone/aW1nLzM1MzY5MjA3LnBuZw==/315x250%23c/5DrKBA.png</imageurl><price>$0.00</price><currency>USD</currency><link>https://lomos-web.itch.io/gb-test</link><description><![CDATA[This is a little Gameboy game I made in GB studio.
 <img alt="GB Test" src="https://img.itch.zone/aW1nLzM1MzY5MjA3LnBuZw==/315x250%23c/5DrKBA.png"/>]]></description><pubDate>Tue, 29 Dec 2026 23:24:40 GMT</pubDate><createDate>Tue, 29 Dec 2026 23:24:40 GMT</createDate><updateDate>Tue, 29 Dec 2026 23:54:57 GMT</updateDate><platforms><html>yes</html></platforms></item>

@@ -396,13 +396,20 @@ def mark_moved(db,url,earlier):
 
 def commit_file(path,message):
     """Commit one file to main with a plain push; nothing happens when it has no changes."""
-    subprocess.run(["git","add","--",str(path)],check=True)
-    rc=subprocess.run(["git","diff","--cached","--quiet"]).returncode
+    commit_files([path],message)
+
+def commit_files(paths,message):
+    """Checkpoint related generated files in one push, excluding unrelated staged changes."""
+    files=[str(path) for path in paths]
+    if not files:
+        return
+    subprocess.run(["git","add","--",*files],check=True)
+    rc=subprocess.run(["git","diff","--cached","--quiet","--",*files]).returncode
     if rc==0:
         return
     if rc!=1:
         raise RuntimeError("git diff failed")
-    subprocess.run(["git","commit","-m",message],check=True)
+    subprocess.run(["git","commit","-m",message,"--",*files],check=True)
     subprocess.run(["git","push","origin","HEAD:main"],check=True)
 
 def checkpoint(db,path,push=False):

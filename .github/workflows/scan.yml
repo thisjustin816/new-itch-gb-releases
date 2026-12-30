@@ -7,6 +7,7 @@ on:
       - 'state/**'
       - 'README.md'
       - 'feed.xml'
+      - 'feed-no-ai.xml'
   schedule:
     - cron: '10 * * * *'
   workflow_dispatch:
@@ -162,7 +163,7 @@ jobs:
         env:
           CHECKPOINT_GIT: 'true'
         run: python stats.py
-      - name: Refresh release feed
+      - name: Refresh release feeds
         if: ${{ !cancelled() && steps.publish.outputs.checkpoint_ok == 'true' }}
         continue-on-error: true
         env:

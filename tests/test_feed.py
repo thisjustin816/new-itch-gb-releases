@@ -1,4 +1,9 @@
+import sqlite3
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from PIL import Image
 import xml.etree.ElementTree as ET
 
 import feed
@@ -75,5 +80,111 @@ class BuildTests(unittest.TestCase):
     def test_empty_feed_is_valid(self):
         root=ET.fromstring(feed.build([]).encode())
         self.assertEqual(root.findall("channel/item"),[])
+
+
+class DisclosureTests(unittest.TestCase):
+    def test_filter_before_independent_limit_and_tie_break(self):
+        db=storage.connect(":memory:")
+        for i in reversed(range(202)):
+            add(db,f"g{i:03}","posted",True,published=NOW-i//2,ai=int(i==0))
+        self.assertEqual(titles(feed.valid_games(db,{})),[f"g{i:03}" for i in range(200)])
+        self.assertEqual(titles(feed.valid_games(db,{},no_ai=True)),[f"g{i:03}" for i in range(1,201)])
+
+    def test_overrides_observations_and_deleted_defaults(self):
+        db=storage.connect(":memory:")
+        forced=add(db,"forced","rejected",False)
+        disclosed=add(db,"disclosed","rejected",False,ai=1)
+        blocked=add(db,"blocked","posted",True)
+        unknown=add(db,"unknown","archived",None)
+        archived=add(db,"archived","archived",None)
+        storage.observe(db,archived,True,"yes","rules","hash",False)
+        checked=add(db,"checked","pending",None)
+        storage.decision(db,checked,True,"Manual override","override","hash")
+        deleted=add(db,"deleted","posted",True)
+        reset=add(db,"reset","posted",True,ai=1)
+        for url in (deleted,reset):
+            storage.record_deletion(db,url,"at://post/"+url,"deleted")
+        overrides={forced:True,disclosed:True,blocked:False,unknown:True,checked:True,reset:True}
+        self.assertEqual(titles(feed.valid_games(db,overrides)),
+                         ["archived","checked","disclosed","forced","reset","unknown"])
+        self.assertEqual(titles(feed.valid_games(db,overrides,no_ai=True)),["archived","checked","forced"])
+
+    def test_channel_identity_and_icon(self):
+        with Image.open(feed.ROOT/"feed-icon.png") as icon:
+            self.assertEqual((icon.format,icon.size),("PNG",(144,144)))
+            icon.verify()
+        for filtered,name in ((False,"feed.xml"),(True,"feed-no-ai.xml")):
+            channel=ET.fromstring(feed.build([],no_ai=filtered)).find("channel")
+            self.assertEqual(channel.find("{"+feed.ATOM+"}link").get("href"),feed.RAW+name)
+            self.assertEqual(channel.findtext("ttl"),"60")
+            self.assertEqual(channel.findtext("image/url"),feed.RAW+"feed-icon.png")
+            for field in ("title","link"):
+                self.assertEqual(channel.findtext("image/"+field),channel.findtext(field))
+            for field in ("width","height"):
+                self.assertEqual(channel.findtext("image/"+field),"144")
+            self.assertEqual("AI" in channel.findtext("title"),filtered)
+            self.assertEqual("AI" in channel.findtext("description"),filtered)
+
+class RefreshTests(unittest.TestCase):
+    def setUp(self):
+        tmp=TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        (self.root/"state").mkdir()
+        (self.root/"config").mkdir()
+        (self.root/"config/overrides.json").write_text("{}")
+        self.db=storage.connect(self.root/"state/releases.sqlite3")
+        self.addCleanup(self.db.close)
+        self.full=self.root/"feed.xml"
+        self.filtered=self.root/"feed-no-ai.xml"
+        self.enterContext(patch.object(feed,"ROOT",self.root))
+        self.enterContext(patch.dict("os.environ",CHECKPOINT_GIT="true"))
+        self.commit=self.enterContext(patch.object(storage,"commit_files"))
+
+    def test_refresh_both_once_then_only_changed_feed(self):
+        raw="<item><title>A &amp; B</title></item>"
+        add(self.db,"raw","posted",True,raw=raw)
+        url=add(self.db,"fallback","posted",True,title="X & Y")
+        feed.main()
+        self.commit.assert_called_once_with([self.full,self.filtered],"Refresh release feeds")
+        for path in (self.full,self.filtered):
+            self.assertIn(raw,path.read_text())
+            self.assertEqual([item.findtext("title") for item in ET.parse(path).findall("channel/item")],
+                             ["X & Y","A & B"])
+        self.commit.reset_mock()
+        with patch.object(Path,"replace",side_effect=AssertionError("unexpected rewrite")):
+            feed.main()
+        self.commit.assert_not_called()
+        with self.db:
+            self.db.execute("UPDATE releases SET ai_assisted=1 WHERE url=?",(url,))
+        feed.main()
+        self.commit.assert_called_once_with([self.filtered],"Refresh release feeds")
+        self.assertEqual(len(ET.parse(self.filtered).findall("channel/item")),1)
+        self.commit.reset_mock()
+        add(self.db,"disclosed","posted",True,ai=1)
+        feed.main()
+        self.commit.assert_called_once_with([self.full],"Refresh release feeds")
+
+    def test_invalid_older_filtered_item_preserves_both_files(self):
+        for path in (self.full,self.filtered):
+            path.write_text("original")
+        for i in range(200):
+            add(self.db,str(i),"posted",True,ai=1)
+        add(self.db,"older","posted",True,published=NOW-1,raw="<item>")
+        with self.assertRaises(ET.ParseError):
+            feed.main()
+        self.commit.assert_not_called()
+        for path in (self.full,self.filtered):
+            self.assertEqual(path.read_text(),"original")
+
+    def test_missing_state_and_checkpoint_errors_propagate(self):
+        self.commit.side_effect=RuntimeError("push failed")
+        with self.assertRaisesRegex(RuntimeError,"push failed"):
+            feed.main()
+        self.db.close()
+        (self.root/"state/releases.sqlite3").unlink()
+        with self.assertRaises(sqlite3.OperationalError):
+            feed.main()
+        self.commit.assert_called_once()
 
 if __name__=="__main__": unittest.main()
