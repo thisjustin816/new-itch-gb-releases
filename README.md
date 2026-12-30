@@ -107,9 +107,9 @@ Subscribe to either feed in your reader. Each lists up to 200 games, newest firs
 - [All releases](https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed.xml)
 - [No AI assistance disclosed](https://raw.githubusercontent.com/thisjustin816/new-itch-gb-releases/main/feed-no-ai.xml)
 
-The second feed excludes games whose developers marked them AI-assisted in the itch.io information panel when the bot checked. It also skips games without a recorded page check, even if an override allows them. The bot stores a flag and cannot distinguish a missing disclosure from a missing panel. Absence of a disclosure does not prove a game was made without AI. The filter runs before the 200-game limit.
+The second feed uses the most recently recorded itch.io disclosure for each game. It excludes games marked AI-assisted and does not check pages live or certify how a game was made. It also skips games without a recorded page check, even if an override allows them. The bot stores a flag and cannot distinguish a missing disclosure from a missing panel. Absence of a disclosure does not prove a game was made without AI. The filter runs before the 200-game limit.
 
-Both feeds use the [bot’s Bluesky avatar](https://bsky.app/profile/gameboy-release.bsky.social) and suggest a 60-minute refresh interval.
+Both feeds suggest a 60-minute refresh interval. The [bot’s avatar](https://bsky.app/profile/gameboy-release.bsky.social) and feed icon are cropped from [*Classic Game Boy pixel art* by @manoart](https://imgur.com/gallery/classic-game-boy-pixel-art-isIqAZZ). The [artist’s original post](https://www.reddit.com/r/PixelArt/comments/mk1sf4/this_classic_game_boy_was_my_first_handheld/) credits u/RachelsHam’s controller series as inspiration.
 
 Each item is the game's itch feed item, stored when the scan last saw it and written unchanged. A game that has dropped out of every itch feed before its item was stored gets an item rebuilt in the same shape from the stored title, image and summary. The bot's post text and labels are not included. A game appears when the classifier said yes or an override says true. Overrides marked false and games whose post was deleted drop out. Bluesky also publishes an RSS feed of the posts themselves at `https://bsky.app/profile/gameboy-release.bsky.social/rss`.
 

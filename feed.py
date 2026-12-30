@@ -77,7 +77,9 @@ def build(rows, *, no_ai=False):
             f'<atom:link href="{RAW}{FILTERED if no_ai else FULL}" rel="self" type="application/rss+xml"/>',
             "<ttl>60</ttl>",
             f"<image><url>{RAW}feed-icon.png</url><title>{title}</title><link>{PROJECT}</link>"
-            "<width>144</width><height>144</height></image>"]
+            "<width>144</width><height>144</height>"
+            "<description>Game Boy pixel art by @manoart, inspired by u/RachelsHam’s controller series. "
+            "https://imgur.com/gallery/classic-game-boy-pixel-art-isIqAZZ</description></image>"]
     if rows:
         head.append("<lastBuildDate>%s</lastBuildDate>" % date(rows[0]["when"]))
     text = "\n".join(head + [item(g) for g in rows] + ["</channel>", "</rss>"]) + "\n"
