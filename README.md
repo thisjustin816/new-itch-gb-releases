@@ -5,28 +5,28 @@ A bot that finds new Game Boy and Game Boy Color releases on itch.io and posts t
 ## At a glance
 
 <!-- stats:start -->
-As of 2026-12-31, over the last 90 days:
+As of 2027-01-01, over the last 90 days:
 
-- **355 Game Boy games** found out of 508 itch releases checked, 178 of them posted by the bot.
-- **51% AI-assisted** by the developers' own itch disclosure.
+- **362 Game Boy games** found out of 518 itch releases checked, 185 of them posted by the bot.
+- **50% AI-assisted** by the developers' own itch disclosure.
 - Rules decided 88% of releases; the local model decided the rest.
 - 11 decisions changed by hand.
-- Most productive feed: `tag-gameboy`, with 116 games.
+- Most productive feed: `tag-gameboy`, with 123 games.
 
 Archived games from before the bot started count once a feed lists them and the classifier has looked at them. The rest are left out.
 
 | Feed tag | Class | Decided | Yes | Yes share | Proof share | Corrections |
 |---|---|---|---|---|---|---|
 | tag-gbjam | strict | 37 | 9 | 24% | 22% | 3 |
-| tag-gameboy | neutral | 224 | 116 | 52% | 47% | 3 |
-| tag-gameboy-rom | trusted | 110 | 81 | 74% | 68% | 1 |
+| tag-gameboy | neutral | 233 | 123 | 53% | 48% | 3 |
+| tag-gameboy-rom | trusted | 116 | 86 | 74% | 69% | 1 |
 | tag-gb | neutral | 10 | 8 | 80% | 80% | 0 |
 | tag-gameboycolor | trusted | 20 | 17 | 85% | 85% | 1 |
-| tag-gbstudio | trusted | 51 | 47 | 92% | 94% | 3 |
+| tag-gbstudio | trusted | 53 | 49 | 92% | 94% | 3 |
 | made-with-gb-studio | trusted | 51 | 48 | 94% | 90% | 1 |
-| tag-game-boy-color | trusted | 51 | 48 | 94% | 92% | 2 |
-| tag-gameboy-color | trusted | 54 | 52 | 96% | 93% | 1 |
-| tag-gbc | trusted | 54 | 52 | 96% | 94% | 0 |
+| tag-game-boy-color | trusted | 52 | 49 | 94% | 92% | 2 |
+| tag-gbc | trusted | 55 | 53 | 96% | 95% | 0 |
+| tag-gameboy-color | trusted | 56 | 54 | 96% | 93% | 1 |
 | tag-gbdk | trusted | 38 | 37 | 97% | 97% | 1 |
 | tag-dmg | neutral | 10 | 10 | 100% | 80% | 0 |
 | tag-gb-jam | strict | 2 | 2 | few | few | 0 |
