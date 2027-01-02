@@ -1,0 +1,79 @@
+name: Weekly model watch
+on:
+  schedule:
+    - cron: '23 12 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: weekly-model-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'qwen2.5:7b-instruct-q4_K_M' }}
+      OLLAMA_MODEL_DIGEST: ${{ vars.OLLAMA_MODEL_DIGEST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /requirements.txt
+            /config/prompt.md
+            /config/tag_trust.txt
+            /evaluation/labels.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Check registry and production pin
+        id: discovery
+        run: python model_watch.py discover
+      - name: Look for a successful comparison of these inputs
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WATCH_KEY: ${{ steps.discovery.outputs.key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$WATCH_KEY" =~ ^[0-9a-f]{64}$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions"
+          runs=$(gh api "$api/artifacts?name=model-watch-$WATCH_KEY" --jq '.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main") | .workflow_run.id')
+          for id in $runs; do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            ok=$(gh api "$api/runs/$id" --jq '.conclusion == "success" and .path == ".github/workflows/model-watch.yml" and (.event == "schedule" or .event == "workflow_dispatch")')
+            if [[ "$ok" == true ]]; then
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              echo "Unchanged inputs. [Previous comparison]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id)." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "found=false" >> "$GITHUB_OUTPUT"
+      - name: Compare the same development snapshots on CPU
+        if: steps.previous.outputs.found == 'false'
+        timeout-minutes: 40
+        env:
+          WATCH_KEY: ${{ steps.discovery.outputs.key }}
+        run: python model_watch.py compare
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.previous.outputs.found == 'false'
+        with:
+          name: model-watch-${{ steps.discovery.outputs.key }}
+          path: comparison.md
+          retention-days: 90
+          if-no-files-found: error
+      - name: Report unavailable comparison
+        if: failure()
+        run: echo "Watch failed or timed out. Keep the current model and check the failed step." >> "$GITHUB_STEP_SUMMARY"
