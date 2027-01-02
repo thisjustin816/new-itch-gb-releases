@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parent
 INPUTS = ("bot.py", "classifier.py", "config/prompt.md", "config/tag_trust.txt",
           "local_model.py", "model_watch.py", "evaluate.py", "requirements.txt", "storage.py")
 MAX_BYTES = 5_000_000_000
+INFERENCE_SECONDS = 600  # Allow the last in-flight production request to finish.
 
 
 def report(message):
@@ -162,10 +163,17 @@ def infer(tag, pending):
             if model.identity != tag + "@" + PINS[tag]:
                 raise RuntimeError("Loaded model does not match the verified digest")
             setup = time.monotonic() - started
+            deadline = time.monotonic() + INFERENCE_SECONDS
             for row, page in pending:
+                if time.monotonic() >= deadline:
+                    results.append(dict(row, prediction=None, seconds=0, missed="budget"))
+                    continue
                 start = time.monotonic()
                 try:
                     verdict, _ = model.classify(page)
+                except requests.ReadTimeout:
+                    results.append(dict(row, prediction=None, seconds=time.monotonic()-start, missed="timeout"))
+                    continue
                 except Exception as exc:
                     raise RuntimeError(f"{tag} stopped after {len(results)}/{len(pending)} cases "
                                        f"({type(exc).__name__})") from None
@@ -173,31 +181,45 @@ def infer(tag, pending):
         finally:
             model.close()
         report(f"\n{tag} setup took {setup:.1f}s. Inference includes cold load.")
+    if not any(r["prediction"] is not None for r in results):
+        raise RuntimeError(f"{tag} returned no predictions within the time limit")
     return results
 
 
 def compare(rows, fixed, baseline, candidate):
     if not baseline or [(r["id"], r["expected"]) for r in baseline] != [(r["id"], r["expected"]) for r in candidate]:
         raise ValueError("Incomplete pairs")
-    lines = ["", "| Model | Cases | Scored | FP | FN | Precision | Recall | Inference seconds |",
-             "|---|---|---|---|---|---|---|---|"]
+    pairs = [(a,b) for a,b in zip(baseline, candidate)
+             if a["prediction"] is not None and b["prediction"] is not None]
+    if not pairs:
+        raise RuntimeError("No matched model predictions")
+    total_pending = len(baseline)
+    lines = ["", "Only matched predictions are scored. Total seconds include unmatched attempts and timeouts."]
     for tag, results in ((BASE, baseline), (CANDIDATE, candidate)):
-        seconds = sum(r["seconds"] for r in results)
-        for name, cases, total in (("model only", results, len(results)),
+        timeouts = sum(r.get("missed") == "timeout" for r in results)
+        skipped = sum(r.get("missed") == "budget" for r in results)
+        lines.append(f"- {tag}: {timeouts} timed out, {skipped} skipped for time.")
+    lines += ["", "| Model | Cases | Scored | FP | FN | Precision | Recall | Total inference seconds |",
+             "|---|---|---|---|---|---|---|---|"]
+    for index, (tag, attempts) in enumerate(((BASE, baseline), (CANDIDATE, candidate))):
+        seconds = sum(r["seconds"] for r in attempts)
+        results = [pair[index] for pair in pairs]
+        for name, cases, total in (("model only", results, total_pending),
                                    ("pipeline", fixed+results, len(rows))):
             s = evaluate.score(cases)
             lines.append(f"| {tag} | {name} | {len(cases)}/{total} | {s['fp']} | {s['fn']} | "
                          f"{s['precision']} | {s['recall']} | {seconds:.1f} |")
+    baseline, candidate = zip(*pairs)
     old, new = evaluate.score(baseline), evaluate.score(candidate)
     introduced = sum(not a["expected"] and not a["prediction"] and b["prediction"]
-                     for a, b in zip(baseline, candidate))
+                     for a, b in pairs)
     faster = sum(r["seconds"] for r in candidate) <= sum(r["seconds"] for r in baseline)
     better = (new["fp"], new["fn"]) < (old["fp"], old["fn"])
-    review = (not introduced and new["fn"] <= old["fn"] and better and faster
+    review = (len(pairs) == total_pending and not introduced and new["fn"] <= old["fn"] and better and faster
               and len(candidate) >= 10 and {r["expected"] for r in candidate} == {True, False})
     lines += ["", f"New false positives on previously correct pages: {introduced}.",
               "Review the candidate manually before considering a holdout run." if review else
-              "Keep the production pin. No clear improvement under the false-positive and runtime limits.",
+              "Keep the production pin. Incomplete model coverage or no clear improvement under the false-positive and runtime limits.",
               "Development only. No holdout, promotion, publishing or production database access."]
     return "\n".join(lines)
 
@@ -220,8 +242,13 @@ def main(mode):
     if memory < 12:
         raise RuntimeError("Need at least 12 GiB RAM")
     fixed, pending = sample(rows)
+    # Maximize paired coverage on CPU without truncating any production prompts.
+    pending.sort(key=lambda item: len(json.dumps(item[1]["evidence"], ensure_ascii=False)))
+    report(f"Shortest evidence first. Stop starting requests after {INFERENCE_SECONDS}s per model.")
     baseline = infer(BASE, pending)
-    candidate = infer(CANDIDATE, pending)
+    attempted = sum(r.get("missed") != "budget" for r in baseline)
+    candidate = infer(CANDIDATE, pending[:attempted])
+    candidate.extend(baseline[attempted:])  # Same unattempted suffix for both models.
     result = compare(rows, fixed, baseline, candidate)
     report(result)
     Path("comparison.md").write_text(result+"\n", encoding="utf-8")

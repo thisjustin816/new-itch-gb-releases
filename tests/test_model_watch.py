@@ -110,11 +110,13 @@ class PairedTests(unittest.TestCase):
 
     def test_digest_mismatch_timeout_and_bad_response_close_server(self):
         tag = watch.BASE
-        for failure in ("digest","timeout","invalid"):
+        for failure in ("digest","timeout","read","invalid"):
             model = Mock(identity=tag+"@"+watch.PINS[tag],env={})
             if failure == "digest":
                 model.identity = "unexpected"
             model.classify.side_effect = requests.Timeout() if failure=="timeout" else RuntimeError("bad response")
+            if failure == "read":
+                model.classify.side_effect = requests.ReadTimeout()
             with patch.object(watch.classifier,"Classifier",return_value=model), \
                     patch.object(watch.shutil,"disk_usage",return_value=Mock(free=10**10)):
                 with self.assertRaises(RuntimeError):
@@ -122,3 +124,47 @@ class PairedTests(unittest.TestCase):
             model.close.assert_called_once()
             if failure == "digest":
                 model.classify.assert_not_called()
+
+    def test_read_timeout_and_budget_preserve_cost_and_close_server(self):
+        tag = watch.BASE
+        model = Mock(identity=tag+"@"+watch.PINS[tag], env={})
+        model.classify.side_effect = [requests.ReadTimeout(), (False, "ok")]
+        with patch.object(watch.classifier, "Classifier", return_value=model), \
+                patch.object(watch.shutil, "disk_usage", return_value=Mock(free=10**10)), \
+                patch.object(watch.time, "monotonic", side_effect=[0,1,1,2,2,242,242,242,243,601]):
+            results = watch.infer(tag, [({}, {})]*3)
+        self.assertEqual([r["prediction"] for r in results], [None, False, None])
+        self.assertEqual(results[0]["seconds"], 240)
+        self.assertEqual(results[2]["missed"], "budget")
+        model.close.assert_called_once()
+
+    def test_partial_comparison_only_scores_pairs_and_blocks_recommendation(self):
+        rows = [dict(id=i, expected=i>=5, prediction=i>=5, seconds=1) for i in range(12)]
+        baseline = [dict(r) for r in rows]
+        baseline[0].update(prediction=None, seconds=240, missed="timeout")
+        baseline[1]["prediction"] = baseline[2]["prediction"] = True
+        rows[1].update(prediction=None, seconds=0, missed="budget")
+        result = watch.compare(rows, [], baseline, rows)
+        self.assertIn("10/12 | 1 | 0", result)
+        self.assertIn("10/12 | 0 | 0", result)
+        self.assertIn("251.0", result)
+        self.assertIn("1 timed out", result)
+        self.assertIn("1 skipped", result)
+        self.assertIn("Keep the production pin", result)
+        with self.assertRaisesRegex(RuntimeError, "No matched"):
+            watch.compare(rows, [], baseline[:2], rows[:2])
+
+    def test_comparison_entry_point_caps_candidate_at_baseline_attempts(self):
+        rows = watch.development()[:2]
+        pending = [(rows[0], {"evidence":["long"]}), (rows[1], {"evidence":["a"]})]
+        first = dict(rows[1], prediction=False, seconds=1)
+        skipped = dict(rows[0], prediction=None, missed="budget", seconds=0)
+        with patch.object(watch, "discover"), patch.object(watch, "development", return_value=rows), \
+                patch.dict(os.environ, WATCH_KEY=watch.fingerprint(rows)), \
+                patch.object(watch.os, "sysconf", side_effect=[2**22, 4096]), \
+                patch.object(watch, "sample", return_value=([], pending)), \
+                patch.object(watch, "infer", side_effect=[[first, skipped], [first]]) as infer, \
+                patch.object(Path, "write_text") as save:
+            watch.main("compare")
+        self.assertEqual(infer.call_args.args, (watch.CANDIDATE, [(rows[1], {"evidence":["a"]})]))
+        self.assertIn("1/2", save.call_args.args[0])
