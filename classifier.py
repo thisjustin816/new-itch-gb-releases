@@ -39,7 +39,7 @@ PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Pl
 # download can carry a numeric suffix between .pdx and .zip.
 PLAYDATE_FILE=r"\.pdx(?:\s*\(\d+\))?(?:\.zip)?(?:\s+"+SIZE+r")?\s*$"
 GB_INSPIRED=r"(?:"+GB+r")[\s-]+inspired\b|\binspired by (?:the )?(?:"+GB+r")"
-GB_DISTRIBUTION=(r"\b(?:Game\s*Boy(?: Colou?r)?|GBC?|GB Studio|GBDK)[ -]+(?:ROM|build|version|port|source|download|edition)\b"
+GB_DISTRIBUTION=(r"\b(?:Game\s*Boy(?: Colou?r)?|GBC?|GB[\s._-]?Studio|GBDK(?:-2020)?)[ -]+(?:ROM|build|version|port|source|download|edition)\b"
                  r"|\b(?:source(?: code)?|ROM|build|download) for (?:the )?(?:Game\s*Boy|GBC?)\b")
 # Any wording that hints at a Game Boy build, wider than GB: "GB" alone unless it is a storage size, and common non-English names.
 GB_HINT=r"(?<![A-Za-z])(?<!\d)(?<!\d )GB(?![A-Za-z])|ゲームボーイ|게임\s*보이|гейм\s*бой"
@@ -176,6 +176,14 @@ def extract(raw,base):
     data["content"]="\n".join(f'{e["section"]}: {e["text"]}' for e in evidence)
     return data
 
+def mentions_gb_distribution(blocks):
+    # A separate purchase in another sentence may refer to a soundtrack or other extras.
+    for block in blocks:
+        for sentence in re.split(r"(?<=[.!?])\s+",block):
+            if match(GB_DISTRIBUTION,sentence) and not match(r"\b(?:separate(?:ly)?|elsewhere)\b",sentence):
+                return True
+    return False
+
 def rule(page):
     engine=page["meta"].get("made with","")
     title=page["title"]
@@ -221,8 +229,8 @@ def rule(page):
     if (pdx_only or playdate_style) and not unread_build and not page.get("weak_web_emulator_hint"):
         other=words(" ".join(f for f in files if not match(PLAYDATE_FILE,f)))
         gb_archive=match(GB,other) or match(GB_HINT,other) or match(GB_DEV,other)
-        if not gb_archive and not any(match(GB_DISTRIBUTION,b) and not match(r"\b(?:separate(?:ly)?|elsewhere)\b",b)
-                                      for b in [title,page["subtitle"],install,*description]):
+        blocks=[title,page["subtitle"],*page["install"],*page.get("description_blocks",description)]
+        if not gb_archive and not mentions_gb_distribution(blocks):
             return False,"Playdate-only release"
     # Strong installation evidence is scoped to the actual release.
     if match(GB_EMU,install) and not gba_title:

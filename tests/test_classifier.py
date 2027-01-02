@@ -286,6 +286,15 @@ class SavedBorderlineTests(unittest.TestCase):
         self.assertIsNone(self.verdict("Cart","Game Boy, Playdate",["cart.zip"],
             "GameBoy inspired. Includes a Game Boy ROM and source code."))
         self.assertIsNone(self.verdict("Cart","Game Boy, Playdate",["cart.pdx"],platforms="HTML5"))
+    def test_playdate_preserves_distribution_evidence_in_the_full_description(self):
+        for evidence in ("Includes GBStudio source code.", "Includes GB-Studio source code.",
+                         "Includes GBDK-2020 source code.",
+                         "Includes a Game Boy ROM. The soundtrack is sold separately.",
+                         "x"*365+" Includes a Game Boy ROM.", "x"*1600+" Includes a Game Boy ROM."):
+            with self.subTest(evidence=evidence[-60:]):
+                self.assertIsNone(self.verdict("Cart","Playdate, Game Boy",["cart.zip"],
+                                               "GameBoy inspired. "+evidence))
+
     def test_separate_rom_and_emulator_mentions_do_not_make_a_dual_release(self):
         for text in ("Game Boy inspired. Runs with a built-in Game Boy emulator.",
                      "GameBoy-inspired. The Game Boy ROM is on a separate page."):
