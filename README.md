@@ -61,6 +61,7 @@ The **Scan releases** workflow runs every hour. An external cron service (cron-j
    A page is a no when it has any of these:
    - a title naming the Game Boy Advance
    - a title naming a Playdate edition, unless the title also names the Game Boy or a `.gb` or `.gbc` file is listed
+   - Playdate packages alone (`.pdx` or `.pdx.zip`), or a Playdate tag or platform paired with Game Boy inspiration, unless there is evidence of a separate Game Boy build, source release or browser emulator
    - a GBA-only download list, or downloads named for the GBA on a page whose text never names the Game Boy itself
    - a download list made only of patch files (`.bps`, `.ips`, `.ups`, `.xdelta` or `.ppf`, or a file whose name contains the word patch), because a patch needs the player's own ROM; a page that also lists a ROM or another download, or that runs a browser emulator, is not caught
    - a description or install note that tells the player to supply their own ROM or original game ("You must supply your own original game"), when no `.gb` or `.gbc` file is listed and no browser emulator runs
