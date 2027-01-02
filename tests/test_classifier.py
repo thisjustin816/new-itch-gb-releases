@@ -252,6 +252,49 @@ class SavedBorderlineTests(unittest.TestCase):
     def test_playdate_edition_made_with_a_game_boy_tool_is_negative(self):
         self.assertEqual(c.rule(self.page("Bug Sprayer (Playdate Edition)","Game Boy , gbstudio , Playdate",["BugSprayer.zip 91 kB"],
             made_with="Tiled , GB Studio , Playdate")),(False,"Title explicitly identifies Playdate edition"))
+    def test_pillow_pinky_retro_download_and_tags(self):
+        html=b"""<h1 class="game_title">Pillow Pinky Retro</h1>
+        <div class="game_info_panel_widget"><table>
+        <tr><td>Tags</td><td>2D , Black and White , Boss Fight , Fantasy , Game Boy , Pixel Art , Playdate , re , Singleplayer</td></tr>
+        <tr><td>AI disclosure</td><td>AI Assisted , Code Used AI to help with the coding</td></tr></table></div>
+        <div class="upload_list_widget"><div class="upload_name"><strong class="name">Pillow Pinky Retro.pdx (2).zip</strong> 35 MB</div></div>
+        <div class="formatted_description"><p>Pillow Pinky Retro, is a GameBoy inspired 2d platformer, You play as Pillow Pinky you land on a planet and you have to collect fuel to leave, you can collect StarFruit to unlock new levels also includes Playdate Achievements.</p></div>"""
+        with patch.object(bot,"get",return_value=(200,{},html)):
+            page=bot.page_data("https://gxplay.itch.io/pillow-pinky-retro")
+        self.assertTrue(page["ai"])
+        self.assertEqual(len(page["files"]),2)
+        self.assertEqual(c.rule(page),(False,"Playdate-only release"))
+
+    def test_playdate_package_or_target_with_game_boy_inspiration(self):
+        for filename in ("cart.pdx","cart.PDX.ZIP 3 MB","cart.pdx (2).zip 35 MB"):
+            self.assertIs(self.verdict("Cart",files=[filename],made_with="GB Studio"),False,filename)
+        for text in ("A Game Boy-inspired game","Inspired by the GameBoy","Game Boy Color inspired"):
+            for tags,platform in (("Game Boy, Playdate",None),("Game Boy","Playdate")):
+                self.assertEqual(self.verdict("Cart",tags,["cart.zip 1 MB"],text,platforms=platform),False)
+
+    def test_playdate_does_not_hide_game_boy_builds_or_ambiguous_pages(self):
+        for rom in ("cart.gb","cart.GBC"):
+            self.assertTrue(self.verdict("Cart","Game Boy, Playdate",["cart.pdx.zip",rom],"GameBoy inspired"))
+        self.assertTrue(self.verdict("Cart",files=["cart.pdx"],web=True))
+        self.assertTrue(self.verdict("Cart","Game Boy, Playdate",["cart.pdx"],
+            "GameBoy inspired. GB Studio source code included.",made_with="GB Studio"))
+        for extra in ("Cart_GameBoy.zip","Cart.gbc.zip","GBDK-source.zip","Cart_GB_source.zip"):
+            self.assertIsNot(self.verdict("Cart","Game Boy, Playdate",["cart.pdx",extra],"GameBoy inspired"),False)
+        for tags in ("Game Boy, Playdate jam","Game Boy, NotPlaydate","Game Boy"):
+            self.assertIsNone(self.verdict("Puppy Playdate",tags,["cart.pdx.txt"],"Game Boy-inspired art"))
+        self.assertIsNone(self.verdict("Cart","Game Boy, Playdate",["cart.zip"],"A Game Boy game"))
+        self.assertIsNone(self.verdict("Cart","Game Boy, Playdate",["cart.zip"],
+            "GameBoy inspired. Includes a Game Boy ROM and source code."))
+        self.assertIsNone(self.verdict("Cart","Game Boy, Playdate",["cart.pdx"],platforms="HTML5"))
+    def test_separate_rom_and_emulator_mentions_do_not_make_a_dual_release(self):
+        for text in ("Game Boy inspired. Runs with a built-in Game Boy emulator.",
+                     "GameBoy-inspired. The Game Boy ROM is on a separate page."):
+            for file in ("game.pdx.zip","game.zip"):
+                self.assertIs(self.verdict("Cart","Playdate, Game Boy",[file],text),False)
+        page=self.page("Cart (Playdate Edition)",files=["game.pdx.zip"],web=True)
+        page["verified_emulator"]=True
+        self.assertTrue(c.rule(page)[0])
+
     def test_a_build_that_needs_the_players_own_rom_is_negative(self):
         upload=["GB SHINOBI for GAMEBOY COLOR v1.0 (needs rombuilder v1.7 below) 336 kB"]
         for text in ("No original ROM is included. You must supply your own original game.",

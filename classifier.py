@@ -35,6 +35,12 @@ QUOTED_ROM=re.compile(r"""(['"`])("""+ROM_PATH+r""")\1""",re.I)
 OTHER_SYSTEM=r"\b(?:NES|SNES|Famicom|Genesis|Mega\s*Drive|Master\s*System|PC\s*Engine|Atari|MSX|ZX|Spectrum|C64|Amstrad|N64|Neo\s*Geo|Game\s*Gear|Pok[eé]mon\s*Mini|Mega\s*Duck|Dreamcast)\b"
 # An edition for the Playdate, which can list a Game Boy tool it was first made with. "Playdate" alone is also an ordinary title word.
 PLAYDATE_EDITION=r"\bPlaydate\s+(?:edition|version|port)\b|\bfor\s+(?:the\s+)?Playdate\b"
+# Itch lists both the filename and the filename with a size. A duplicate
+# download can carry a numeric suffix between .pdx and .zip.
+PLAYDATE_FILE=r"\.pdx(?:\s*\(\d+\))?(?:\.zip)?(?:\s+"+SIZE+r")?\s*$"
+GB_INSPIRED=r"(?:"+GB+r")[\s-]+inspired\b|\binspired by (?:the )?(?:"+GB+r")"
+GB_DISTRIBUTION=(r"\b(?:Game\s*Boy(?: Colou?r)?|GBC?|GB Studio|GBDK)[ -]+(?:ROM|build|version|port|source|download|edition)\b"
+                 r"|\b(?:source(?: code)?|ROM|build|download) for (?:the )?(?:Game\s*Boy|GBC?)\b")
 # Any wording that hints at a Game Boy build, wider than GB: "GB" alone unless it is a storage size, and common non-English names.
 GB_HINT=r"(?<![A-Za-z])(?<!\d)(?<!\d )GB(?![A-Za-z])|ゲームボーイ|게임\s*보이|гейм\s*бой"
 INSTALL_COMPATIBILITY=r"\b(?:flash\s*cart(?:ridge)?|real hardware|emulator|cartridge|play|run|requires?|requirements?)\b"
@@ -181,7 +187,7 @@ def rule(page):
     gba_title=bool(match(GBA,title) and not match(GB,title))
     if gba_title and not page["gb"] and not match(GB,install):
         return False,"Title explicitly identifies Game Boy Advance edition"
-    if match(PLAYDATE_EDITION,title) and not page["gb"] and not match(GB,title):
+    if match(PLAYDATE_EDITION,title) and not page["gb"] and not page.get("verified_emulator") and not match(GB,title):
         return False,"Title explicitly identifies Playdate edition"
     # A patch needs the player's own ROM, so a page whose downloads are all patches releases no game. A browser build that runs an emulator means the page offers something playable.
     if page["files"] and all(match(PATCH_FILE,f) or match(PATCH_NAME,words(f)) for f in page["files"]) and not page.get("web_emulator"):
@@ -189,7 +195,8 @@ def rule(page):
     if not page["gb"] and not page.get("web_emulator") and any(match(OWN_ROM,b) for b in [*page["install"],*description]):
         return False,"Needs the player's own ROM"
     names=words(" ".join(page["files"]))
-    gb_prose=match(GB," ".join([title,page["subtitle"],install,*description]))
+    prose=" ".join([title,page["subtitle"],install,*description])
+    gb_prose=match(GB,prose)
     gb_text=gb_prose or match(GB,names)
     # A general engine listed with a GB tool (a wrapper around a GB ROM, say) is
     # rejected only when nothing else on the page names the Game Boy.
@@ -204,6 +211,19 @@ def rule(page):
     if page["gb"]:return True,"GB/GBC file in download listing"
     if page.get("web_emulator") and not gba_title:
         return True,"Browser build runs a GB/GBC emulator"
+    tags={tag_key(t) for t in page["meta"].get("tags","").split(",")}-{""}
+    unread_build=page.get("web_emulator") is None and "html5" in platforms
+    # A Playdate package can embed an emulator or link to a different GB
+    # release. Look for a separate distribution here, not an emulator name.
+    files=page["files"]
+    pdx_only=files and all(match(PLAYDATE_FILE,f) for f in files)
+    playdate_style=("playdate" in tags or platforms=={"playdate"}) and match(GB_INSPIRED,prose)
+    if (pdx_only or playdate_style) and not unread_build and not page.get("weak_web_emulator_hint"):
+        other=words(" ".join(f for f in files if not match(PLAYDATE_FILE,f)))
+        gb_archive=match(GB,other) or match(GB_HINT,other) or match(GB_DEV,other)
+        if not gb_archive and not any(match(GB_DISTRIBUTION,b) and not match(r"\b(?:separate(?:ly)?|elsewhere)\b",b)
+                                      for b in [title,page["subtitle"],install,*description]):
+            return False,"Playdate-only release"
     # Strong installation evidence is scoped to the actual release.
     if match(GB_EMU,install) and not gba_title:
         return True,"Installation instructions name a GB/GBC emulator"
@@ -236,8 +256,6 @@ def rule(page):
     if strict_page(page["meta"].get("tags","")) and not gb_text and not page.get("weak_web_emulator_hint"):
         return False,"Jam tag only, with no Game Boy evidence"
     # Downloads are listed, but only a page tag suggests the Game Boy. A page with no downloads may still get its ROM, and a browser build that could not be read may be one, so those stay with the model.
-    tags={tag_key(t) for t in page["meta"].get("tags","").split(",")}-{""}
-    unread_build=page.get("web_emulator") is None and "html5" in platforms
     if (page["files"] and any(t.startswith(("gameboy","gb","dmg","sgb")) for t in tags) and not tags&TRUSTED_TAGS and not unread_build and not match(GB_DEV,engine)
             and not match(r"(?<![A-Za-z])GB(?![A-Za-z])",title)):
         files=[re.sub(SIZE+r"\s*$","",f,flags=re.I) for f in page["files"]]
